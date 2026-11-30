@@ -5762,7 +5762,7 @@ names were corrected from "halter" (dumbbell) to "halterstang". German, Czech an
 not cross-checked, and the maintainer reviews the Hungarian list separately. Not verified on a device: the
 exercise editor showing the translation and saving English when untouched (covered by the unit test), the
 history search in Hungarian, onboarding and import mapping, Czech and Dutch on screen, long names at large
-font or tablet width, and TalkBack. Known limits: a history search keeps its results after a language
+font or tablet width. Known limits: a history search keeps its results after a language
 change until it is applied again; when a translated name is typed or edited back to exactly the English
 or translated text, the editor treats the field as typed.
 
@@ -5804,7 +5804,7 @@ Seen on the emulator (debug build, Magyar): Manage plan showed four folded rows,
 Tapping day 1 opened its three exercises with their actions; tapping day 2 opened it too while day 1 stayed
 open; tapping day 1 again folded it and left day 2 open (screenshots in `/tmp/hydrafit-0157-fold/`). No
 data changed; a schedule-change dialog opened by mistake during navigation was cancelled and the block
-was confirmed unchanged. Not verified: TalkBack reading the open/fold action, rotation keeping open days,
+was confirmed unchanged. Not verified: rotation keeping open days,
 the other four languages on screen, and a six-day plan.
 
 **Translated equipment names and two Czech exercise names (2026-11-27).** Requested by the maintainer.
@@ -5843,7 +5843,7 @@ Sorozat befejezve on Tolódzkodás the rest prompt ran; Edzés áttekintése ope
 "Pihenőjelzés: 1 perc 38 mp" above the rows, and Edzés folytatása returned to training with the countdown
 still running (screenshots in `/tmp/hydrafit-0157-overview/`). Test data written: two Tolódzkodás sets in
 that workout, which stays active. Not verified: the timed-set countdown line, the "Rest prompt finished"
-text, the two-pane layout and TalkBack.
+text and the two-pane layout.
 
 **"Szett" instead of "sorozat" in Hungarian (2026-11-30).** Requested by the maintainer. Every Hungarian
 string that means a set now uses "szett" with matching endings (szettek, szettet, szettje, szettjének,
@@ -5887,7 +5887,8 @@ Not verified on screen:
 - The weakest-set target, which needs a missed workout in history; it is covered by `RepProgressionTest`
   and `BuildPlannerLoadInputsUseCaseTest`.
 - The fatigue map's full muscle list, the history import screen and onboarding.
-- Still open from earlier: the timed-set countdown line, the "Rest prompt finished" text, the two-pane
-  layout and TalkBack.
+- Still open from earlier: the timed-set countdown line, the "Rest prompt finished" text and the two-pane
+  layout. TalkBack speech is not listed: it was retired as a release check on 2026-11-04 (`PLANS.md`,
+  Decisions Made).
 - German, Czech and Dutch names are not reviewed by a speaker; the Hungarian list was approved by the
   maintainer on 2026-11-30.
