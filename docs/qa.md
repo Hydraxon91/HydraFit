@@ -5860,3 +5860,31 @@ naplózása"; Manage plan showed "Szett gyakorlatonként", "Szett kiegészítő 
 days "3 gyakorlat · 12 szett" and "4 gyakorlat · 16 szett" (screenshots in `/tmp/hydrafit-0157-szett/`). No
 data changed. Not verified on screen: the remaining screens (history, progress, settings import, fatigue,
 equipment, onboarding).
+
+**Per-leg rep range, single-side lunge and weakest-set targets (2026-11-30).** Commits `a5f31204`,
+`dd2ef493` and `fddf570c`; behaviour in `docs/planner-deterministic.md`.
+
+Release gate (fresh run, 2026-11-30, `--rerun-tasks`, 979 tasks executed, all passed):
+`testAndroidHostTest`, `:core:database:verifySqlDelightMigration`, `ktlintCheck`,
+`:androidApp:assembleDebug`, `:androidApp:lintVitalRelease`, `:shared:compileKotlinIosSimulatorArm64` and
+`:core:network:compileKotlinIosSimulatorArm64`.
+
+Seen on the emulator (debug build `0.15.7-dev-fddf570c`, Magyar, no data changed, the active Day 1 workout
+left at "Szettek: 2 / 12"):
+- "Kitörés kézisúlyzóval" opens in the exercise editor with "Egyoldali (kezenként)" switched on; left
+  without saving.
+- More "szett" screens: an exercise's history in Progress ("Munkaszett · 8 ism. · 60 kg", "A gyakorlat
+  minden rögzített szettje"), the fatigue map ("rögzített munkaszettek"), the equipment baseline records
+  ("edzésszettek") and Settings > backup; no "sorozat" anywhere on them.
+
+Not verified on screen:
+- The per-leg range in a new plan. The emulator's planner is set to the Groq engine without a valid key,
+  so Regenerate failed (401) and produced no draft; the engine is covered by
+  `DeterministicWorkoutPlannerEngineTest` and `WeeklyPlanSanitizerTest`.
+- The weakest-set target, which needs a missed workout in history; it is covered by `RepProgressionTest`
+  and `BuildPlannerLoadInputsUseCaseTest`.
+- The fatigue map's full muscle list, the history import screen and onboarding.
+- Still open from earlier: the timed-set countdown line, the "Rest prompt finished" text, the two-pane
+  layout and TalkBack.
+- German, Czech and Dutch names are not reviewed by a speaker; the Hungarian list was approved by the
+  maintainer on 2026-11-30.
