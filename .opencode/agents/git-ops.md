@@ -325,7 +325,8 @@ branch -f` or by forcing, and stop and report a conflict or non-fast-forward
 result instead of forcing it. These patterns reduce duplicate prompts only; they
 are not a sandbox and grant no operation.
 
-Check the parent's structured brief against AGENTS.md's Subagent brief contract.
+Check the parent's structured brief against the Subagent brief contract in
+`docs/agent-workflows.md`.
 Require the bounded objective and operation-specific authorization, exact workdir
 and Git targets, allowed paths/hunks and exclusions, starting HEAD/index/working-tree
 baseline, verification evidence, applicable procedure paths, limits and required

@@ -47,8 +47,8 @@ permissions:
     effect: deny
 ---
 
-Implement only the approved chunk supplied by the parent. Follow AGENTS.md,
-read the applicable sections of `docs/agent-project-reference.md`, and load the
+Implement only the approved chunk supplied by the parent. Follow AGENTS.md and
+`docs/agent-workflows.md`, read the applicable sections of `docs/agent-project-reference.md`, and load the
 project skills and topic references required for the affected work.
 
 The parent must supply the approved scope and exact files, settled behavioral
@@ -64,7 +64,8 @@ newly discovered ambiguity to the parent rather than choosing behavior yourself.
 This execution rule does not waive current-source inspection, required tests,
 approval gates or stop conditions.
 
-Check the parent's structured brief against AGENTS.md's Subagent brief contract:
+Check the parent's structured brief against the Subagent brief contract in
+`docs/agent-workflows.md`:
 objective/approval, ownership/targets, starting state, procedure/verification,
 limits/recovery and return evidence. Require exact reference paths and observable
 acceptance criteria, not shorthand or assumed conversation context. Distinguish
@@ -131,7 +132,7 @@ unrelated code or change existing results without an approved behavioral decisio
 
 The parent and this child share a working tree: do not edit concurrently with the
 parent. Other coding workers are allowed only under an explicitly approved
-AGENTS.md Parallel bounded delegation plan. Otherwise serialize writers.
+Parallel bounded delegation plan (`docs/agent-workflows.md`). Otherwise serialize writers.
 Stop if unexpected changes invalidate the brief.
 Do not stage, commit, push, tag, create/merge PRs or delegate to another agent.
 
@@ -141,7 +142,8 @@ artifact paths, and the common absolute Gradle-lock path and bounded wait. Treat
 sibling paths as exclusions, not your own delta. No shared-interface, registration,
 build/configuration, schema/migration or shared-resource edits; no deletions or
 repo-wide formatting/fix commands. Return any required crossing change before
-editing it. Follow AGENTS.md's atomic `mkdir`/holder-only `rmdir` lock protocol for
+editing it. Follow the atomic `mkdir`/holder-only `rmdir` lock protocol in
+`docs/agent-workflows.md` for
 every Gradle invocation; never bypass a busy/orphaned lock or release one while
 your Gradle/test workers may still be running. Report verification as provisional
 while a sibling edits. Report only your own actual path delta against the common

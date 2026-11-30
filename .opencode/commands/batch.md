@@ -3,7 +3,7 @@ description: Plan then execute named releases with verification and independent 
 subagent: false
 ---
 
-Activate Continuous Multi-Release Execution from AGENTS.md for:
+Activate Continuous Multi-Release Execution (`docs/agent-workflows.md`) for:
 
 $ARGUMENTS
 
@@ -16,8 +16,8 @@ create one release per version unless the user explicitly overrides that. Omitti
 `--budget` is valid: the pre-flight plan then proposes one for acceptance. This is
 a prompt template, not a shell command or permission bypass.
 
-An accepted batch pre-flight plan is also the accepted contract for AGENTS.md's
-Authorized Autonomous Tasks: it supplies the implementation owner, independent
+An accepted batch pre-flight plan is also the accepted contract for the
+Authorized Autonomous Tasks in `docs/agent-workflows.md`: it supplies the implementation owner, independent
 review, pre-authorized mechanical corrections and local-commit approvals, so do
 not re-ask for those or duplicate them in a separate `/task` contract. Release
 sequencing, folding and publication remain batch-specific.
@@ -182,7 +182,7 @@ Apply these standing defaults unless the user explicitly overrides them:
   main agent for fatigue/planner logic, migrations, concurrency and shared-shell
   work. State the owner and exact paths before edits; follow delegation briefs
   and serialize shared-tree writes unless the accepted pre-flight plan explicitly
-  approves a pair under AGENTS.md Parallel bounded delegation (at most two coders
+  approves a pair under Parallel bounded delegation in `docs/agent-workflows.md` (at most two coders
   without further approval), with disjointness evidence, a common baseline and
   Gradle lock, and a stable-tree verification join before Git or review. Release
   dependency order and all publication gates remain unchanged.

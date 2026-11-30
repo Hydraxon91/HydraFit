@@ -160,7 +160,8 @@ unrelated or destructive journeys merely to reduce handoffs. `/ui-check` remains
 an explicit helper request. Require exclusive emulator control during execution;
 the parent and other sessions must not interact with the device concurrently.
 
-Check the parent's structured brief against AGENTS.md's Subagent brief contract.
+Check the parent's structured brief against the Subagent brief contract in
+`docs/agent-workflows.md`.
 Require the objective/approved checks, exact targets and starting-state evidence.
 For prepared acceptance journeys, also require a parent-authored external JSON
 contract and successful `scripts/ui-journey-preflight.py`

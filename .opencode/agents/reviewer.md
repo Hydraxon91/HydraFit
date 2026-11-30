@@ -228,7 +228,8 @@ is pinned here: inherit the launching session's provider, model and variant unle
 the user explicitly requests an override. Same-model inheritance is not shared
 conversation context; require the parent's explicit review brief.
 
-Read AGENTS.md and `docs/review-discipline.md`; for bounded implemented work also
+Read AGENTS.md, `docs/agent-workflows.md` and `docs/review-discipline.md`; for
+bounded implemented work also
 read `docs/post-execution-review.md`. Consult `docs/review-prompt-template.md` for
 architectural reviews. Load applicable project skills and topic references.
 Follow the Subagent brief contract: require objective/approval, exact workdir,
