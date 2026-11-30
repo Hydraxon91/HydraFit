@@ -769,6 +769,33 @@ class DeterministicWorkoutPlannerEngineTest {
     }
 
     @Test
+    fun aSingleSideCompoundUsesThePerSideRangeAndRestartsAnOldTargetOutsideIt() {
+        val lunge = exercise("barbell-lunge", MovementPattern.LUNGE, MuscleGroup.QUADS)
+            .copy(isUnilateral = true)
+        val plan = engine.plan(
+            request(
+                daysPerWeek = 2,
+                split = SplitType.FULL_BODY,
+                goal = TrainingGoal.HYPERTROPHY
+            ).copy(
+                // A target from the old 8-12 range sits above the new per-side 6-10 range.
+                repProgressions = mapOf(
+                    "barbell-lunge" to
+                        RepProgressionHistory(12, 40.0, ProgressionExposureOutcome.SUCCESS)
+                )
+            ),
+            listOf(lunge)
+        )
+        val slot = plan.days.flatMap { it.exercises }.first { it.exerciseId == "barbell-lunge" }
+        assertEquals(6, slot.reps)
+        assertEquals(
+            SlotProgressionPolicy(minReps = 6, maxReps = 10, incrementKg = 2.5),
+            slot.progressionPolicy
+        )
+        assertEquals(RepProgressionStep.FIRST, slot.explanation?.repProgression?.step)
+    }
+
+    @Test
     fun aDirectArmExerciseGetsOnlyTheSetsItsSplitNeedsForTheArmTarget() {
         val exercises = listOf(
             exercise("bench-press", MovementPattern.HORIZONTAL_PUSH, MuscleGroup.CHEST_UPPER),

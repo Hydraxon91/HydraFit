@@ -650,7 +650,7 @@ class DeterministicWorkoutPlannerEngine(
         }
         // Double progression inside the goal's rep range: the week's reps, and the load to hold when
         // the last comparable target supplies one.
-        val range = goal.repRange(isCompound)
+        val range = goal.repRange(isCompound, candidate.isUnilateral)
         val repTarget = RepProgression.next(
             last = repProgressions[candidate.id],
             range = range,

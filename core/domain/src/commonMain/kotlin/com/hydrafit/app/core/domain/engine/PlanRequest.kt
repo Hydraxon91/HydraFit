@@ -92,13 +92,16 @@ data class PlanRequest(
     val repProgressions: Map<String, RepProgressionHistory> = emptyMap()
 ) {
     /** The week's double-progression target for a counted slot, shared by both engines. */
-    fun repTargetFor(exerciseId: String, isCompound: Boolean): RepProgressionTarget =
-        RepProgression.next(
-            last = repProgressions[exerciseId],
-            range = goal.repRange(isCompound),
-            loadStepKg = SuggestedWeightConfig.DEFAULT_ROUND_TO_KG,
-            holdForDeload = isDeload
-        )
+    fun repTargetFor(
+        exerciseId: String,
+        isCompound: Boolean,
+        isUnilateral: Boolean
+    ): RepProgressionTarget = RepProgression.next(
+        last = repProgressions[exerciseId],
+        range = goal.repRange(isCompound, isUnilateral),
+        loadStepKg = SuggestedWeightConfig.DEFAULT_ROUND_TO_KG,
+        holdForDeload = isDeload
+    )
 
     init {
         require(workoutEpochDays.isEmpty() || workoutEpochDays.size == daysPerWeek)

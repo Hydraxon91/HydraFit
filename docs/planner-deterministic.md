@@ -173,7 +173,11 @@ example, the same skullcrusher on both Tuesday and Thursday.
 
 - **Sets:** the compound or accessory count, minus one if sore, scaled by 0.7 in a deload (minimum one).
 - **Reps:** a range per goal since 0.15.4 (compound / isolation): Balanced 6–8 / 10–12, Strength 4–6 /
-  6–10, Hypertrophy 8–12 / 10–15, Endurance 12–15 / 15–20 (`TrainingGoal`). Sets are still the volume
+  6–10, Hypertrophy 8–12 / 10–15, Endurance 12–15 / 15–20 (`TrainingGoal`). Since 0.15.7 a compound
+  flagged `isUnilateral` (a lunge, split squat or step-up) counts reps per side and has its own range:
+  Balanced 5–8, Strength 4–6, Hypertrophy 6–10, Endurance 8–12 (`unilateralCompoundRepRange`). A
+  single-side isolation exercise keeps the isolation range. A last target outside the new range, such as
+  a lunge at 12 reps under Hypertrophy, starts over at the bottom. Sets are still the volume
   knob and are never traded against reps. Each week's reps come from **double progression**
   (`RepProgression`, shared with the Groq sanitizer through `PlanRequest.repTargetFor`), driven by the
   exercise's last comparable non-deload target (`PlanRequest.repProgressions`, built in

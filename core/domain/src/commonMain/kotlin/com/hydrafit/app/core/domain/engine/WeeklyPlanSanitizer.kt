@@ -82,8 +82,9 @@ class WeeklyPlanSanitizer(
                     }
                     // The deterministic engine's double progression decides reps here too.
                     val isCompound = exercise.movementPattern.isCompound
-                    val range = request.goal.repRange(isCompound)
-                    val repTarget = request.repTargetFor(exercise.id, isCompound)
+                    val range = request.goal.repRange(isCompound, exercise.isUnilateral)
+                    val repTarget =
+                        request.repTargetFor(exercise.id, isCompound, exercise.isUnilateral)
                     val reps = repTarget.reps
                     val capability = exercise.loadCapability
                     val intensityScale = if (isDeload) periodization.deloadIntensityScale else 1.0
