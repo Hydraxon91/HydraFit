@@ -351,7 +351,12 @@ each goal has compound and isolation rep ranges (`TrainingGoal.compoundRepRange`
 isUnilateral)`), and both engines take the week's reps from `RepProgression`
 (double progression over `PlanRequest.repProgressions`, the last comparable
 non-deload target per external exercise) and attach the range as the slot's
-`SlotProgressionPolicy`. A held load replaces the e1RM conversion. `VolumeAwareReps`
+`SlotProgressionPolicy`. A held load replaces the e1RM conversion. Since 0.15.7 a miss
+targets the weakest set at the held load (`MATCH_WEAKEST`), or one load step down at the
+range floor when that set fell below the range (`STEP_DOWN_LOAD`);
+`ProgressionHistory.lastRepTarget` supplies the history and also judges a finished guided
+workout (sets on one slot, differing only in per-set reps) against its highest set target.
+Load progression (`exposures`/`replay`) and in-block `SlotProgressionResolver` are unchanged. `VolumeAwareReps`
 is no longer called by either engine.
 
 ```text

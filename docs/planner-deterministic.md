@@ -183,8 +183,14 @@ example, the same skullcrusher on both Tuesday and Thursday.
   exercise's last comparable non-deload target (`PlanRequest.repProgressions`, built in
   `BuildPlannerLoadInputsUseCase` from the same exposure rules as load progression): no usable target
   starts at the bottom with the converted load; a met target below the top keeps the load and adds a rep;
-  a met target at the top steps the load by 2.5 kg and returns to the bottom; a miss, an unjudged session
-  or a deload week repeats the target. A held load is deload-scaled, capped by the equipment ceiling and
+  a met target at the top steps the load by 2.5 kg and returns to the bottom. Since 0.15.7 a miss aims
+  for the weakest set (the fewest reps among sets at the target load or heavier) at the same load, or,
+  when that set fell below the range, steps the load down 2.5 kg and returns to the bottom
+  (`MATCH_WEAKEST`, `STEP_DOWN_LOAD`). An unjudged session, a deload week, or a miss with no set at the
+  target load repeats the target. For this rule only (`ProgressionHistory.lastRepTarget`), a finished
+  guided workout whose sets share one slot but differ in per-set reps is judged against the slot's
+  highest set target; load progression still treats it as unjudged. A running block's own slot
+  progression is unchanged. A held load is deload-scaled, capped by the equipment ceiling and
   resolved onto a reachable load (at or below the step, so a coarse plate or dumbbell grid can hold the
   load). Every counted slot carries the range as its `SlotProgressionPolicy`, so accepted plans, blocks
   and routines keep it. Only external work can be judged, so bodyweight slots start at the bottom of

@@ -25,20 +25,7 @@ data class ProgressionHistory(
         loadKind: LoadKind = LoadKind.EXTERNAL
     ): List<ProgressionExposure> {
         val sessionsById = sessions.associateBy { it.id }
-        val work = sets.filter {
-            it.exerciseId == exerciseId &&
-                !it.isWarmup &&
-                it.cluster == null &&
-                it.performedAtMillis <= nowMillis
-        }
-        return work.withIndex().groupBy { (index, set) ->
-            set.sessionId?.let { true to it } ?: (false to index.toString())
-        }.values.map { group -> group.map { it.value } }
-            .sortedWith(
-                compareBy<List<WorkoutSet>> { group ->
-                    group.minOf { it.performedAtMillis }
-                }.thenBy { group -> group.first().sessionId.orEmpty() }
-            )
+        return sessionGroups(exerciseId, nowMillis)
             .map { group ->
                 val session = group.first().sessionId?.let(sessionsById::get)
                 val ended = session?.endedAtMillis
@@ -88,6 +75,120 @@ data class ProgressionHistory(
                 }
                 ProgressionExposure(target, outcome)
             }
+    }
+
+    /**
+     * The last comparable, non-deload target for double progression ([RepProgression]), with its
+     * outcome and weakest set.
+     *
+     * A workout is chosen exactly as [exposures] orders and filters them. For this reading only, a
+     * finished guided workout is also judged: when in-workout guidance lowered later sets' reps, its
+     * sets no longer share one target and [exposures] cannot judge it. It counts when every set was
+     * recorded against the same slot (same exercise, set count, load and load kind, differing only in
+     * per-set reps, index or reps in reserve). The slot's reps are the highest set target, and the
+     * workout succeeds only when enough sets reach them at the slot's load. Load progression keeps
+     * using [exposures], so a guided workout still never counts towards a load streak.
+     */
+    fun lastRepTarget(exerciseId: String, nowMillis: Long): RepProgressionHistory? {
+        val exposures = exposures(exerciseId, nowMillis)
+        val groups = sessionGroups(exerciseId, nowMillis)
+        val index = exposures.indexOfLast { exposure ->
+            val target = exposure.target
+            target != null && !target.isDeload && target.reps != null
+        }
+        if (index < 0) return null
+        val exposure = exposures[index]
+        val group = groups[index]
+        val target = requireNotNull(exposure.target)
+        val guided = if (exposure.outcome == ProgressionExposureOutcome.UNKNOWN) {
+            guidedSlot(group, exerciseId, nowMillis)
+        } else {
+            null
+        }
+        val reps = guided?.reps ?: requireNotNull(target.reps)
+        val weightKg = guided?.weightKg ?: target.weightKg
+        val outcome = guided?.let { slot ->
+            val reached = group.count {
+                requireNotNull(it.reps) >= requireNotNull(slot.reps) &&
+                    requireNotNull(it.weightKg) >= requireNotNull(slot.weightKg)
+            }
+            if (reached >= slot.sets) {
+                ProgressionExposureOutcome.SUCCESS
+            } else {
+                ProgressionExposureOutcome.MISS
+            }
+        } ?: exposure.outcome
+        // The weakest set counts only work at the target load or heavier, so a lighter set says
+        // nothing about how many reps the target load allows.
+        val weakestReps = weightKg?.let { load ->
+            group.filter { (it.weightKg ?: 0.0) >= load }.mapNotNull { it.reps }.minOrNull()
+        }
+        return RepProgressionHistory(
+            reps = reps,
+            weightKg = weightKg,
+            outcome = outcome,
+            weakestReps = weakestReps
+        )
+    }
+
+    /**
+     * The slot a finished guided workout was performed against, or null when it does not qualify:
+     * the session must be closed, have at least the slot's set count, and every set must be external
+     * reps work with a recorded load, against targets that differ only in per-set reps, index or
+     * reps in reserve. The returned slot carries the highest set target's reps.
+     */
+    private fun guidedSlot(
+        group: List<WorkoutSet>,
+        exerciseId: String,
+        nowMillis: Long
+    ): WorkoutPrescriptionSnapshot? {
+        val ended = group.first().sessionId?.let { id ->
+            sessions.firstOrNull { it.id == id }
+        }?.endedAtMillis ?: return null
+        if (ended > nowMillis || ended < group.maxOf { it.performedAtMillis }) return null
+        val targets = group.map { it.prescriptionSnapshot ?: return null }
+        val slots = targets.map {
+            it.copy(reps = null, setIndex = null, targetRir = null)
+        }.distinct()
+        val slot = slots.singleOrNull() ?: return null
+        val reps = targets.mapNotNull { it.reps }.maxOrNull() ?: return null
+        val qualifies = slot.exerciseId == exerciseId &&
+            !slot.isDeload &&
+            slot.loadKind == LoadKind.EXTERNAL &&
+            slot.durationSeconds == null &&
+            slot.distanceMeters == null &&
+            slot.forceNewtons == null &&
+            slot.cluster == null &&
+            (slot.weightKg ?: 0.0) > 0.0 &&
+            targets.all { it.reps != null } &&
+            group.size >= slot.sets &&
+            group.all {
+                it.loadKind == LoadKind.EXTERNAL &&
+                    it.reps != null &&
+                    it.durationSeconds == null &&
+                    it.distanceMeters == null &&
+                    it.forceNewtons == null &&
+                    (it.weightKg ?: 0.0) > 0.0
+            }
+        return if (qualifies) slot.copy(reps = reps) else null
+    }
+
+    /** The exercise's working sets grouped by session, in the order [exposures] judges them. */
+    private fun sessionGroups(exerciseId: String, nowMillis: Long): List<List<WorkoutSet>> {
+        val work = sets.filter {
+            it.exerciseId == exerciseId &&
+                !it.isWarmup &&
+                it.cluster == null &&
+                it.performedAtMillis <= nowMillis
+        }
+        return work.withIndex().groupBy { (index, set) ->
+            set.sessionId?.let { true to it } ?: (false to index.toString())
+        }.values.map { group -> group.map { it.value } }
+            .sortedWith(
+                compareBy<List<WorkoutSet>> { group ->
+                    group.minOf { it.performedAtMillis }
+                }.thenBy { group -> group.first().sessionId.orEmpty() }
+            )
     }
 
     /**

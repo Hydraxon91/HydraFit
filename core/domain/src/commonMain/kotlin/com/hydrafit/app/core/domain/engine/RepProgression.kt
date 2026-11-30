@@ -1,10 +1,15 @@
 package com.hydrafit.app.core.domain.engine
 
-/** An exercise's last comparable, non-deload target and whether every working set met it. */
+/**
+ * An exercise's last comparable, non-deload target and whether every working set met it.
+ * [weakestReps] is the fewest reps among that workout's sets at the target load or heavier, or null
+ * when none reached the load.
+ */
 data class RepProgressionHistory(
     val reps: Int,
     val weightKg: Double?,
-    val outcome: ProgressionExposureOutcome
+    val outcome: ProgressionExposureOutcome,
+    val weakestReps: Int? = null
 )
 
 /** How a slot's target was reached from its last comparable exposure. */
@@ -18,7 +23,13 @@ enum class RepProgressionStep {
     /** Last target met at the top: the load steps up and reps return to the bottom. */
     STEP_LOAD,
 
-    /** Last target missed, not yet judged, or a deload week: repeat it. */
+    /** Last target missed: same load, at the weakest set's reps. */
+    MATCH_WEAKEST,
+
+    /** Last target missed with the weakest set below the range: one load step down, at the bottom. */
+    STEP_DOWN_LOAD,
+
+    /** Not yet judged, a deload week, or a miss with no usable weakest set: repeat the target. */
     REPEAT
 }
 
@@ -44,8 +55,10 @@ data class RepProgressionExplanation(
 /**
  * Double progression inside a goal's rep range, shared by both engines. A slot starts at the bottom
  * of the range. Each time every working set meets the target it gains a rep at the same load; at the
- * top of the range the load steps up by [loadStepKg] and reps return to the bottom. A miss, an
- * unjudged session or a deload week repeats the last target. A last target outside the range (a goal
+ * top of the range the load steps up by [loadStepKg] and reps return to the bottom. Since 0.15.7 a
+ * miss aims for the weakest set's reps at the same load, or, when the weakest set fell below the
+ * range, steps the load down and returns to the bottom. An unjudged session, a deload week or a miss
+ * with no usable weakest set repeats the last target. A last target outside the range (a goal
  * change, or an older fixed-rep plan) starts over at the bottom.
  */
 object RepProgression {
@@ -58,8 +71,22 @@ object RepProgression {
         if (last == null || last.reps !in range) {
             return RepProgressionTarget(range.first, null, RepProgressionStep.FIRST)
         }
-        if (holdForDeload || last.outcome != ProgressionExposureOutcome.SUCCESS) {
-            return RepProgressionTarget(last.reps, last.weightKg, RepProgressionStep.REPEAT)
+        val repeat = RepProgressionTarget(last.reps, last.weightKg, RepProgressionStep.REPEAT)
+        if (holdForDeload || last.outcome == ProgressionExposureOutcome.UNKNOWN) return repeat
+        if (last.outcome == ProgressionExposureOutcome.MISS) {
+            val weakest = last.weakestReps ?: return repeat
+            val load = last.weightKg ?: return repeat
+            return when {
+                weakest >= last.reps -> repeat
+                weakest >= range.first ->
+                    RepProgressionTarget(weakest, load, RepProgressionStep.MATCH_WEAKEST)
+                load - loadStepKg > 0.0 -> RepProgressionTarget(
+                    range.first,
+                    load - loadStepKg,
+                    RepProgressionStep.STEP_DOWN_LOAD
+                )
+                else -> repeat
+            }
         }
         return if (last.reps < range.last) {
             RepProgressionTarget(last.reps + 1, last.weightKg, RepProgressionStep.ADD_REP)
