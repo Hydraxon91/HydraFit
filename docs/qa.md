@@ -5878,9 +5878,12 @@ left at "Szettek: 2 / 12"):
   ("edzésszettek") and Settings > backup; no "sorozat" anywhere on them.
 
 Not verified on screen:
-- The per-leg range in a new plan. The emulator's planner is set to the Groq engine without a valid key,
-  so Regenerate failed (401) and produced no draft; the engine is covered by
-  `DeterministicWorkoutPlannerEngineTest` and `WeeklyPlanSanitizerTest`.
+- The per-leg range in a new plan. The emulator's planner was set to the Groq engine without a valid key,
+  so the first Regenerate failed (401). At the maintainer's request it was switched to Determinisztikus
+  (offline) and left there; Regenerate then built an unaccepted draft (four days, compounds at
+  "3 x 12 (12–15)"), but it picked no lunge, split squat or step-up, so no per-leg range was on screen.
+  The draft was not accepted. The engine is covered by `DeterministicWorkoutPlannerEngineTest` and
+  `WeeklyPlanSanitizerTest`.
 - The weakest-set target, which needs a missed workout in history; it is covered by `RepProgressionTest`
   and `BuildPlannerLoadInputsUseCaseTest`.
 - The fatigue map's full muscle list, the history import screen and onboarding.
