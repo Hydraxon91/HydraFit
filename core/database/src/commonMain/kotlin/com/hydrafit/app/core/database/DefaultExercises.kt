@@ -526,7 +526,8 @@ internal object DefaultExercises {
             setOf(EquipmentTag.DUMBBELL),
             setOf(MuscleGroup.QUADS, MuscleGroup.GLUTES, MuscleGroup.HAMSTRINGS),
             setOf(MuscleGroup.CALVES, MuscleGroup.LOWER_BACK),
-            MovementPattern.LUNGE
+            MovementPattern.LUNGE,
+            isUnilateral = true
         ),
         ex(
             "barbell-shoulder-press",
