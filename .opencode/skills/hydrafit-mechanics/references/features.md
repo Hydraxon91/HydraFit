@@ -30,8 +30,10 @@ Switching stages calls `showWorkoutTraining`/`showWorkoutOverview` and writes
 nothing: no set, no finish, no queue advance, and drafts, editors and timers are
 untouched. The stage is derived on a workout change (nothing recorded opens the
 overview, recorded work resumes training) and kept on an ordinary refresh of the
-same occurrence. `showsTrainingStage` also forces training while `restTimer` or
-`setTimer` is live, so a running timer is never collapsed away.
+same occurrence. Since 0.15.7 a live `restTimer` or `setTimer` no longer forces
+training (it used to, which made Workout overview do nothing after a set); the
+single-pane overview shows `WorkoutOverviewTimerLine` above its rows instead, and
+the timer's controls stay on training.
 
 Replace is hidden for a slot in `frozenEntryIds`, because
 `ReplaceOccurrenceExerciseUseCase` refuses a slot that already has recorded

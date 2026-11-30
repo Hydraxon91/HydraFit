@@ -1366,9 +1366,11 @@ stage action; `WorkoutOverviewSection` lists the remaining prescriptions with a
 
 The stage is derived rather than stored: a newly current workout opens on its
 overview, one that already holds recorded work resumes on training, and an
-ordinary refresh of the same occurrence keeps the user's choice. A live rest
-prompt or timed-set countdown forces the training presentation
-(`showsTrainingStage`), so collapsing the workout can never hide a running timer.
+ordinary refresh of the same occurrence keeps the user's choice. Since 0.15.7 a
+live rest prompt or timed-set countdown no longer forces the training
+presentation: Workout overview opens on request, and `WorkoutOverviewTimerLine`
+shows the countdown above the overview rows so a running timer is never hidden.
+Its controls stay on training, which Resume workout returns to.
 `frozenEntryIds` hides Replace for a slot that already holds recorded work, since
 `ReplaceOccurrenceExerciseUseCase` would refuse it. With an active workout, the
 manual entry block sits behind `manualEntryExpanded` instead of competing with the

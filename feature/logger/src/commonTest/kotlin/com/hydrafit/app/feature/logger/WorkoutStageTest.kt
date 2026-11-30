@@ -32,7 +32,7 @@ class WorkoutStageTest {
     }
 
     @Test
-    fun aRunningTimerForcesTrainingSoItCannotBeCollapsed() {
+    fun theOverviewOpensWhileATimerRuns() {
         val countdown = sampleCountdown()
         val rest = WorkoutLoggerUiState(
             activeOccurrence = occurrence,
@@ -55,8 +55,10 @@ class WorkoutStageTest {
             )
         )
 
-        assertTrue(rest.showsTrainingStage)
-        assertTrue(timed.showsTrainingStage)
+        // Workout overview used to do nothing after a set, because the rest prompt forced training.
+        assertFalse(rest.showsTrainingStage)
+        assertFalse(timed.showsTrainingStage)
+        assertTrue(rest.copy(workoutStage = WorkoutStage.TRAINING).showsTrainingStage)
     }
 
     @Test

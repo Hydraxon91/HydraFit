@@ -5828,3 +5828,19 @@ Smith-gép), none in English, with no clipping; the exercise catalog rows showed
 inventory keeps its stored order, which follows the English names. Not verified on screen: stations (none
 exist), the onboarding equipment step, profile suggestions, a shared routine's missing-equipment line, the
 other three translated languages and the Czech exercise names.
+
+**Workout overview during rest (2026-11-30).** Reported by the maintainer: on Train, Workout overview did
+nothing. Cause: `showsTrainingStage` forced training while `restTimer` or `setTimer` was live, which is most
+of the time after a set. Decision (option A): the overview opens on request and `WorkoutOverviewTimerLine`
+shows the countdown above its rows; the timer's controls stay on training.
+
+Automated (fresh runs, 2026-11-30, `--rerun-tasks`, 393 tasks executed): `:feature:logger:ktlintCheck`,
+`:feature:logger:testAndroidHostTest` (615 tests, 0 failures; `WorkoutStageTest.theOverviewOpensWhileATimerRuns`
+replaces the test that asserted the old forcing) and `:androidApp:assembleDebug` passed.
+
+Seen on the emulator (debug build, Magyar, Day 1 of the running block): after Sorozat indítása and
+Sorozat befejezve on Tolódzkodás the rest prompt ran; Edzés áttekintése opened the overview with
+"Pihenőjelzés: 1 perc 38 mp" above the rows, and Edzés folytatása returned to training with the countdown
+still running (screenshots in `/tmp/hydrafit-0157-overview/`). Test data written: two Tolódzkodás sets in
+that workout, which stays active. Not verified: the timed-set countdown line, the "Rest prompt finished"
+text, the two-pane layout and TalkBack.

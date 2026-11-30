@@ -917,11 +917,10 @@ data class WorkoutLoggerUiState(
 
     /**
      * True when the training presentation should be shown. A live rest prompt or timed-set countdown
-     * forces it, so collapsing the workout can never hide a running timer.
+     * no longer forces it: the overview opens on request and shows the timer above its rows.
      */
     val showsTrainingStage: Boolean
-        get() = hasActiveWorkout &&
-            (workoutStage == WorkoutStage.TRAINING || restTimer != null || setTimer != null)
+        get() = hasActiveWorkout && workoutStage == WorkoutStage.TRAINING
 
     /**
      * The entry the guided workflow recommends next, alternating paired members by recorded working

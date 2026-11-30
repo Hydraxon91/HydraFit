@@ -1207,6 +1207,14 @@ fun WorkoutLoggerScreen(
                                     )
                                 }
                                 if (!state.showsTrainingStage) {
+                                    if (state.restTimer != null || state.setTimer != null) {
+                                        item(key = "workout_overview_timer") {
+                                            WorkoutOverviewTimerLine(
+                                                restTimer = state.restTimer,
+                                                setTimer = state.setTimer
+                                            )
+                                        }
+                                    }
                                     item(key = "workout_overview") {
                                         WorkoutOverviewSection(
                                             drafts = state.draftSets,
@@ -3724,6 +3732,39 @@ private fun WorkoutHeaderSection(
                 }
             }
         }
+    }
+}
+
+/**
+ * The live rest prompt or timed-set countdown, kept visible above the overview so leaving the
+ * training presentation never hides a running timer. Its controls stay on the training presentation,
+ * which the header's Resume action returns to. A timed set awaiting confirmation shows its own dialog.
+ */
+@Composable
+private fun WorkoutOverviewTimerLine(restTimer: RestTimerState?, setTimer: SetTimerState?) {
+    val text = when {
+        setTimer?.phase == SetTimerPhase.PREPARING ->
+            stringResource(Res.string.logger_set_timer_preparing, setTimer.remainingSeconds)
+        setTimer?.phase == SetTimerPhase.WORKING ->
+            stringResource(Res.string.logger_set_timer_remaining, setTimer.remainingSeconds)
+        restTimer?.isFinished == true -> stringResource(Res.string.logger_rest_timer_finished)
+        restTimer != null -> {
+            val seconds = (restTimer.remainingMillis + 999L) / 1_000L
+            stringResource(Res.string.logger_rest_timer_remaining, seconds / 60L, seconds % 60L)
+        }
+        else -> return
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleMedium
+        )
     }
 }
 
