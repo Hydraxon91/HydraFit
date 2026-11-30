@@ -3,7 +3,7 @@ description: Plan then execute one bounded objective with independent review and
 subagent: false
 ---
 
-Activate Authorized Autonomous Tasks from AGENTS.md for:
+Activate Authorized Autonomous Tasks (`docs/agent-workflows.md`) for:
 
 $ARGUMENTS
 
@@ -38,7 +38,8 @@ decision remains open: run a bounded read-only contract pass or state that the
 plan is not ready. Do not present speculative implementation detail as settled.
 
 Then stop and wait for the user to accept the contract. Acceptance authorizes only
-the actions AGENTS.md's Authorized Autonomous Tasks section enumerates, within
+the actions the Authorized Autonomous Tasks section of `docs/agent-workflows.md`
+enumerates, within
 that contract. `--preapproved` or "plan approved, start" skips this stop only when
 the invocation already states the full contract and approvals; it never skips an
 individually gated item, publication or a newly discovered decision.

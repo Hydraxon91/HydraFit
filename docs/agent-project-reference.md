@@ -355,6 +355,13 @@ pass is never consumed as this one's. It reports an observation, not a verdict a
 flake's existence: failing to reproduce one proves only that it did not occur in those
 runs.
 
+### Countdown and Koin verification tests
+
+The requirements are in `AGENTS.md` Unit Testing Standards; this is the how-to.
+
+- **Countdown tests must keep coroutine time and injected clocks consistent.** Do not call `advanceUntilIdle()` while an active timer repeatedly schedules work against a fixed injected clock. Use `runCurrent()` for immediate assertions, or bounded advancement synchronized with the injected clock. Keep timer cleanup in `finally`. If a test hangs, inspect the executor and capture a bounded thread dump; do not launch another run until the stuck executor has exited. A Gradle-client timeout does not guarantee its workers stopped.
+- **Verify the Koin graph in tests, not on a device.** Koin resolves dependencies at runtime, so a missing binding or a mis-ordered `get()` chain compiles fine and crashes on first injection. Every module that registers bindings (`databaseModule`, each feature's Koin module, and the platform modules where testable) must be covered by a `koin-test` verification test (`verify()` or `checkModules`, whichever the approved Koin version supports). When you add or change a binding, a ViewModel constructor, or a module, run that verification before its step/work chunk is reported complete or committed. A Koin change without a passing verification test is incomplete work. If verification cannot cover a binding (for example, one that needs an Android `Context`), say so and name what is left unverified instead of silently skipping it.
+
 ### Scoped Kotlin format pass
 
 The mechanical format pass is mandatory before the first test run, but its scope is

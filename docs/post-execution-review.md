@@ -23,7 +23,7 @@ unclear, clarify it before starting.
 ## Mandatory discipline
 
 **Scoped exception:** an explicitly activated Authorized Autonomous Task or
-Continuous Multi-Release Execution workflow in `AGENTS.md` pre-requests its review
+Continuous Multi-Release Execution workflow in `docs/agent-workflows.md` pre-requests its review
 checkpoints. A separate read-only reviewer may perform them and targeted closure
 while the parent remains in Build Mode; this qualifies the Plan-mode/user-request
 references below. The

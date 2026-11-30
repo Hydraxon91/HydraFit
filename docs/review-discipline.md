@@ -16,8 +16,8 @@ is in Build Mode, stop and ask the user to switch to Plan Mode before
 reviewing; an approved implementation chunk does not waive this requirement.
 
 **Explicit continuous-execution exceptions:** when the user activates
-`AGENTS.md`'s Authorized Autonomous Task or Continuous Multi-Release Execution
-workflow, its accepted contract pre-requests the separate read-only reviewer
+the Authorized Autonomous Task or Continuous Multi-Release Execution workflow
+(`docs/agent-workflows.md`), its accepted contract pre-requests the separate read-only reviewer
 checkpoints, which may run and confirm closure while the parent remains in Build
 Mode. This also qualifies the Plan-mode references below; ordinary reviews retain
 the default rule. Harness-enforced restrictions and read-only review isolation
@@ -105,7 +105,7 @@ Mechanical fixes still require the applicable approved fix scope. Neither
 classification authorizes silently fixing a finding during review.
 
 In the explicit continuous workflows, initial approval may cover the localized
-mechanical-correction category defined in `AGENTS.md`. After the read-only review
+mechanical-correction category defined in `docs/agent-workflows.md`. After the read-only review
 ends, record finding IDs, classification, exact fix scope, owner and checks before
 implementing within that authorization. Design decisions and individually gated
 actions still need separate approval; this is not approval to fix all findings.
