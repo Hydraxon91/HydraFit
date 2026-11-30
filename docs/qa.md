@@ -5844,3 +5844,19 @@ Sorozat befejezve on Tolódzkodás the rest prompt ran; Edzés áttekintése ope
 still running (screenshots in `/tmp/hydrafit-0157-overview/`). Test data written: two Tolódzkodás sets in
 that workout, which stays active. Not verified: the timed-set countdown line, the "Rest prompt finished"
 text, the two-pane layout and TalkBack.
+
+**"Szett" instead of "sorozat" in Hungarian (2026-11-30).** Requested by the maintainer. Every Hungarian
+string that means a set now uses "szett" with matching endings (szettek, szettet, szettje, szettjének,
+szettenként, munkaszett, szett-típusok and so on) across logger, splitbuilder, routines, progress,
+settings, fatigueheatmap, equipment and onboarding. "Sorozat" stays in the three progression-streak
+strings of logger and splitbuilder (`*_success_streak_size`, `*_failure_streak_size`, `*_none_no_streak`),
+where it means a streak.
+
+Automated (fresh runs, 2026-11-30, `--rerun-tasks`, 385 tasks executed): `TranslationParityTest` and
+`:androidApp:assembleDebug` passed.
+
+Seen on the emulator (debug build, Magyar): Train showed "Szettek: 2 / 12", "Szett indítása" and "Szett
+naplózása"; Manage plan showed "Szett gyakorlatonként", "Szett kiegészítő gyakorlatonként" and the folded
+days "3 gyakorlat · 12 szett" and "4 gyakorlat · 16 szett" (screenshots in `/tmp/hydrafit-0157-szett/`). No
+data changed. Not verified on screen: the remaining screens (history, progress, settings import, fatigue,
+equipment, onboarding).

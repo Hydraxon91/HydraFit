@@ -50,7 +50,7 @@
     <string name="settings_share_data">Edzésadatok megosztása az MI-motorokkal</string>
     <string name="settings_share_data_description">Lehetővé teszi, hogy az MI-tervezők lássák a legutóbbi súlyait, és munkasúlyt javasoljanak. Alapértelmezés szerint ki van kapcsolva.</string>
     <string name="settings_guided_workout">Vezetett edzések engedélyezése</string>
-    <string name="settings_guided_workout_description">Kövessen egy aktív, ütemezett edzést sorozatonként. Alapértelmezés szerint ki van kapcsolva; a kézi naplózás továbbra is elérhető.</string>
+    <string name="settings_guided_workout_description">Kövessen egy aktív, ütemezett edzést szettenként. Alapértelmezés szerint ki van kapcsolva; a kézi naplózás továbbra is elérhető.</string>
     <string name="settings_rest_default_section">Alapértelmezett pihenőidő</string>
     <string name="settings_rest_default_description">Akkor használatos, ha egy gyakorlathoz nincs mentett saját pihenő. Amíg nem ment sajátot, az edzéscélt követi: erőnél 3 perc, kiegyensúlyozottnál és izomépítésnél 2, állóképességnél 1. Ezek csupán útmutatók.</string>
     <string name="settings_rest_default_seconds">Másodperc (1–86400)</string>
@@ -141,9 +141,9 @@
     <string name="settings_backup_restored">A visszaállítás előkészítve. Zárja be és nyissa meg újra a HydraFitet az alkalmazásához.</string>
     <string name="settings_backup_merge_staged">Az egyesítés előkészítve. Zárja be és nyissa meg újra a HydraFitet az alkalmazásához.</string>
     <string name="settings_backup_preview_title">Visszaállítja ezt a biztonsági mentést?</string>
-    <string name="settings_backup_preview_body">Ez a jelenlegi adatait a fájl tartalmára cseréli. Rekordok: %1$d · Rögzített sorozatok: %2$d · Saját gyakorlatok: %3$d. Ez nem vonható vissza.</string>
+    <string name="settings_backup_preview_body">Ez a jelenlegi adatait a fájl tartalmára cseréli. Rekordok: %1$d · Rögzített szettek: %2$d · Saját gyakorlatok: %3$d. Ez nem vonható vissza.</string>
     <string name="settings_backup_merge_title">Inkább egyesítés</string>
-    <string name="settings_backup_merge_body">Az egyesítés hozzáadja a fájl edzéseit és sorozatait. Edzések: %1$d · Sorozatok: %2$d · Összes rekord: %3$d. Csak rekordokat ad hozzá – a már meglévők nem módosulnak és nem törlődnek.</string>
+    <string name="settings_backup_merge_body">Az egyesítés hozzáadja a fájl edzéseit és szettjeit. Edzések: %1$d · Szettek: %2$d · Összes rekord: %3$d. Csak rekordokat ad hozzá – a már meglévők nem módosulnak és nem törlődnek.</string>
     <string name="settings_backup_merge_nothing_new">Nincs mit egyesíteni – minden támogatott rekord már megvan ezen az eszközön.</string>
     <plurals name="settings_backup_merge_kept_local">
         <item quantity="one">%1$d meglévő edzést változatlanul hagy.</item>
@@ -154,12 +154,12 @@
         <item quantity="other">%1$d be nem fejezett edzést kihagy ebből a fájlból.</item>
     </plurals>
     <plurals name="settings_backup_merge_skipped_unattached">
-        <item quantity="one">%1$d olyan sorozatot kihagy, amely nincs edzéshez kapcsolva.</item>
-        <item quantity="other">%1$d olyan sorozatot kihagy, amely nincs edzéshez kapcsolva.</item>
+        <item quantity="one">%1$d olyan szettet kihagy, amely nincs edzéshez kapcsolva.</item>
+        <item quantity="other">%1$d olyan szettet kihagy, amely nincs edzéshez kapcsolva.</item>
     </plurals>
     <plurals name="settings_backup_merge_dropped_links">
-        <item quantity="one">%1$d sorozatot hozzáad az ütemezett edzéshez való kapcsolata nélkül.</item>
-        <item quantity="other">%1$d sorozatot hozzáad az ütemezett edzéshez való kapcsolata nélkül.</item>
+        <item quantity="one">%1$d szettet hozzáad az ütemezett edzéshez való kapcsolata nélkül.</item>
+        <item quantity="other">%1$d szettet hozzáad az ütemezett edzéshez való kapcsolata nélkül.</item>
     </plurals>
     <string name="settings_backup_merge_excluded_title">Ebből a fájlból nem egyesítve:</string>
     <string name="settings_backup_merge_excluded_line">%1$s: %2$d</string>
@@ -247,8 +247,8 @@
     <string name="settings_workout_import_row_duration">%1$d mp</string>
     <string name="settings_workout_import_row_distance">%1$d m</string>
     <string name="settings_workout_import_warmup">Bemelegítés</string>
-    <string name="settings_workout_import_working">Munkasorozat</string>
-    <string name="settings_workout_import_unknown_set_type">A sorozat típusa nincs rögzítve</string>
+    <string name="settings_workout_import_working">Munkaszett</string>
+    <string name="settings_workout_import_unknown_set_type">A szett típusa nincs rögzítve</string>
     <string name="settings_workout_import_mapping_title">Gyakorlatok hozzárendelése</string>
     <plurals name="settings_workout_import_mapping_rows">
         <item quantity="one">%1$d sor</item>
@@ -266,7 +266,7 @@
     <string name="settings_workout_import_use_source_weight">A forrás súlyának használata</string>
     <string name="settings_workout_import_confirm_load">A teher jelentésének megerősítése</string>
     <string name="settings_workout_import_load_confirmed">A teher jelentése megerősítve</string>
-    <string name="settings_workout_import_unknown_warmup">A nem rögzített sorozattípusok kezelése munkasorozatként</string>
+    <string name="settings_workout_import_unknown_warmup">A nem rögzített szett-típusok kezelése munkaszettként</string>
     <string name="settings_workout_import_session_title">Edzések</string>
     <string name="settings_workout_import_session_label">%1$d. edzés</string>
     <string name="settings_workout_import_session_new">Új edzés</string>
@@ -284,19 +284,19 @@
     <string name="settings_workout_import_problems_title">Importálás előtt</string>
     <string name="settings_workout_import_problem_row">%1$d. sor:</string>
     <string name="settings_workout_import_apply">Importálás</string>
-    <string name="settings_workout_import_summary">Az importálás befejeződött. Edzések: %1$d · Sorozatok: %2$d · Változatlanként kihagyva: %3$d.</string>
+    <string name="settings_workout_import_summary">Az importálás befejeződött. Edzések: %1$d · Szettek: %2$d · Változatlanként kihagyva: %3$d.</string>
     <string name="settings_workout_import_reset">Másik fájl importálása</string>
     <string name="settings_workout_import_problem_unresolved_exclusion">Importálás előtt zárja ki az összes nem támogatott sort.</string>
     <string name="settings_workout_import_problem_unacknowledged_metadata">Vegye tudomásul azokat a forrásmezőket, amelyek nem kerülnek importálásra.</string>
     <string name="settings_workout_import_problem_unacknowledged_history_effects">Vegye tudomásul, hogy az importálás megváltoztatja az előzményeit.</string>
-    <string name="settings_workout_import_problem_invalid_session_membership">Egy sorozat nincs pontosan egy megerősített edzéshez rendelve.</string>
-    <string name="settings_workout_import_problem_unconfirmed_session">Erősítse meg az egyes edzések sorait és a sorozatok idejét.</string>
-    <string name="settings_workout_import_problem_invalid_time">Egy sorozatnak nincs használható időpontja. Adjon meg edzésidőt, vagy zárja ki a sort.</string>
+    <string name="settings_workout_import_problem_invalid_session_membership">Egy szett nincs pontosan egy megerősített edzéshez rendelve.</string>
+    <string name="settings_workout_import_problem_unconfirmed_session">Erősítse meg az egyes edzések sorait és a szettek idejét.</string>
+    <string name="settings_workout_import_problem_invalid_time">Egy szettnek nincs használható időpontja. Adjon meg edzésidőt, vagy zárja ki a sort.</string>
     <string name="settings_workout_import_problem_missing_exercise">Válasszon katalógusgyakorlatot ehhez a sorhoz.</string>
     <string name="settings_workout_import_problem_unconfirmed_load">Erősítse meg, mit jelent a rögzített teher.</string>
     <string name="settings_workout_import_problem_invalid_load">A választott terhelésjelentés nem illik ehhez a gyakorlathoz.</string>
     <string name="settings_workout_import_problem_invalid_offset">Adja meg az edzés UTC-eltolását percben, például 60 vagy -300.</string>
-    <string name="settings_workout_import_problem_unknown_warmup">Erősítse meg, hogy a nem rögzített sorozattípusok munkasorozatok.</string>
+    <string name="settings_workout_import_problem_unknown_warmup">Erősítse meg, hogy a nem rögzített szett-típusok munkaszettek.</string>
     <string name="settings_workout_import_problem_session_overlap">Ez az edzés átfedésben van egy másik importált edzéssel.</string>
     <string name="settings_workout_import_problem_changed_or_ambiguous_source">Ezt a forrásedzést korábban már importálták, más tartalommal.</string>
     <string name="settings_workout_import_notice_unchanged_source">Ezt az edzést már importálták, ezért kihagyjuk.</string>
@@ -338,7 +338,7 @@
     <string name="settings_storage_category_backup_files">Automatikus pillanatkép-fájlok</string>
     <string name="settings_storage_category_all_data">Az alkalmazás összes adata</string>
     <string name="settings_storage_count_sessions">Edzések</string>
-    <string name="settings_storage_count_sets">Rögzített sorozatok</string>
+    <string name="settings_storage_count_sets">Rögzített szettek</string>
     <string name="settings_storage_count_session_notes">Edzésjegyzetek</string>
     <string name="settings_storage_count_accepted_plans">Elfogadott tervek</string>
     <string name="settings_storage_count_routines">Rutinok</string>

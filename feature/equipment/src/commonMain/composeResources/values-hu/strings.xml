@@ -14,7 +14,7 @@
     <string name="equipment_section_exclusions_title">Kizárások</string>
     <string name="equipment_section_exclusions_description">A tervező által kihagyott gyakorlatok, azzal a lehetőséggel, hogy újra bevonhatók.</string>
     <string name="equipment_section_baselines_title">Alaprekordok</string>
-    <string name="equipment_section_baselines_description">Kézzel megadott tervezési alapértékek. Ezek nem végrehajtott edzéssorozatok.</string>
+    <string name="equipment_section_baselines_description">Kézzel megadott tervezési alapértékek. Ezek nem végrehajtott edzésszettek.</string>
     <string name="equipment_add_label">Felszerelés hozzáadása</string>
     <string name="equipment_add_button">Hozzáadás</string>
     <string name="equipment_remove">Eltávolítás</string>
@@ -41,7 +41,7 @@
     <string name="equipment_edit_save">Mentés</string>
     <string name="equipment_edit_reset">Visszaállítás</string>
     <string name="equipment_reset_exercise_title">Visszaállítja ezt a gyakorlatot?</string>
-    <string name="equipment_reset_exercise_message">A beépített gyakorlaton végzett módosításai elvetődnek, és visszaállnak az eredeti adatok. A rögzített sorozatok nem változnak.</string>
+    <string name="equipment_reset_exercise_message">A beépített gyakorlaton végzett módosításai elvetődnek, és visszaállnak az eredeti adatok. A rögzített szettek nem változnak.</string>
     <string name="equipment_save_error">A mentés nem sikerült. Próbálja újra.</string>
     <string name="equipment_bodyweight">Csak testsúly</string>
     <string name="equipment_muscles">Izmok</string>
@@ -95,9 +95,9 @@
     <string name="equipment_exclude_expired">A kizárás lejárt</string>
     <string name="equipment_include">Bevonás a tervezőbe</string>
     <string name="equipment_personal_records">Egyéni rekordok</string>
-    <string name="equipment_manage_baselines_note">Tervezéshez használt, kézzel megadott alapértékek, nem végrehajtott edzéssorozatok.</string>
+    <string name="equipment_manage_baselines_note">Tervezéshez használt, kézzel megadott alapértékek, nem végrehajtott edzésszettek.</string>
     <string name="equipment_delete_personal_record_blocked">Ennek a gyakorlatnak van egyéni rekordja, ezért nem törölhető.</string>
-    <string name="equipment_delete_logged_sets_blocked">Ennek a gyakorlatnak vannak rögzített sorozatai, ezért nem törölhető.</string>
+    <string name="equipment_delete_logged_sets_blocked">Ennek a gyakorlatnak vannak rögzített szettjei, ezért nem törölhető.</string>
     <string name="equipment_delete_in_use_blocked">Ezt a gyakorlatot egy terv vagy rutin használja, ezért nem törölhető.</string>
     <string name="equipment_exercise_error_name_blank">Adjon nevet a gyakorlatnak.</string>
     <string name="equipment_exercise_error_muscle_required">Válasszon legalább egy izmot.</string>
@@ -105,7 +105,7 @@
     <string name="equipment_pr_weight">Legjobb súly (kg)</string>
     <string name="equipment_pr_reps">Ismétlés</string>
     <string name="equipment_movement_pattern">Mozgásminta</string>
-    <string name="equipment_movement_pattern_hint">Az összetett minták a fő sorozatszámot használják; a kiegészítő minták a kiegészítő sorozatszámot.</string>
+    <string name="equipment_movement_pattern_hint">Az összetett minták a fő szettszámot használják; a kiegészítő minták a kiegészítő szettszámot.</string>
     <string name="equipment_pattern_mismatch">Ez a minta nem egyezik a kiválasztott izmokkal. Ellenőrizze azt a mintát, amelyet a gyakorlat főként edz.</string>
     <string name="equipment_pattern_compound_group">Összetett</string>
     <string name="equipment_pattern_accessory_group">Kiegészítő</string>
@@ -248,7 +248,7 @@
     <string name="equipment_station_increment">Lépésköz (kg)</string>
     <string name="equipment_station_retire">Állomás kivonása</string>
     <string name="equipment_station_retire_title">Kivonja ezt az állomást?</string>
-    <string name="equipment_station_retire_message">A rögzített sorozatok megtartják az állomás nevét, de az állomás többé nem lesz felajánlva a Naplóban.</string>
+    <string name="equipment_station_retire_message">A rögzített szettek megtartják az állomás nevét, de az állomás többé nem lesz felajánlva a Naplóban.</string>
     <string name="equipment_station_retire_confirm">Kivonás</string>
     <string name="equipment_station_grid_summary">%1$s–%2$s kg, lépésköz %3$s kg</string>
     <string name="equipment_station_no_grid">Nincs mentett lépéstartomány</string>
