@@ -45,13 +45,18 @@ class WeeklyPlanSanitizer(
         val armSetsPerExercise = if (isDeload) {
             emptyMap()
         } else {
-            val armTarget = DirectArmCoverage.targetSetsPerMuscle(request.daysPerWeek, request.goal)
+            val armTarget = DirectArmCoverage.targetSetsPerMuscle(
+                request.daysPerWeek,
+                request.goal,
+                request.sessionLength
+            )
             listOf(MuscleGroup.BICEPS, MuscleGroup.TRICEPS).associateWith { muscle ->
                 DirectArmCoverage.setsPerArmExercise(
                     muscle,
                     scheduledFocuses,
                     armTarget,
-                    request.accessorySetsPerExercise
+                    request.accessorySetsPerExercise,
+                    request.sessionLength
                 )
             }
         }
@@ -77,8 +82,9 @@ class WeeklyPlanSanitizer(
                     }
                     // The deterministic engine's double progression decides reps here too.
                     val isCompound = exercise.movementPattern.isCompound
-                    val range = request.goal.repRange(isCompound)
-                    val repTarget = request.repTargetFor(exercise.id, isCompound)
+                    val range = request.goal.repRange(isCompound, exercise.isUnilateral)
+                    val repTarget =
+                        request.repTargetFor(exercise.id, isCompound, exercise.isUnilateral)
                     val reps = repTarget.reps
                     val capability = exercise.loadCapability
                     val intensityScale = if (isDeload) periodization.deloadIntensityScale else 1.0
@@ -322,7 +328,8 @@ class WeeklyPlanSanitizer(
                 isDeload = isDeload,
                 targetSets = DirectArmCoverage.targetSetsPerMuscle(
                     request.daysPerWeek,
-                    request.goal
+                    request.goal,
+                    request.sessionLength
                 ),
                 attribution = PlanAttribution.AI_GENERATED
             ),

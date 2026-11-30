@@ -769,6 +769,33 @@ class DeterministicWorkoutPlannerEngineTest {
     }
 
     @Test
+    fun aSingleSideCompoundUsesThePerSideRangeAndRestartsAnOldTargetOutsideIt() {
+        val lunge = exercise("barbell-lunge", MovementPattern.LUNGE, MuscleGroup.QUADS)
+            .copy(isUnilateral = true)
+        val plan = engine.plan(
+            request(
+                daysPerWeek = 2,
+                split = SplitType.FULL_BODY,
+                goal = TrainingGoal.HYPERTROPHY
+            ).copy(
+                // A target from the old 8-12 range sits above the new per-side 6-10 range.
+                repProgressions = mapOf(
+                    "barbell-lunge" to
+                        RepProgressionHistory(12, 40.0, ProgressionExposureOutcome.SUCCESS)
+                )
+            ),
+            listOf(lunge)
+        )
+        val slot = plan.days.flatMap { it.exercises }.first { it.exerciseId == "barbell-lunge" }
+        assertEquals(6, slot.reps)
+        assertEquals(
+            SlotProgressionPolicy(minReps = 6, maxReps = 10, incrementKg = 2.5),
+            slot.progressionPolicy
+        )
+        assertEquals(RepProgressionStep.FIRST, slot.explanation?.repProgression?.step)
+    }
+
+    @Test
     fun aDirectArmExerciseGetsOnlyTheSetsItsSplitNeedsForTheArmTarget() {
         val exercises = listOf(
             exercise("bench-press", MovementPattern.HORIZONTAL_PUSH, MuscleGroup.CHEST_UPPER),
@@ -1704,11 +1731,11 @@ class DeterministicWorkoutPlannerEngineTest {
         val bicepsSets = plan.days.sumOf { day ->
             day.exercises.filter { it.exerciseId == "curl" }.sumOf { it.sets }
         }
-        // The 8-set direct arm target takes three 3-set curls (9 sets), which also clears the
-        // biceps volume target; nothing is added on the other three days, far below the old
+        // The 8-set direct arm target is met exactly: each curl is sized to the paced share still
+        // owed (at least two sets), which also clears the biceps volume target, far below the old
         // soft ceiling of 15.
         assertEquals(DirectArmCoverage.targetSetsPerMuscle(6, TrainingGoal.STRENGTH), 8)
-        assertEquals(9, bicepsSets)
+        assertEquals(8, bicepsSets)
         assertTrue(
             bicepsSets < WeeklyVolumeTargets.forGoal(TrainingGoal.STRENGTH).maxSets,
             "sets=$bicepsSets"

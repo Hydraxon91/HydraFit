@@ -626,6 +626,48 @@ class WeeklyPlanSanitizerTest {
         assertEquals(TrainingGoal.BALANCED.compoundReps, row.reps)
     }
 
+    @Test
+    fun aSingleSideCompoundGetsTheShorterPerSideRange() = runTest {
+        val legCatalog = object : ExerciseCatalog {
+            override suspend fun all(): List<Exercise> = listOf(
+                Exercise(
+                    id = "back-squat",
+                    name = "Back Squat",
+                    requiredEquipment = setOf(EquipmentTag.BARBELL),
+                    primaryMuscles = setOf(MuscleGroup.QUADS),
+                    movementPattern = MovementPattern.SQUAT
+                ),
+                Exercise(
+                    id = "barbell-lunge",
+                    name = "Barbell Lunge",
+                    requiredEquipment = setOf(EquipmentTag.BARBELL),
+                    primaryMuscles = setOf(MuscleGroup.QUADS),
+                    movementPattern = MovementPattern.LUNGE,
+                    isUnilateral = true
+                )
+            )
+        }
+        val sanitized = assertNotNullPlan(
+            WeeklyPlanSanitizer(legCatalog).sanitize(
+                planOf(listOf("back-squat", "barbell-lunge")),
+                request(goal = TrainingGoal.HYPERTROPHY)
+            )
+        )
+        val byId = sanitized.days.single().exercises.associateBy { it.exerciseId }
+        val squat = byId.getValue("back-squat")
+        assertEquals(8, squat.reps)
+        assertEquals(
+            SlotProgressionPolicy(minReps = 8, maxReps = 12, incrementKg = 2.5),
+            squat.progressionPolicy
+        )
+        val lunge = byId.getValue("barbell-lunge")
+        assertEquals(6, lunge.reps)
+        assertEquals(
+            SlotProgressionPolicy(minReps = 6, maxReps = 10, incrementKg = 2.5),
+            lunge.progressionPolicy
+        )
+    }
+
     private fun assertNotNullPlan(plan: WeeklyPlan?): WeeklyPlan {
         assertTrue(plan != null, "the plan should survive sanitizing")
         return plan!!

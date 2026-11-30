@@ -30,8 +30,10 @@ Switching stages calls `showWorkoutTraining`/`showWorkoutOverview` and writes
 nothing: no set, no finish, no queue advance, and drafts, editors and timers are
 untouched. The stage is derived on a workout change (nothing recorded opens the
 overview, recorded work resumes training) and kept on an ordinary refresh of the
-same occurrence. `showsTrainingStage` also forces training while `restTimer` or
-`setTimer` is live, so a running timer is never collapsed away.
+same occurrence. Since 0.15.7 a live `restTimer` or `setTimer` no longer forces
+training (it used to, which made Workout overview do nothing after a set); the
+single-pane overview shows `WorkoutOverviewTimerLine` above its rows instead, and
+the timer's controls stay on training.
 
 Replace is hidden for a slot in `frozenEntryIds`, because
 `ReplaceOccurrenceExerciseUseCase` refuses a slot that already has recorded
@@ -147,11 +149,26 @@ filled primary action. The two never merge, because accepting and creating a blo
 separate effects. Regenerate, Save as routine, export and plan history remain available but
 secondary.
 
+Since 0.15.7 every plan day, draft or accepted, starts folded to one row (`PlanDayHeader`): the
+day number and focus, then its exercise count and its total sets (`WorkoutDay.totalSets()`), with
+an expand arrow. The whole row is a 48dp button that opens or folds that day's exercise rows in
+place; several days can be open at once. The open state is `rememberSaveable` per day index, so
+it survives rotation and dialogs but resets when the screen is left. No day opens automatically:
+the screen does not know which block workout is today's.
+
 Each exercise row keeps its prescription on a full-width line, with the measure control and,
 for an accepted plan, a visible **Change in plan** action on a compact wrapping row beneath it.
 That wording distinguishes plan-level substitution from the Logger's occurrence-only
 **Replace for this workout**; the dialog is titled `Change <exercise> in the plan` and its
 candidates, empty states and cancellation are unchanged.
+
+Since 0.15.7 a confirmed **Change in plan** (and an accepted-plan measure edit) also reaches the
+active block scheduled from that plan: `PlanBuilderActions` hands the saved slot to
+`ApplyPlanEditToActiveBlockUseCase`, which rewrites the block's master slot and that slot in every
+pending, unrecorded workout of the day through `PlanSlotBlockRepository.applyPlanSlotEdit`. The
+Logger's occurrence flow re-emits, so the Train tab shows the change without a reload. Started,
+resolved and recorded workouts, a slot already replaced for this workout, and blocks from routines
+or other plans keep their frozen prescription (`docs/architecture.md` §1.11).
 
 ## SplitBuilder plan-slot measure
 
@@ -164,7 +181,8 @@ the recordable range, or a distance outside the metre bounds, including an unpar
 value). A distance is entered in the selected unit and converted to whole metres before bounds
 checking, so the stored slot is never unit-dependent. A draft edit is state-only and carries into
 acceptance; an accepted-plan edit persists through `SetAcceptedExerciseMeasureUseCase` in place, like
-a swap, and leaves the frozen volume assessment and the slot's recorded reasons untouched.
+a swap, and leaves the frozen volume assessment and the slot's recorded reasons untouched. Like a
+swap, it also reaches the active block's unstarted workouts scheduled from that plan.
 
 ## SplitBuilder planning dates
 
@@ -897,7 +915,9 @@ History search/listing support (0.7.1-C5) lives in `WorkoutHistoryRepository` (`
 read-only port backed by query-only `WorkoutHistory.sq`; the Logger's history browser (0.7.1-C6) is
 its only consumer and adds the UI, not the policy. Entries are keyed by explicit session id or an
 unassigned set id — never inferred date grouping — and displayed exercise names resolve from the
-current catalog. Search folds Unicode case (`unicodeCaseFold`, Unicode 17.0.0 default full folding
+current catalog. Because stored names stay English, the browser also passes the ids whose translated
+name matches the search (`WorkoutHistoryRequest.searchExerciseIds`, 0.15.7, see `docs/architecture.md`
+§1.30); the ids are bound only with a search and are part of the cursor's filter. Search folds Unicode case (`unicodeCaseFold`, Unicode 17.0.0 default full folding
 in `:core/domain`) over the `exercise.searchName`/`sessionNote.searchNote` projections, so non-ASCII
 case variants match while accents still distinguish; the projections are a schema addition
 (`42.sqm`) written by the seeding, custom-exercise, session-note, override-rename and restore paths
@@ -984,7 +1004,8 @@ Barbell Bench Press, Conventional Deadlift, Overhead Press and Seated Cable Row.
 from the effective catalog, omitting missing, custom or non-external rows. Search filters only these
 five; the full editor elsewhere is unchanged and records outside the shortlist are never removed.
 Equipment and
-exercise names come from the domain (`Equipment.name`/`Exercise.name`), not the module's strings;
+exercise names come from the domain (`Equipment.name`/`Exercise.name`), not the module's strings, with
+built-in exercise names translated for display through `LocalExerciseNames` (`docs/architecture.md` §1.30);
 everything else is an `onboarding_*` resource key. Selection controls use the radio role for single
 choice and checkbox/toggle for multi-select with ~48dp rows; the step content scrolls with the action
 bar pinned and `imePadding()` applied. A device pass at `font_scale 1.3` in dark mode with the app

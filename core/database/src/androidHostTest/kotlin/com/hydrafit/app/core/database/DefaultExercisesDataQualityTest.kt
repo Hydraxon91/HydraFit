@@ -83,6 +83,15 @@ class DefaultExercisesDataQualityTest {
         assertTrue(bad.isEmpty(), "Weights off the 0.3/0.5/0.7/1.0 scale: $bad")
     }
 
+    /** Lunge reps are counted per leg, so the planner gives them the single-side rep range. */
+    @Test
+    fun everyLungeIsSingleSide() {
+        val bilateral = catalog
+            .filter { it.movementPattern == MovementPattern.LUNGE && !it.isUnilateral }
+            .map { it.id }
+        assertTrue(bilateral.isEmpty(), "Lunges not flagged isUnilateral: $bilateral")
+    }
+
     @Test
     fun everyRowPassesTheMovementPatternGuardrail() {
         val conflicts = catalog

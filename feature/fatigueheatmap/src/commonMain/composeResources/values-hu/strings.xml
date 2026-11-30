@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <resources>
     <string name="fatigue_heatmap_title">Becsült izomfáradtság</string>
-    <string name="fatigue_estimate_note">A rögzített munkasorozatokból becsülve. Ez nem az izomláz, a kimerültség vagy a terhelhetőség mérése. Az alacsony értékek nem igazolják a regenerálódást; a rögzített izomhozzárendelések hiányosak lehetnek.</string>
+    <string name="fatigue_estimate_note">A rögzített munkaszettekből becsülve. Ez nem az izomláz, a kimerültség vagy a terhelhetőség mérése. Az alacsony értékek nem igazolják a regenerálódást; a rögzített izomhozzárendelések hiányosak lehetnek.</string>
     <string name="fatigue_percentage">%1$d,%2$d%</string>
     <string name="fatigue_percentage_near_limit">99,9+%</string>
     <string name="nav_label">Fáradtság</string>
@@ -36,7 +36,7 @@
     <string name="fatigue_map_load_failed">A testtérképet nem sikerült betölteni. Az izomértékek lent továbbra is elérhetők.</string>
     <string name="fatigue_map_retry">Újrapróbálás</string>
     <string name="fatigue_load_progress">A rögzített edzések betöltése…</string>
-    <string name="fatigue_load_failed">Az edzéselőzményeket nem sikerült beolvasni, ezért a becslések nem jelennek meg. A rögzített sorozatok nem változtak.</string>
+    <string name="fatigue_load_failed">Az edzéselőzményeket nem sikerült beolvasni, ezért a becslések nem jelennek meg. A rögzített szettek nem változtak.</string>
     <string name="fatigue_load_retry">Újrapróbálás</string>
     <string name="fatigue_map_figure_description">%1$s, %2$s – becsült izomfáradtság</string>
     <string name="fatigue_map_legend_low">Alacsony becsült fáradtság</string>
@@ -46,22 +46,22 @@
     <string name="fatigue_map_open">Testtérkép</string>
     <string name="fatigue_map_close">Bezárás</string>
     <string name="fatigue_coverage_heading">Elvégzett lefedettség</string>
-    <string name="fatigue_coverage_section_note">A számok rögzített munkasorozatok; a jóváírások a rögzített részvételt becslik. Egyik sem közvetlen sorozat vagy élettani egyenérték.</string>
+    <string name="fatigue_coverage_section_note">A számok rögzített munkaszettek; a jóváírások a rögzített részvételt becslik. Egyik sem közvetlen szett vagy élettani egyenérték.</string>
     <plurals name="fatigue_coverage_sets">
-        <item quantity="one">%1$d rögzített munkasorozat</item>
-        <item quantity="other">%1$d rögzített munkasorozat</item>
+        <item quantity="one">%1$d rögzített munkaszett</item>
+        <item quantity="other">%1$d rögzített munkaszett</item>
     </plurals>
     <plurals name="fatigue_coverage_clusters">
-        <item quantity="one">%1$d rögzített klaszter (a munkasorozat-jóváírásoktól elkülönítve)</item>
-        <item quantity="other">%1$d rögzített klaszter (a munkasorozat-jóváírásoktól elkülönítve)</item>
+        <item quantity="one">%1$d rögzített klaszter (a munkaszett-jóváírásoktól elkülönítve)</item>
+        <item quantity="other">%1$d rögzített klaszter (a munkaszett-jóváírásoktól elkülönítve)</item>
     </plurals>
     <string name="fatigue_coverage_credits">%1$d,%2$d becsült részvételi jóváírás</string>
-    <string name="fatigue_coverage_no_sets">Ebben az időszakban nincs rögzített sorozat</string>
+    <string name="fatigue_coverage_no_sets">Ebben az időszakban nincs rögzített szett</string>
     <string name="fatigue_coverage_unknown_history">Besorolatlan előzmények – a szám ismeretlen</string>
     <string name="fatigue_coverage_last_trained">Utoljára edzve: %1$s</string>
     <string name="fatigue_coverage_never_trained">A rögzített előzményekben sosem edzett</string>
     <plurals name="fatigue_coverage_unclassified_window_note">
-        <item quantity="one">%1$d rögzített sorozatot nem sikerült besorolni ebben az időszakban.</item>
-        <item quantity="other">%1$d rögzített sorozatot nem sikerült besorolni ebben az időszakban.</item>
+        <item quantity="one">%1$d rögzített szettet nem sikerült besorolni ebben az időszakban.</item>
+        <item quantity="other">%1$d rögzített szettet nem sikerült besorolni ebben az időszakban.</item>
     </plurals>
 </resources>

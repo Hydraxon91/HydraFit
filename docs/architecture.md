@@ -703,12 +703,23 @@ fatigue is segmented by.
   `TrainingActivation`/`ActivationWorkout`/`ActivationEntry`/`WorkoutOccurrence`/`OccurrenceEntry` and
   the single-row `workoutScheduleState` (schema v27 + `26.sqm`); nullable
   `workoutSet.occurrenceId`/`occurrenceEntryId` and `workoutSession.occurrenceId`.
-- **Rules:** editing a template, catalog or accepted plan never rewrites an activation;
+- **Rules:** editing a template or catalog never rewrites an activation;
   occurrence-only prescription edits are allowed only before any set is logged; explicit Finish/Skip
   resolves an occurrence and advances the queue while logging a set, End/New session, inactivity
   expiry or midnight do not. Periodization stays the accepted-plan ordinal — template/routine actions
   never advance it. Chosen-weekday scheduling assigns civil-day dates and never compresses missed
   work; sequence mode keeps the oldest unresolved workout pending.
+- **Accepted-plan edits (0.15.7):** a saved swap or measure change in the accepted plan
+  (`PlanBuilderActions.substitute`/`setMeasure`) is the one plan edit that reaches a block, and only
+  the active block scheduled from that plan (`sourcePlanId`). `ApplyPlanEditToActiveBlockUseCase`
+  builds the slot through the same conversion scheduling uses (`toRoutineEntry` +
+  `activationEntryFor`), and `PlanSlotBlockRepository.applyPlanSlotEdit` rewrites, in one
+  transaction, the block's master slot (what Repeat copies) and that slot in every `PENDING`
+  occurrence of the day with no recorded sets. Each slot changes only while it still holds the
+  plan's previous exercise, so a logger-side replacement wins; entry ids, pairing and cluster stay,
+  guided targets clear, and each rewritten occurrence's revision advances. Started, resolved and
+  recorded workouts, and blocks from routines or other plans, are never rewritten. The plan save
+  and the block write are separate transactions: a failure between them leaves the block as it was.
 - **Day attribution:** a set logged against an active block occurrence stores that workout's
   explicit zero-based `position` within the frozen activation as its `dayIndex`, so its "Day N" label
   matches the block workout rather than the weekday or the occurrence queue index. A set with no active block
@@ -1355,9 +1366,11 @@ stage action; `WorkoutOverviewSection` lists the remaining prescriptions with a
 
 The stage is derived rather than stored: a newly current workout opens on its
 overview, one that already holds recorded work resumes on training, and an
-ordinary refresh of the same occurrence keeps the user's choice. A live rest
-prompt or timed-set countdown forces the training presentation
-(`showsTrainingStage`), so collapsing the workout can never hide a running timer.
+ordinary refresh of the same occurrence keeps the user's choice. Since 0.15.7 a
+live rest prompt or timed-set countdown no longer forces the training
+presentation: Workout overview opens on request, and `WorkoutOverviewTimerLine`
+shows the countdown above the overview rows so a running timer is never hidden.
+Its controls stay on training, which Resume workout returns to.
 `frozenEntryIds` hides Replace for a slot that already holds recorded work, since
 `ReplaceOccurrenceExerciseUseCase` would refuse it. With an active workout, the
 manual entry block sits behind `manualEntryExpanded` instead of competing with the
@@ -1725,9 +1738,38 @@ a `locales_config.xml` line and the plural forms the language requires.
 Typed failure reasons (storage, import, planner, schedule) carry no text; each screen maps them to a
 localized string and falls back to the English message when a reason is missing. Groq prompts, plan
 reasons and release notes stay English. The storage wipe confirmation word `REMOVE` is not translated
-because `StorageDataViewModel.ALL_DATA_CONFIRMATION` compares against it literally. Built-in exercise
-names stay English; only the instructions, cautions and muscle names in `:core:exercisecontent` are
-translated.
+because `StorageDataViewModel.ALL_DATA_CONFIRMATION` compares against it literally.
+
+Built-in exercise names are translated at display time only (0.15.7). Stored names stay English
+everywhere: the catalog, logged sets, accepted plans and their copies, backups, exports, imports and the
+Groq prompt. `ExerciseNames` (`:core:exercisecontent`) holds the canonical English name of each seeded
+id and its `exercise_name_<id>` resource. A name is translated only while the stored name still equals
+that canonical English name; a renamed built-in, a custom exercise and an unknown id are shown as
+stored, and a rename back to exactly the English name translates again. The shell wraps the app in
+`ProvideExerciseNames`, which reads the 198 names in composition and exposes them as an
+`ExerciseNameTable` through `LocalExerciseNames`; screens call `exerciseDisplayName(id, storedName)` or
+pass the table to UI-state functions. Nothing caches translated names in a view model, because view
+models survive the activity recreation a language change causes. Search matches the shown name and,
+for an untouched built-in, the English name; lists sort by the shown name with `foldForSort`, which
+places accented letters beside their base letters. The Library editor shows the translated name and
+keeps the English name in its state until the field is edited, so saving a muscle-only change stores
+English. History search passes the ids whose shown name matches as
+`WorkoutHistoryRequest.searchExerciseIds`; they are part of the cursor's filter and `WorkoutHistory.sq`
+matches them beside `exercise.searchName`. The demo-video YouTube search and import aliases stay
+English. `ExerciseNameResourcesTest` checks that every canonical id has a name in every language, that
+the English names equal the canonical ones and that no language repeats a name;
+`ExerciseNameSeedCoverageTest` (`core/database`) checks that the canonical names are exactly the seeded
+ones and that no core module or view model can reach the display lookup, so stored data stays English.
+
+Built-in equipment names are translated the same way (0.15.7). Stored names stay
+`EquipmentTag.BUILT_IN_NAMES` English in the database, backups, exports and the Groq prompt.
+`EquipmentNames` (`:core:exercisecontent`) maps each built-in tag id to its `equipment_name_<id>`
+resource; built-in equipment cannot be renamed, so `equipmentDisplayName(equipment)` translates every
+built-in by id and shows custom equipment as named, and `equipmentDisplayName(tag)` does the same for a
+bare tag. The equipment inventory, stations, the exercise editor and profile suggestions, onboarding's
+equipment step and a shared routine's missing-equipment line use it. `EquipmentNameResourcesTest` checks
+that every built-in has a distinct name in every language and that the English names equal the stored
+ones; the view-model guard in `ExerciseNameSeedCoverageTest` also covers `equipmentDisplayName`.
 
 `TranslationParityTest` (`shared/src/androidHostTest`) reads every `composeResources` directory and
 fails when a language lacks a file, misses an English key, changes a `%N$x` placeholder, has the wrong

@@ -209,16 +209,7 @@ class BuildPlannerLoadInputsUseCase(
     ): Map<String, RepProgressionHistory> {
         val logged = history.sets.map { it.exerciseId }.toSet() intersect exerciseIds
         return logged.mapNotNull { exerciseId ->
-            val last = history.exposures(exerciseId, nowMillis).lastOrNull { exposure ->
-                val target = exposure.target
-                target != null && !target.isDeload && target.reps != null
-            } ?: return@mapNotNull null
-            val target = requireNotNull(last.target)
-            exerciseId to RepProgressionHistory(
-                reps = requireNotNull(target.reps),
-                weightKg = target.weightKg,
-                outcome = last.outcome
-            )
+            history.lastRepTarget(exerciseId, nowMillis)?.let { exerciseId to it }
         }.toMap()
     }
 

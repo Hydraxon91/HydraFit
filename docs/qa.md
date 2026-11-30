@@ -1382,7 +1382,9 @@ existing TalkBack waivers remain unchanged. This is builder verification, not re
   `exercise.searchName`/`sessionNote.searchNote` projections.
   They match case-insensitively for every script while accents still distinguish. A renamed built-in
   is found and shown by the name the rest of the app uses: the projection folds the effective name an
-  override gives it, and the recorded-set rows resolve the same name.
+  override gives it, and the recorded-set rows resolve the same name. Since 0.15.7 a search also
+  matches the exercises whose translated name matches: their ids, taken when the search is applied,
+  travel in `WorkoutHistoryRequest.searchExerciseIds` and are part of the cursor's filter.
   Local-day bounds are inclusive, using each session's stored local day and a caller-supplied offset
   for sets without one. Keyset pages present every entry exactly once and reject a cursor that does
   not belong to the same filter.
@@ -5719,3 +5721,173 @@ the emulator (debug, guided workouts turned on for the check and off again): the
 Push-up and Dips, the More menu, and the Start set to Set completed swap with Log set hidden. Not verified:
 a load-tracked exercise (Calculate loading and Details with lines), a superset pair, a timed exercise's
 timer controls, a completed (collapsed) exercise, a large font or tablet width, and TalkBack.
+
+## 0.15.7 — set sizing and translated exercise names (2026-11-26)
+
+**Planner set sizing** (commit `faa045b8`). From the maintainer's phone data: a day could carry three
+flies beside one curl, and small gaps still added whole exercises. An accessory now gets the sets that
+close its gap (two up to its normal count), and a gap under two sets adds nothing. Leg extension and leg
+curl stay on every lower day, sized by quads and hamstrings; each chest region targets 10 sets (was 12);
+a Longer session from three days targets 12 direct sets per arm. Groq plans keep fixed counts. Automated:
+`PlannerSetSizingTest`, the updated engine tests and `SeededPlannerQualityTest` in the full matrix below.
+`SeededPlannerQualityTest`'s "more sets per exercise never adds exercises" check was loosened: one more
+set can now move a muscle across the two-set edge and add one short accessory (Hypertrophy, five days,
+five to six sets), so the week may grow by one exercise per step but never past its one-set length.
+Known limit: a Longer day can fill before a second chest exercise.
+
+**Translated exercise names.** The 198 built-in names show in German, Czech, Hungarian and Dutch while the
+stored name is still the English one; a renamed built-in or a custom exercise shows its own name. Stored
+data, backups, exports, imports, accepted plans, the Groq prompt and the demo-video search stay English.
+Pickers and lists search both the shown and the English name and sort by the shown name, with accented
+letters beside their base letters; history search also matches the ids whose shown name matches.
+
+Automated (fresh runs, 2026-11-26): the full Tier A matrix (host tests, `verifySqlDelightMigration`,
+`ktlintCheck`, debug build, iOS compiles) passed. After the Dutch fixes and the review corrections,
+re-run with `--rerun-tasks`: `:core:exercisecontent` (43 tests, including `ExerciseNameTableTest` and
+`ExerciseNameResourcesTest`), `:feature:equipment` (109, including a muscle-only edit that stores English
+and still translates, and a rename that wins), `ExerciseNameSeedCoverageTest` (canonical names equal the
+seed; no core module or view model can reach the display lookup), ktlint for those modules and
+`:shared:compileAndroidMain`. History search across entry kinds and pages is covered in
+`SqlDelightWorkoutHistoryRepositoryTest` and `WorkoutHistoryViewModelTest`.
+
+Seen on the emulator (debug build, app language Magyar, restored afterwards): the Train plan card in
+Hungarian (Guggolás rúddal, Fekvenyomás rúddal, Bicepszhajlítás rúddal); the catalog in Hungarian sorted
+with Á beside A; catalog search "fekve" and "bench" both finding the Fekvenyomás rows; in German the plan
+card (Kniebeuge mit Langhantel, Bankdrücken mit Langhantel, Langhantelcurl), the catalog in order and
+"bank" finding the Bankdrücken rows. Equipment labels (for example "Cable machine") stay English; they are
+not exercise names and are a separate follow-up.
+
+Translations: Hungarian and Dutch were spot-checked against DeepL for the first 66 names; Dutch barbell
+names were corrected from "halter" (dumbbell) to "halterstang". German, Czech and the remaining names were
+not cross-checked, and the maintainer reviews the Hungarian list separately. Not verified on a device: the
+exercise editor showing the translation and saving English when untouched (covered by the unit test), the
+history search in Hungarian, onboarding and import mapping, Czech and Dutch on screen, long names at large
+font or tablet width, and TalkBack. Known limits: a history search keeps its results after a language
+change until it is applied again; when a translated name is typed or edited back to exactly the English
+or translated text, the editor treats the field as typed.
+
+**Plan edits reach the running block (2026-11-27).** Reported by the maintainer: a Manage plan change did
+not show on the Train tab. Cause: a block is a frozen copy of the plan and plan edits never reached it
+(§1.11). Decision: a saved swap or measure edit now also rewrites the block's master slot and that slot in
+every pending, unrecorded workout of the day, only for the active block scheduled from that plan and only
+while the slot still holds the plan's previous exercise.
+
+Automated (fresh runs, 2026-11-27): the full Tier A matrix with `--rerun-tasks` (844 tasks executed, none
+up-to-date: 3424 host tests, `verifySqlDelightMigration`, `ktlintCheck`, debug build, both iOS compiles)
+passed. New coverage: `ApplyPlanEditToActiveBlockUseCaseTest` (sorted day order to block position, catalog
+identity, explanation carried; drafts, missing slots and unknown exercises write nothing),
+`SqlDelightWorkoutScheduleRepositoryTest` (master and unstarted workout rewritten in place with entry ids
+kept, guided targets and the old reason cleared, revision advanced, the other day untouched; a foreign
+plan, a replaced slot, a missing day, a started workout and a workout with a logged set left alone, while
+the master still follows the plan), `SplitBuilderViewModelTest.aConfirmedSwapIsCarriedIntoTheActiveBlock`
+and the domain Koin graph resolving the new use case.
+
+Seen on the emulator (debug build, Magyar): a block was started from the accepted plan with Next workout
+mode, replacing the emulator's "Strength session" block (intended; the old block is not restored). Train
+showed Day 1 with Fekvőtámasz, Tolódzkodás, Húzódzkodás V-markolattal. Changing Fekvőtámasz in the plan to
+Ferde fekvenyomás rúddal showed Ferde fekvenyomás rúddal on Train without a restart, the other two
+unchanged (screenshots and dumps in `/tmp/hydrafit-0157-block/`). Not verified on a device: a measure edit,
+a workout with logged sets staying unchanged, Repeat block, and the chosen-weekdays mode.
+
+**Folded plan days on Manage plan (2026-11-27).** Requested by the maintainer: reaching days 3-6 took a
+long scroll. Decision: every day starts folded to one row (number, focus, exercise count, total sets) and
+opens in place on tap; no day opens automatically.
+
+Automated (fresh runs, 2026-11-27, `--rerun-tasks`, 415 tasks executed): `:feature:splitbuilder:ktlintCheck`,
+`:feature:splitbuilder:testAndroidHostTest` (new `PlanDaySummaryTest`: sets summed across exercises, an
+empty day has none), `TranslationParityTest` for the new plurals and labels in all five languages, and
+`:androidApp:assembleDebug` passed.
+
+Seen on the emulator (debug build, Magyar): Manage plan showed four folded rows, "1. nap - Felsőtest /
+3 gyakorlat · 12 sorozat", "2. nap - Alsótest / 4 gyakorlat · 16 sorozat", "3. nap - Felsőtest / 3 gyakorlat ·
+12 sorozat", "4. nap - Alsótest / 3 gyakorlat · 12 sorozat", each with a down arrow and no exercise rows.
+Tapping day 1 opened its three exercises with their actions; tapping day 2 opened it too while day 1 stayed
+open; tapping day 1 again folded it and left day 2 open (screenshots in `/tmp/hydrafit-0157-fold/`). No
+data changed; a schedule-change dialog opened by mistake during navigation was cancelled and the block
+was confirmed unchanged. Not verified: TalkBack reading the open/fold action, rotation keeping open days,
+the other four languages on screen, and a six-day plan.
+
+**Translated equipment names and two Czech exercise names (2026-11-27).** Requested by the maintainer.
+The 20 built-in equipment names are shown in the app language through `equipmentDisplayName`; stored
+names, backups, exports and the Groq prompt stay English, and custom equipment is shown as named. The
+DeepL comparison of the German and Czech exercise names found nothing to change in German; in Czech
+`squat_jerk` became "Squat jerk" (the old name meant squat snatch) and `deficit_deadlift` became
+"Deficitní mrtvý tah".
+
+Automated (fresh runs, 2026-11-27, `--rerun-tasks`, 588 tasks executed): ktlintCheck for
+`:core:exercisecontent`, `:core:database`, `:feature:equipment`, `:feature:routines` and
+`:feature:onboarding`; their host tests (345 tests, new `EquipmentNameResourcesTest`: every built-in has a
+name in every language, English equals `EquipmentTag.BUILT_IN_NAMES`, no language repeats a name, custom
+ids have none); `ExerciseNameSeedCoverageTest` with `equipmentDisplayName` added to the view-model guard;
+`TranslationParityTest`; `:androidApp:assembleDebug` and `:shared:compileKotlinIosSimulatorArm64` passed.
+
+Seen on the emulator (debug build, Magyar): Könyvtár > Felszerelés > Készlet és állomások listed all 20
+built-ins in Hungarian (Hasizomkerék, Súlyzórúd, Edzőpad, Csigás gép, ... Pillangó gép (alkartámasszal),
+Smith-gép), none in English, with no clipping; the exercise catalog rows showed "EZ-rúd", "Csigás gép",
+"Súlyzórúd" and "Lábhajlító gép" (screenshots in `/tmp/hydrafit-0157-equip/`). No data changed. The
+inventory keeps its stored order, which follows the English names. Not verified on screen: stations (none
+exist), the onboarding equipment step, profile suggestions, a shared routine's missing-equipment line, the
+other three translated languages and the Czech exercise names.
+
+**Workout overview during rest (2026-11-30).** Reported by the maintainer: on Train, Workout overview did
+nothing. Cause: `showsTrainingStage` forced training while `restTimer` or `setTimer` was live, which is most
+of the time after a set. Decision (option A): the overview opens on request and `WorkoutOverviewTimerLine`
+shows the countdown above its rows; the timer's controls stay on training.
+
+Automated (fresh runs, 2026-11-30, `--rerun-tasks`, 393 tasks executed): `:feature:logger:ktlintCheck`,
+`:feature:logger:testAndroidHostTest` (615 tests, 0 failures; `WorkoutStageTest.theOverviewOpensWhileATimerRuns`
+replaces the test that asserted the old forcing) and `:androidApp:assembleDebug` passed.
+
+Seen on the emulator (debug build, Magyar, Day 1 of the running block): after Sorozat indítása and
+Sorozat befejezve on Tolódzkodás the rest prompt ran; Edzés áttekintése opened the overview with
+"Pihenőjelzés: 1 perc 38 mp" above the rows, and Edzés folytatása returned to training with the countdown
+still running (screenshots in `/tmp/hydrafit-0157-overview/`). Test data written: two Tolódzkodás sets in
+that workout, which stays active. Not verified: the timed-set countdown line, the "Rest prompt finished"
+text, the two-pane layout and TalkBack.
+
+**"Szett" instead of "sorozat" in Hungarian (2026-11-30).** Requested by the maintainer. Every Hungarian
+string that means a set now uses "szett" with matching endings (szettek, szettet, szettje, szettjének,
+szettenként, munkaszett, szett-típusok and so on) across logger, splitbuilder, routines, progress,
+settings, fatigueheatmap, equipment and onboarding. "Sorozat" stays in the three progression-streak
+strings of logger and splitbuilder (`*_success_streak_size`, `*_failure_streak_size`, `*_none_no_streak`),
+where it means a streak.
+
+Automated (fresh runs, 2026-11-30, `--rerun-tasks`, 385 tasks executed): `TranslationParityTest` and
+`:androidApp:assembleDebug` passed.
+
+Seen on the emulator (debug build, Magyar): Train showed "Szettek: 2 / 12", "Szett indítása" and "Szett
+naplózása"; Manage plan showed "Szett gyakorlatonként", "Szett kiegészítő gyakorlatonként" and the folded
+days "3 gyakorlat · 12 szett" and "4 gyakorlat · 16 szett" (screenshots in `/tmp/hydrafit-0157-szett/`). No
+data changed. Not verified on screen: the remaining screens (history, progress, settings import, fatigue,
+equipment, onboarding).
+
+**Per-leg rep range, single-side lunge and weakest-set targets (2026-11-30).** Commits `a5f31204`,
+`dd2ef493` and `fddf570c`; behaviour in `docs/planner-deterministic.md`.
+
+Release gate (fresh run, 2026-11-30, `--rerun-tasks`, 979 tasks executed, all passed):
+`testAndroidHostTest`, `:core:database:verifySqlDelightMigration`, `ktlintCheck`,
+`:androidApp:assembleDebug`, `:androidApp:lintVitalRelease`, `:shared:compileKotlinIosSimulatorArm64` and
+`:core:network:compileKotlinIosSimulatorArm64`.
+
+Seen on the emulator (debug build `0.15.7-dev-fddf570c`, Magyar, no data changed, the active Day 1 workout
+left at "Szettek: 2 / 12"):
+- "Kitörés kézisúlyzóval" opens in the exercise editor with "Egyoldali (kezenként)" switched on; left
+  without saving.
+- More "szett" screens: an exercise's history in Progress ("Munkaszett · 8 ism. · 60 kg", "A gyakorlat
+  minden rögzített szettje"), the fatigue map ("rögzített munkaszettek"), the equipment baseline records
+  ("edzésszettek") and Settings > backup; no "sorozat" anywhere on them.
+
+Not verified on screen:
+- The per-leg range in a new plan. The emulator's planner was set to the Groq engine without a valid key,
+  so the first Regenerate failed (401). At the maintainer's request it was switched to Determinisztikus
+  (offline) and left there; Regenerate then built an unaccepted draft (four days, compounds at
+  "3 x 12 (12–15)"), but it picked no lunge, split squat or step-up, so no per-leg range was on screen.
+  The draft was not accepted. The engine is covered by `DeterministicWorkoutPlannerEngineTest` and
+  `WeeklyPlanSanitizerTest`.
+- The weakest-set target, which needs a missed workout in history; it is covered by `RepProgressionTest`
+  and `BuildPlannerLoadInputsUseCaseTest`.
+- The fatigue map's full muscle list, the history import screen and onboarding.
+- Still open from earlier: the timed-set countdown line, the "Rest prompt finished" text, the two-pane
+  layout and TalkBack.
+- German, Czech and Dutch names are not reviewed by a speaker; the Hungarian list was approved by the
+  maintainer on 2026-11-30.

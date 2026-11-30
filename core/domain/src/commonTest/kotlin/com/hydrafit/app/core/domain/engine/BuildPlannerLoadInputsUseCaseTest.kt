@@ -688,6 +688,63 @@ class BuildPlannerLoadInputsUseCaseTest {
         assertTrue("bench-press" !in result.loadExplanations)
     }
 
+    @Test
+    fun aGuidedWorkoutIsJudgedAgainstItsSlotForDoubleProgression() = runTest {
+        // Guidance lowered sets 2-4 from 15 to 13 reps; the sets went 15, 13, 12 and 10.
+        val slot = target(weightKg = 52.5).copy(sets = 4, reps = 15)
+        fun guided(reps: List<Int>) = reps.mapIndexed { index, performed ->
+            val setTarget = if (index == 0) slot else slot.copy(reps = 13, setIndex = index)
+            set(
+                "bench-press",
+                day = 100,
+                weightKg = 52.5,
+                kind = LoadKind.EXTERNAL,
+                target = setTarget,
+                reps = performed
+            )
+        }
+        suspend fun repTarget(sets: List<WorkoutSet>) = useCase(
+            sources = sources(sets),
+            pauseIncrements = false,
+            utcOffsetMillis = 0L,
+            nowMillis = NOW_MILLIS
+        ).repProgressions.getValue("bench-press")
+
+        assertEquals(
+            RepProgressionHistory(15, 52.5, ProgressionExposureOutcome.MISS, weakestReps = 10),
+            repTarget(guided(listOf(15, 13, 12, 10)))
+        )
+        assertEquals(
+            ProgressionExposureOutcome.SUCCESS,
+            repTarget(guided(listOf(15, 15, 15, 15))).outcome
+        )
+        // A set recorded without a target leaves the workout unjudged, as before.
+        val unattributed = guided(listOf(15, 13, 12)) +
+            set("bench-press", day = 100, weightKg = 52.5, kind = LoadKind.EXTERNAL, reps = 10)
+        assertEquals(ProgressionExposureOutcome.UNKNOWN, repTarget(unattributed).outcome)
+    }
+
+    @Test
+    fun theWeakestSetIgnoresSetsLighterThanTheTarget() = runTest {
+        val result = useCase(
+            sources = sources(
+                listOf(
+                    set("bench-press", 100, 80.0, LoadKind.EXTERNAL, target(), reps = 8),
+                    set("bench-press", 100, 80.0, LoadKind.EXTERNAL, target(), reps = 6),
+                    set("bench-press", 100, 70.0, LoadKind.EXTERNAL, target(), reps = 4)
+                )
+            ),
+            pauseIncrements = false,
+            utcOffsetMillis = 0L,
+            nowMillis = NOW_MILLIS
+        )
+
+        assertEquals(
+            RepProgressionHistory(8, 80.0, ProgressionExposureOutcome.MISS, weakestReps = 6),
+            result.repProgressions.getValue("bench-press")
+        )
+    }
+
     private fun completedExternalSessions(
         exerciseId: String,
         target: WorkoutPrescriptionSnapshot? = null
