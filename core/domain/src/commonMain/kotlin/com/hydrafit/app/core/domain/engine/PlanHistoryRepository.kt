@@ -33,10 +33,10 @@ interface PlanHistoryRepository {
     )
 
     /**
-     * Replaces one slot and writes its new ordered targets and recorded reasoning in the same
-     * transaction as the slot update, so a slot is never persisted without the provenance its load
-     * was derived from. The default keeps simple test doubles source-compatible by delegating to
-     * [substitute]; a real store must override it.
+     * Replaces one slot's exercise, measure, progression policy, ordered targets and recorded
+     * reasoning in the same transaction as the slot update, so a slot is never persisted without
+     * the provenance its load was derived from. The default keeps simple test doubles
+     * source-compatible by delegating to [substitute]; a real store must override it.
      */
     suspend fun substituteWithProvenance(
         planId: Long,
@@ -47,6 +47,11 @@ interface PlanHistoryRepository {
         newWeightKg: Double?,
         newLoadCapability: ExerciseLoadCapability,
         newLoadKind: LoadKind,
+        newReps: Int?,
+        newDurationSeconds: Int?,
+        newDistanceMeters: Int?,
+        newForceNewtons: Double?,
+        newProgressionPolicy: SlotProgressionPolicy?,
         setTargets: SlotSetTargets?,
         explanation: ExerciseTargetExplanation?
     ) {

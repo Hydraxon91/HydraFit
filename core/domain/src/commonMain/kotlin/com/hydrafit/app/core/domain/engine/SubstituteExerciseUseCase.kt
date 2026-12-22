@@ -5,6 +5,7 @@ import com.hydrafit.app.core.domain.equipment.Exercise
 import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.fatigue.MuscleGroup
 import com.hydrafit.app.core.domain.workout.LoadKind
+import com.hydrafit.app.core.domain.workout.WorkoutLoadPolicy
 
 /** A ranked replacement for one accepted-plan slot, shown so the user can pick one. */
 data class SwapCandidate(
@@ -32,9 +33,13 @@ data class SwapCandidate(
  * the user's equipment; they are ranked by the same fatigue/deficit/freshness order the generator
  * uses, so a substitution reads like a fresh pick rather than an arbitrary swap.
  *
- * The slot's sets, reps and progression policy are preserved: substitution replaces the exercise, it
- * does not re-plan the slot. The numeric load is not: it is converted from the replacement's own
- * progressed baseline at the slot's rep count, so the old exercise's number never carries over.
+ * The slot's sets and progression policy survive, and a rep-preserving swap keeps its reps. The
+ * replacement adopts the chosen exercise's own natural measure (a built-in timed exercise such as
+ * plank takes the app's timed default with no load; every other candidate is counted reps), so a
+ * timed slot swapped to a rep exercise becomes counted work in the goal's range with its own
+ * progression policy, and a rep slot swapped to plank becomes timed. The numeric load is not the
+ * old exercise's: it is converted from the replacement's own progressed baseline at the slot's reps,
+ * so the old exercise's number never carries over.
  */
 class SubstituteExerciseUseCase(
     private val catalog: ExerciseCatalog,
@@ -53,25 +58,31 @@ class SubstituteExerciseUseCase(
         val exercises = catalog.all()
         val context = contextFor(plan, dayIndex, position, request, exercises) ?: return emptyList()
         return rankedCandidates(context, exercises).map { candidate ->
-            val load = resolvedLoad(context.entry, candidate, plan, request)
+            val measure = measureFor(context.entry, candidate, plan, request)
+            val load = measure.reps?.let {
+                resolvedLoad(context.entry, candidate, plan, request, it)
+            }
             SwapCandidate(
                 exerciseId = candidate.id,
                 name = candidate.name,
                 movementPattern = candidate.movementPattern,
                 primaryEquipment = primaryEquipmentOf(candidate),
-                suggestedWeightKg = load.weightKg,
-                loadKind = load.loadKind,
+                suggestedWeightKg = load?.weightKg,
+                loadKind = load?.loadKind
+                    ?: WorkoutLoadPolicy.defaultKind(candidate.loadCapability),
                 requiresDumbbell = EquipmentTag.DUMBBELL in candidate.requiredEquipment,
                 isUnilateral = candidate.isUnilateral,
-                loadInventoryOutcome = loadInventoryOutcome(
-                    suggestedWeightKg = load.weightKg,
-                    unavailableReason = load.explanation.unavailableReason,
-                    hasConvertedWorkingLoad = load.explanation.conversion != null,
-                    applicableInventory = hasApplicableLoadingInventory(
-                        request.loadingInventory,
-                        candidate.requiredEquipment
+                loadInventoryOutcome = load?.let { prescribed ->
+                    loadInventoryOutcome(
+                        suggestedWeightKg = prescribed.weightKg,
+                        unavailableReason = prescribed.explanation.unavailableReason,
+                        hasConvertedWorkingLoad = prescribed.explanation.conversion != null,
+                        applicableInventory = hasApplicableLoadingInventory(
+                            request.loadingInventory,
+                            candidate.requiredEquipment
+                        )
                     )
-                )
+                }
             )
         }
     }
@@ -99,58 +110,119 @@ class SubstituteExerciseUseCase(
             return null
         }
 
-        val load = resolvedLoad(context.entry, chosen, plan, request)
-        val setTargets = recalculatedOrderedTargets(
-            targets = context.entry.setTargets,
-            capability = chosen.loadCapability,
-            candidateId = chosen.id,
-            request = request,
-            equipmentCeilingKg = EquipmentWeightLimit.ceilingFor(
-                chosen,
-                request.equipmentMaxWeights
-            ),
-            intensityScale = intensityScale(plan),
-            weightConfig = weightConfig,
-            requiredEquipment = chosen.requiredEquipment,
-            equipmentId = context.entry.progressionPolicy?.equipmentId
-        )
+        val measure = measureFor(context.entry, chosen, plan, request)
+        val load = measure.reps?.let {
+            resolvedLoad(context.entry, chosen, plan, request, it)
+        }
+        val setTargets = if (measure.reps == null) {
+            null
+        } else {
+            recalculatedOrderedTargets(
+                targets = context.entry.setTargets.takeIf { context.entry.reps != null },
+                capability = chosen.loadCapability,
+                candidateId = chosen.id,
+                request = request,
+                equipmentCeilingKg = EquipmentWeightLimit.ceilingFor(
+                    chosen,
+                    request.equipmentMaxWeights
+                ),
+                intensityScale = intensityScale(plan),
+                weightConfig = weightConfig,
+                requiredEquipment = chosen.requiredEquipment,
+                equipmentId = context.entry.progressionPolicy?.equipmentId
+            )
+        }
+        val loadKind = load?.loadKind ?: WorkoutLoadPolicy.defaultKind(chosen.loadCapability)
+        val explanation = load?.explanation ?: ExerciseTargetExplanation()
         planHistory.substituteWithProvenance(
             planId = plan.id,
             dayIndex = dayIndex,
             position = position,
             newExerciseId = chosen.id,
             newExerciseName = chosen.name,
-            newWeightKg = load.weightKg,
+            newWeightKg = load?.weightKg,
             newLoadCapability = chosen.loadCapability,
-            newLoadKind = load.loadKind,
+            newLoadKind = loadKind,
+            newReps = measure.reps,
+            newDurationSeconds = measure.durationSeconds,
+            newDistanceMeters = null,
+            newForceNewtons = null,
+            newProgressionPolicy = measure.progressionPolicy,
             setTargets = setTargets,
-            explanation = load.explanation
+            explanation = explanation
         )
         return AcceptedExercise(
             exerciseId = chosen.id,
             sets = context.entry.sets,
-            reps = context.entry.reps,
-            durationSeconds = context.entry.durationSeconds,
-            distanceMeters = context.entry.distanceMeters,
-            forceNewtons = context.entry.forceNewtons,
+            reps = measure.reps,
+            durationSeconds = measure.durationSeconds,
+            distanceMeters = null,
+            forceNewtons = null,
             name = chosen.name,
             movementPattern = chosen.movementPattern,
-            suggestedWeightKg = load.weightKg,
+            suggestedWeightKg = load?.weightKg,
             loadCapability = chosen.loadCapability,
-            loadKind = load.loadKind,
+            loadKind = loadKind,
             // A swap records the replacement's own reasons. A legacy plan has no frozen plan-level
             // context to read them back with, so it renders as unrecorded, matching the reader.
-            explanation = load.explanation.takeIf { plan.explanation != null },
-            // A swap re-prescribes only the exercise. The user-approved rule and ordered targets are
-            // slot configuration, not exercise properties; the policy survives and each ordered
-            // target keeps its measure while its numeric load is rederived for the new exercise.
-            progressionPolicy = context.entry.progressionPolicy,
+            explanation = explanation.takeIf { plan.explanation != null },
+            // A swap re-prescribes only the exercise and its own natural measure. The user-approved
+            // rule and ordered targets are slot configuration, not exercise properties; the policy
+            // survives for counted work and each ordered target keeps its measure while its numeric
+            // load is rederived for the new exercise.
+            progressionPolicy = measure.progressionPolicy,
             setTargets = setTargets,
             // A swap re-prescribes only this slot; the frozen pair is rest configuration, not an
             // exercise property, so it stays with the slot the user paired.
             superset = context.entry.superset
         )
     }
+
+    /**
+     * The replacement's own measure: a built-in timed exercise takes the app's timed default,
+     * while every other candidate is counted reps. A rep-preserving swap keeps the slot's reps and
+     * progression policy; a swap out of a timed/distance/force slot derives the candidate's normal
+     * counted starting prescription for the plan's goal.
+     */
+    private fun measureFor(
+        entry: AcceptedExercise,
+        candidate: Exercise,
+        plan: AcceptedPlan,
+        request: PlanRequest
+    ): ReplacementMeasure {
+        val timed = ExerciseMeasureDefaults.preferredMeasure(candidate.id) as? ExerciseMeasure.Timed
+        if (timed != null) {
+            return ReplacementMeasure(null, timed.durationSeconds, null)
+        }
+        if (entry.reps != null) {
+            return ReplacementMeasure(entry.reps, null, entry.progressionPolicy)
+        }
+        val range = request.goal.repRange(
+            candidate.movementPattern.isCompound,
+            candidate.isUnilateral
+        )
+        val repTarget = RepProgression.next(
+            last = request.repProgressions[candidate.id],
+            range = range,
+            loadStepKg = weightConfig.roundToKg,
+            holdForDeload = plan.explanation?.isDeload == true
+        )
+        return ReplacementMeasure(
+            reps = repTarget.reps,
+            durationSeconds = null,
+            progressionPolicy = SlotProgressionPolicy(
+                minReps = range.first,
+                maxReps = range.last,
+                incrementKg = weightConfig.roundToKg
+            )
+        )
+    }
+
+    private data class ReplacementMeasure(
+        val reps: Int?,
+        val durationSeconds: Int?,
+        val progressionPolicy: SlotProgressionPolicy?
+    )
 
     private fun rankedCandidates(context: SlotContext, exercises: List<Exercise>): List<Exercise> {
         val available = PlannerCandidateEligibility.candidates(exercises, context.request)
@@ -250,11 +322,12 @@ class SubstituteExerciseUseCase(
         entry: AcceptedExercise,
         candidate: Exercise,
         plan: AcceptedPlan,
-        request: PlanRequest
+        request: PlanRequest,
+        reps: Int
     ): CandidatePrescribedLoad = resolveCandidatePrescribedLoad(
         candidateId = candidate.id,
         capability = candidate.loadCapability,
-        reps = entry.reps,
+        reps = reps,
         request = request,
         equipmentCeilingKg = EquipmentWeightLimit.ceilingFor(
             candidate,

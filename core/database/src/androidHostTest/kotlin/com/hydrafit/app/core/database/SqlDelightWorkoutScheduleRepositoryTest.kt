@@ -419,6 +419,60 @@ class SqlDelightWorkoutScheduleRepositoryTest {
     }
 
     @Test
+    fun replacementAcceptsTheCandidatesNaturalMeasure() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val base = activation()
+        val timed = base.copy(
+            workouts = base.workouts.mapIndexed { index, workout ->
+                if (index != 0) {
+                    workout
+                } else {
+                    workout.copy(
+                        entries = workout.entries.map {
+                            it.copy(reps = null, durationSeconds = 45)
+                        }
+                    )
+                }
+            }
+        )
+        val id = repository.acceptAndActivate(null, timed, listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        val candidate = SqlDelightExerciseCatalog(database).all().first {
+            it.movementPattern == entry.movementPattern && it.id != entry.exerciseId
+        }
+        seedProfileSelection(candidate.requiredEquipment)
+        val replacement = entry.copy(
+            exerciseId = candidate.id,
+            exerciseName = candidate.name,
+            requiredEquipment = candidate.requiredEquipment,
+            involvements = candidate.effectiveInvolvements,
+            isUnilateral = candidate.isUnilateral,
+            reps = 6,
+            durationSeconds = null,
+            weightKg = null,
+            loadCapability = candidate.loadCapability,
+            loadKind = WorkoutLoadPolicy.defaultKind(candidate.loadCapability)
+        )
+
+        repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, replacement, 1L)
+
+        val changed = requireNotNull(repository.getOccurrence(occurrence.id))
+        val stored = changed.entries.single()
+        assertEquals(6, stored.reps)
+        assertNull(stored.durationSeconds)
+        // The old timed measure is not accepted on a rep-based candidate.
+        assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(
+                occurrence.id,
+                changed.revision,
+                stored.copy(reps = null, durationSeconds = 45),
+                1L
+            )
+        }
+    }
+
+    @Test
     fun aPlanSlotEditRewritesTheMasterAndTheUnstartedWorkoutInPlace() = runTest {
         val id = repository.acceptAndActivate(
             null,

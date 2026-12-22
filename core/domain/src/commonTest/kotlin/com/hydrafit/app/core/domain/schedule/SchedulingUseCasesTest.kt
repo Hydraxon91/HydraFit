@@ -16,6 +16,7 @@ import com.hydrafit.app.core.domain.engine.SlotSetTargets
 import com.hydrafit.app.core.domain.engine.SplitFocus
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.Exercise
+import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
 import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.fatigue.LoggedSet
 import com.hydrafit.app.core.domain.routine.ClusterKind
@@ -167,6 +168,56 @@ class SchedulingUseCasesTest {
         assertEquals(master, scheduleRepository.getActivation(activationId))
         assertEquals(occurrences.last(), scheduleRepository.getOccurrence(occurrences.last().id))
         assertTrue(logRepository.setsForOccurrence(occurrence.id).isEmpty())
+    }
+
+    @Test
+    fun occurrenceReplacementAdoptsTheCandidatesNaturalMeasure() = runTest {
+        val request = replacementInputs()
+        val crunch = Exercise(
+            id = "crunch",
+            name = "Crunch",
+            requiredEquipment = setOf(EquipmentTag("bodyweight")),
+            primaryMuscles = emptySet(),
+            movementPattern = MovementPattern.CORE,
+            loadCapability = ExerciseLoadCapability.BODYWEIGHT_ONLY
+        )
+        val plank = Exercise(
+            id = "plank",
+            name = "Plank",
+            requiredEquipment = setOf(EquipmentTag("bodyweight")),
+            primaryMuscles = emptySet(),
+            movementPattern = MovementPattern.CORE,
+            loadCapability = ExerciseLoadCapability.BODYWEIGHT_ONLY
+        )
+        val timedOriginal = OccurrenceEntry(
+            exerciseId = "plank",
+            exerciseName = "Plank",
+            movementPattern = MovementPattern.CORE,
+            sets = 3,
+            reps = null,
+            durationSeconds = 30
+        )
+        val repOriginal = timedOriginal.copy(
+            exerciseId = "crunch",
+            exerciseName = "Crunch",
+            reps = 10,
+            durationSeconds = null
+        )
+        val weights = com.hydrafit.app.core.domain.engine.SuggestedWeightConfig()
+
+        val fromTimed = replacementOccurrenceEntry(timedOriginal, crunch, request, 1.0, weights)
+        assertEquals("crunch", fromTimed.exerciseId)
+        assertEquals(10, fromTimed.reps)
+        assertNull(fromTimed.durationSeconds)
+        assertEquals(10, fromTimed.progressionPolicy?.minReps)
+        assertEquals(12, fromTimed.progressionPolicy?.maxReps)
+
+        val toTimed = replacementOccurrenceEntry(repOriginal, plank, request, 1.0, weights)
+        assertEquals("plank", toTimed.exerciseId)
+        assertNull(toTimed.reps)
+        assertEquals(30, toTimed.durationSeconds)
+        assertNull(toTimed.weightKg)
+        assertNull(toTimed.progressionPolicy)
     }
 
     @Test

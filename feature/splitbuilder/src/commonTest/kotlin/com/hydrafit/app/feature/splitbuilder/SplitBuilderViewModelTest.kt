@@ -29,6 +29,7 @@ import com.hydrafit.app.core.domain.engine.SessionLength
 import com.hydrafit.app.core.domain.engine.SetAcceptedExerciseMeasureUseCase
 import com.hydrafit.app.core.domain.engine.SetPrescriptionShape
 import com.hydrafit.app.core.domain.engine.SetTarget
+import com.hydrafit.app.core.domain.engine.SlotProgressionPolicy
 import com.hydrafit.app.core.domain.engine.SlotSetTargets
 import com.hydrafit.app.core.domain.engine.SplitFocus
 import com.hydrafit.app.core.domain.engine.SubstituteExerciseUseCase
@@ -1580,7 +1581,7 @@ class SplitBuilderViewModelTest {
     }
 
     @Test
-    fun swapPreservesTheSlotsTimedMeasure() = runTest(dispatcher) {
+    fun swapAdoptsTheCandidatesNaturalMeasure() = runTest(dispatcher) {
         val history = FakePlanHistoryRepository()
         history.accept(timedAcceptedPlan().copy(id = 1L))
         val viewModel = viewModel(
@@ -1596,8 +1597,10 @@ class SplitBuilderViewModelTest {
 
         val shownSlot = viewModel.state.value.plan!!.days.single().exercises.single()
         assertEquals("back-squat", shownSlot.exerciseId)
-        assertNull(shownSlot.reps)
-        assertEquals(45, shownSlot.durationSeconds)
+        assertEquals(6, shownSlot.reps)
+        assertNull(shownSlot.durationSeconds)
+        assertEquals(6, shownSlot.progressionPolicy?.minReps)
+        assertEquals(8, shownSlot.progressionPolicy?.maxReps)
     }
 
     private fun timedAcceptedPlan() = AcceptedPlan(
@@ -2533,6 +2536,57 @@ class SplitBuilderViewModelTest {
                                         suggestedWeightKg = newWeightKg,
                                         loadCapability = newLoadCapability,
                                         loadKind = newLoadKind
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+            )
+        }
+
+        override suspend fun substituteWithProvenance(
+            planId: Long,
+            dayIndex: Int,
+            position: Int,
+            newExerciseId: String,
+            newExerciseName: String,
+            newWeightKg: Double?,
+            newLoadCapability: ExerciseLoadCapability,
+            newLoadKind: LoadKind,
+            newReps: Int?,
+            newDurationSeconds: Int?,
+            newDistanceMeters: Int?,
+            newForceNewtons: Double?,
+            newProgressionPolicy: SlotProgressionPolicy?,
+            setTargets: SlotSetTargets?,
+            explanation: ExerciseTargetExplanation?
+        ) {
+            val plan = state.value ?: return
+            if (plan.id != planId) return
+            state.value = plan.copy(
+                days = plan.days.map { day ->
+                    if (day.dayIndex != dayIndex) {
+                        day
+                    } else {
+                        day.copy(
+                            exercises = day.exercises.mapIndexed { index, exercise ->
+                                if (index != position) {
+                                    exercise
+                                } else {
+                                    exercise.copy(
+                                        exerciseId = newExerciseId,
+                                        name = newExerciseName,
+                                        suggestedWeightKg = newWeightKg,
+                                        loadCapability = newLoadCapability,
+                                        loadKind = newLoadKind,
+                                        reps = newReps,
+                                        durationSeconds = newDurationSeconds,
+                                        distanceMeters = newDistanceMeters,
+                                        forceNewtons = newForceNewtons,
+                                        progressionPolicy = newProgressionPolicy,
+                                        setTargets = setTargets,
+                                        explanation = explanation
                                     )
                                 }
                             }

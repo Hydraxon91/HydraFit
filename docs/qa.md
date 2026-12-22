@@ -1591,7 +1591,8 @@ existing TalkBack waivers remain unchanged. This is builder verification, not re
 - Plan slots now carry a user-set measure: SplitBuilder's per-slot measure action edits reps or
   whole seconds; a draft edit is state-only and carries into acceptance, an accepted-plan edit
   persists in place like a swap (id and acceptance time kept, frozen volume assessment and slot
-  reasons untouched), swap preserves the replaced slot's measure, and plan-to-routine conversion
+  reasons untouched), swap preserves the replaced slot's measure (superseded in 0.15.8: replacement
+  adopts the candidate's natural measure), and plan-to-routine conversion
   carries it. The engines still never invent durations, and regeneration yields a fresh rep-based
   plan.
 - `54.sqm` rebuilds `planHistoryEntry` for nullable `reps` plus `durationSeconds` (allocation-history
@@ -5892,3 +5893,28 @@ Not verified on screen:
   Decisions Made).
 - German, Czech and Dutch names are not reviewed by a speaker; the Hungarian list was approved by the
   maintainer on 2026-11-30.
+
+**Replacement adopts the candidate's natural measure (2026-12-22).** Reported by the maintainer:
+replacing a timed exercise such as plank with a non-timed exercise left the replacement timed. Cause:
+`replacementOccurrenceEntry` and `SubstituteExerciseUseCase` copied the old slot's
+`reps`/`durationSeconds`/`distanceMeters`/`forceNewtons`, and the occurrence write validation
+required the old measure to match. Decision (Option A): replacement and swap adopt the candidate's
+natural measure — a built-in timed default (plank 30 seconds, no load, no rep policy/targets), else
+counted reps in the goal's range with the candidate's own progression policy; a rep-preserving swap
+keeps its reps and policy. `PlanHistoryRepository.substituteWithProvenance` now persists the measure
+and progression policy in the same in-place update. Updated living docs: `docs/architecture.md`,
+`docs/planner-deterministic.md`, `.opencode/skills/hydrafit-mechanics/references/planning.md` and
+`features.md`.
+
+Automated (fresh runs, 2026-12-22, `--rerun-tasks`):
+- `:core:domain:testAndroidHostTest`, `:core:database:testAndroidHostTest` and
+  `:feature:splitbuilder:testAndroidHostTest`: 91 tasks executed, 0 inherited, passed; new
+  regressions cover timed-to-rep and rep-to-plank replacement in occurrence replacement and
+  accepted-plan swap, active-block swap state, persisted plan measure/policy substitution, and
+  occurrence write validation accepting the candidate's measure while rejecting the old one.
+- `:feature:logger:testAndroidHostTest` and `:shared:testAndroidHostTest`: 309 tasks executed,
+  0 inherited, passed.
+- `ktlintCheck` for `:core:domain`, `:core:database` and `:feature:splitbuilder`: 42 tasks
+  executed, 0 inherited, passed.
+
+Not verified on screen: the Logger replacement dialog and Manage plan swap on an emulator.

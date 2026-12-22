@@ -16,9 +16,12 @@ are the user's own measure edit, made in SplitBuilder's per-slot measure action 
 Distance plus a value; a distance is entered in the selected display unit and stored as whole metres;
 invalid input writes nothing). A draft edit is state-only and carries into acceptance; an
 accepted-plan edit persists in place like a swap and keeps the plan's id and acceptance time. Swap
-preserves the replaced slot's measure, plan-to-routine conversion carries it, and Regenerate produces
-a fresh plan applying the current preferred measure, so a user-set duration or distance is not
-preserved across regeneration. A timed or distance slot is skipped by rep-based load progression
+and occurrence replacement adopt the candidate's natural measure: a built-in timed exercise takes
+the app's timed default (30 seconds, no load, no rep policy/targets), while every other candidate is
+counted reps (a rep slot keeps its reps and policy; a former timed/distance/force slot gets the
+candidate's goal-range starting reps and policy). Plan-to-routine conversion carries the measure,
+and Regenerate produces a fresh plan applying the current preferred measure, so a user-set duration
+or distance is not preserved across regeneration. A timed or distance slot is skipped by rep-based load progression
 rather than counted as zero reps, and performed timed/distance sets do not enter rep-derived fatigue
 or load inputs; a distance slot keeps its own load separate from the distance. Informational
 soreness/exhaustion storage is deferred; do not infer that the existing fatigue-based skip/reduce

@@ -258,8 +258,9 @@ class SubstituteExerciseUseCaseTest {
     }
 
     @Test
-    fun preservesTheReplacedSlotsMeasure() = runTest {
-        val useCase = useCase(FakePlanHistoryRepository())
+    fun aTimedSlotSwappedToARepExerciseAdoptsTheCandidatesRepMeasure() = runTest {
+        val repository = FakePlanHistoryRepository()
+        val useCase = useCase(repository)
         val timedPlan = plan().copy(
             days = listOf(
                 AcceptedDay(
@@ -288,10 +289,79 @@ class SubstituteExerciseUseCaseTest {
             selectedExerciseId = "dumbbell-bench"
         )
 
-        // A timed slot stays timed: the replacement inherits the seconds, not a rep count.
+        // The replacement is counted work in its own goal range, never the old timed measure.
         assertEquals("dumbbell-bench", result?.exerciseId)
+        assertEquals(6, result?.reps)
+        assertNull(result?.durationSeconds)
+        assertNull(result?.distanceMeters)
+        assertNull(result?.forceNewtons)
+        assertEquals(6, result?.progressionPolicy?.minReps)
+        assertEquals(8, result?.progressionPolicy?.maxReps)
+        val call = repository.substitutions.single()
+        assertEquals(6, call.newReps)
+        assertNull(call.newDurationSeconds)
+        assertEquals(6, call.newProgressionPolicy?.minReps)
+    }
+
+    @Test
+    fun aRepSlotSwappedToPlankAdoptsTheTimedDefault() = runTest {
+        val coreExercises = FakeCatalog(
+            listOf(
+                exercise(
+                    "crunch",
+                    MovementPattern.CORE,
+                    loadCapability = ExerciseLoadCapability.BODYWEIGHT_ONLY
+                ),
+                exercise(
+                    "plank",
+                    MovementPattern.CORE,
+                    loadCapability = ExerciseLoadCapability.BODYWEIGHT_ONLY
+                )
+            )
+        )
+        val repository = FakePlanHistoryRepository()
+        val useCase = SubstituteExerciseUseCase(
+            coreExercises,
+            repository,
+            DeterministicWorkoutPlannerEngine(coreExercises),
+            SuggestedWeightConfig()
+        )
+        val repPlan = plan().copy(
+            days = listOf(
+                AcceptedDay(
+                    dayIndex = 0,
+                    focus = SplitFocus.FULL_BODY,
+                    exercises = listOf(
+                        AcceptedExercise(
+                            exerciseId = "crunch",
+                            sets = 3,
+                            reps = 10,
+                            name = "Crunch",
+                            movementPattern = MovementPattern.CORE
+                        )
+                    )
+                )
+            )
+        )
+
+        val result = useCase(
+            plan = repPlan,
+            dayIndex = 0,
+            position = 0,
+            request = request(equipment = emptySet()),
+            selectedExerciseId = "plank"
+        )
+
+        assertEquals("plank", result?.exerciseId)
         assertNull(result?.reps)
-        assertEquals(45, result?.durationSeconds)
+        assertEquals(30, result?.durationSeconds)
+        assertNull(result?.suggestedWeightKg)
+        assertNull(result?.progressionPolicy)
+        assertNull(result?.setTargets)
+        val call = repository.substitutions.single()
+        assertNull(call.newReps)
+        assertEquals(30, call.newDurationSeconds)
+        assertEquals(LoadKind.BODYWEIGHT, call.newLoadKind)
     }
 
     @Test
@@ -680,6 +750,9 @@ class SubstituteExerciseUseCaseTest {
         val newExerciseName: String,
         val newWeightKg: Double?,
         val newLoadKind: LoadKind = LoadKind.EXTERNAL,
+        val newReps: Int? = null,
+        val newDurationSeconds: Int? = null,
+        val newProgressionPolicy: SlotProgressionPolicy? = null,
         val setTargets: SlotSetTargets? = null,
         val explanation: ExerciseTargetExplanation? = null
     )
@@ -729,6 +802,11 @@ class SubstituteExerciseUseCaseTest {
             newWeightKg: Double?,
             newLoadCapability: ExerciseLoadCapability,
             newLoadKind: LoadKind,
+            newReps: Int?,
+            newDurationSeconds: Int?,
+            newDistanceMeters: Int?,
+            newForceNewtons: Double?,
+            newProgressionPolicy: SlotProgressionPolicy?,
             setTargets: SlotSetTargets?,
             explanation: ExerciseTargetExplanation?
         ) {
@@ -740,6 +818,9 @@ class SubstituteExerciseUseCaseTest {
                 newExerciseName = newExerciseName,
                 newWeightKg = newWeightKg,
                 newLoadKind = newLoadKind,
+                newReps = newReps,
+                newDurationSeconds = newDurationSeconds,
+                newProgressionPolicy = newProgressionPolicy,
                 setTargets = setTargets,
                 explanation = explanation
             )

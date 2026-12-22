@@ -198,6 +198,10 @@ example, the same skullcrusher on both Tuesday and Thursday.
 - **Default sets:** Balanced 3 compound and 2 accessory, Strength 4 and 3, Hypertrophy 3 and 2, Endurance 2
   and 2.
 - **Timed exercises** (a plank) carry seconds in place of reps and never a load.
+- **Replacement and swap** adopt the candidate's natural measure: a built-in timed exercise takes
+  its timed default (30 seconds, no load, no rep policy/targets), while every other candidate is
+  counted reps. A rep slot keeps its reps and policy; a timed/distance/force slot swapped to a rep
+  exercise starts at the candidate's goal-range rep target with its own progression policy.
 - **Load:** only for external-resistance exercises. The progressed estimated one-rep max for the exercise,
   capped by the recent cap, is converted at the planned reps with the NSCA reps-to-percentage table
   (`SuggestedWeightConfig`: 100% at 1 rep down to 65% at 15) discounted by a reserve buffer of 10% that

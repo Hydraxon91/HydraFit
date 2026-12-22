@@ -4,6 +4,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.hydrafit.app.core.domain.engine.AcceptedPlan
+import com.hydrafit.app.core.domain.engine.ExerciseMeasure
+import com.hydrafit.app.core.domain.engine.ExerciseMeasureDefaults
 import com.hydrafit.app.core.domain.engine.ExerciseTargetExplanation
 import com.hydrafit.app.core.domain.engine.SlotProgressionPolicyJson
 import com.hydrafit.app.core.domain.engine.SlotSetTargetsJson
@@ -757,8 +759,6 @@ class SqlDelightWorkoutScheduleRepository(
                 occurrence.revision != expectedRevision.toLong() ||
                 original.occurrenceId != occurrenceId ||
                 original.sets != replacement.sets.toLong() ||
-                original.reps != replacement.reps?.toLong() ||
-                original.durationSeconds != replacement.durationSeconds?.toLong() ||
                 original.position != replacement.position.toLong() ||
                 original.sourceActivationEntryId != replacement.sourceActivationEntryId ||
                 replacement.guidedTargets != null ||
@@ -802,7 +802,22 @@ class SqlDelightWorkoutScheduleRepository(
             ) {
                 reject(OccurrenceReplacementFailure.UNAVAILABLE)
             }
-            if (replacement.exerciseName != candidate.name ||
+            val preferredMeasure = ExerciseMeasureDefaults.preferredMeasure(candidate.id)
+            val measureMatchesCandidate = when (preferredMeasure) {
+                is ExerciseMeasure.Timed ->
+                    replacement.reps == null &&
+                        replacement.durationSeconds == preferredMeasure.durationSeconds &&
+                        replacement.distanceMeters == null &&
+                        replacement.forceNewtons == null
+
+                ExerciseMeasure.Repetitions ->
+                    replacement.reps?.let { it > 0 } == true &&
+                        replacement.durationSeconds == null &&
+                        replacement.distanceMeters == null &&
+                        replacement.forceNewtons == null
+            }
+            if (!measureMatchesCandidate ||
+                replacement.exerciseName != candidate.name ||
                 replacement.movementPattern != candidate.movementPattern ||
                 replacement.requiredEquipment != candidate.requiredEquipment ||
                 replacement.involvements != candidate.effectiveInvolvements ||

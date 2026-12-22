@@ -3,13 +3,19 @@ package com.hydrafit.app.core.domain.schedule
 import com.hydrafit.app.core.domain.engine.DeterministicWorkoutPlannerEngine
 import com.hydrafit.app.core.domain.engine.EquipmentWeightLimit
 import com.hydrafit.app.core.domain.engine.ExerciseCatalog
+import com.hydrafit.app.core.domain.engine.ExerciseMeasure
+import com.hydrafit.app.core.domain.engine.ExerciseMeasureDefaults
+import com.hydrafit.app.core.domain.engine.ExerciseTargetExplanation
 import com.hydrafit.app.core.domain.engine.PeriodizationConfig
 import com.hydrafit.app.core.domain.engine.PlanRequest
 import com.hydrafit.app.core.domain.engine.PlannerCandidateEligibility
+import com.hydrafit.app.core.domain.engine.RepProgression
+import com.hydrafit.app.core.domain.engine.SlotProgressionPolicy
 import com.hydrafit.app.core.domain.engine.SuggestedWeightConfig
 import com.hydrafit.app.core.domain.engine.recalculatedOrderedTargets
 import com.hydrafit.app.core.domain.engine.resolveCandidatePrescribedLoad
 import com.hydrafit.app.core.domain.equipment.Exercise
+import com.hydrafit.app.core.domain.workout.WorkoutLoadPolicy
 import com.hydrafit.app.core.domain.workout.WorkoutLogRepository
 import com.hydrafit.app.core.domain.workout.WorkoutSet
 
@@ -94,7 +100,8 @@ class ReplaceOccurrenceExerciseUseCase(
                     candidate = candidate,
                     request = request,
                     intensityScale = if (deload) periodization.deloadIntensityScale else 1.0,
-                    weights = weights
+                    weights = weights,
+                    holdForDeload = deload
                 )
             }
         return OccurrenceReplacementChoices(
@@ -130,22 +137,58 @@ class ReplaceOccurrenceExerciseUseCase(
 }
 
 /**
- * One replacement entry: the candidate's own converted load and recalculated ordered targets, with
- * no inherited reasoning. [original] supplies only slot configuration (sets, measure, policy), never
- * its numeric load.
+ * One replacement entry: the candidate's own natural measure, converted load and recalculated
+ * ordered targets, with no inherited reasoning. [original] supplies only slot configuration (sets
+ * and, for an unchanged rep-based swap, its reps/policy), never its old measure or numeric load:
+ * a built-in timed candidate takes the app's timed default and every other candidate is counted
+ * reps, so replacing a plank with a crunch never leaves the crunch timed.
  */
 internal fun replacementOccurrenceEntry(
     original: OccurrenceEntry,
     candidate: Exercise,
     request: PlanRequest,
     intensityScale: Double,
-    weights: SuggestedWeightConfig
+    weights: SuggestedWeightConfig,
+    holdForDeload: Boolean = false
 ): OccurrenceEntry {
+    val timed = ExerciseMeasureDefaults.preferredMeasure(candidate.id) as? ExerciseMeasure.Timed
+    if (timed != null) {
+        return original.copy(
+            exerciseId = candidate.id,
+            exerciseName = candidate.name,
+            movementPattern = candidate.movementPattern,
+            requiredEquipment = candidate.requiredEquipment,
+            involvements = candidate.effectiveInvolvements,
+            isUnilateral = candidate.isUnilateral,
+            sets = original.sets,
+            reps = null,
+            durationSeconds = timed.durationSeconds,
+            distanceMeters = null,
+            forceNewtons = null,
+            weightKg = null,
+            loadCapability = candidate.loadCapability,
+            loadKind = WorkoutLoadPolicy.defaultKind(candidate.loadCapability),
+            explanation = ExerciseTargetExplanation(),
+            progressionPolicy = null,
+            setTargets = null
+        )
+    }
+    val keepsReps = original.reps != null
+    val repRange = request.goal.repRange(
+        candidate.movementPattern.isCompound,
+        candidate.isUnilateral
+    )
+    val reps = original.reps ?: RepProgression.next(
+        last = request.repProgressions[candidate.id],
+        range = repRange,
+        loadStepKg = weights.roundToKg,
+        holdForDeload = holdForDeload
+    ).reps
     val ceiling = EquipmentWeightLimit.ceilingFor(candidate, request.equipmentMaxWeights)
     val load = resolveCandidatePrescribedLoad(
         candidateId = candidate.id,
         capability = candidate.loadCapability,
-        reps = original.reps,
+        reps = reps,
         request = request,
         equipmentCeilingKg = ceiling,
         intensityScale = intensityScale,
@@ -160,22 +203,40 @@ internal fun replacementOccurrenceEntry(
         requiredEquipment = candidate.requiredEquipment,
         involvements = candidate.effectiveInvolvements,
         isUnilateral = candidate.isUnilateral,
+        sets = original.sets,
+        reps = reps,
+        durationSeconds = null,
+        distanceMeters = null,
+        forceNewtons = null,
         weightKg = load.weightKg,
         loadCapability = candidate.loadCapability,
         loadKind = load.loadKind,
+        progressionPolicy = if (keepsReps) {
+            original.progressionPolicy
+        } else {
+            SlotProgressionPolicy(
+                minReps = repRange.first,
+                maxReps = repRange.last,
+                incrementKg = weights.roundToKg
+            )
+        },
         // The candidate's own conversion reasoning replaces the old slot's; the replaced exercise's
         // reasons are never inherited.
         explanation = load.explanation,
-        setTargets = recalculatedOrderedTargets(
-            targets = original.setTargets,
-            capability = candidate.loadCapability,
-            candidateId = candidate.id,
-            request = request,
-            equipmentCeilingKg = ceiling,
-            intensityScale = intensityScale,
-            weightConfig = weights,
-            requiredEquipment = candidate.requiredEquipment,
-            equipmentId = original.progressionPolicy?.equipmentId
-        )
+        setTargets = if (keepsReps) {
+            recalculatedOrderedTargets(
+                targets = original.setTargets,
+                capability = candidate.loadCapability,
+                candidateId = candidate.id,
+                request = request,
+                equipmentCeilingKg = ceiling,
+                intensityScale = intensityScale,
+                weightConfig = weights,
+                requiredEquipment = candidate.requiredEquipment,
+                equipmentId = original.progressionPolicy?.equipmentId
+            )
+        } else {
+            null
+        }
     )
 }
