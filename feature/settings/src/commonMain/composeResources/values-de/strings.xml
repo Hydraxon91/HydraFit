@@ -191,6 +191,7 @@
     <string name="settings_backup_export_encrypt">Diese Datei mit einem Passwort verschlüsseln</string>
     <string name="settings_backup_export_password_hint">Automatische Backups verwenden ihr eigenes Passwort; diese Datei erhält das Passwort, das du hier eingibst.</string>
     <string name="settings_backup_export_plain_disclosure">Ohne Verschlüsselung kann jeder mit der Datei deine Daten lesen.</string>
+    <string name="settings_backup_export_encryption_lost">Das Verschlüsselungspasswort wurde beim Neuerstellen des Bildschirms gelöscht, daher wurde kein Backup gespeichert. Versuche den Export erneut.</string>
     <string name="settings_backup_export_encrypted_disclosure">Du brauchst dieses Passwort, um die Datei zu öffnen. Es kann nicht wiederhergestellt werden.</string>
     <string name="settings_backup_password">Passwort</string>
     <string name="settings_backup_password_confirm">Passwort bestätigen</string>

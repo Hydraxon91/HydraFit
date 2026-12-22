@@ -1124,8 +1124,11 @@ does not reset coaching evidence.
 
 ### 1.17 Occurrence-only exercise replacement
 
-`ReplaceOccurrenceExerciseUseCase` offers eligible same-pattern alternatives for an untouched slot,
-including one in a started occurrence. Any set attributed to the slot, including a warm-up, rejects
+`ReplaceOccurrenceExerciseUseCase` offers every equipment-available, non-excluded alternative for an
+untouched slot, grouped into same-pattern, close (same work class and shared primary muscle), and all
+other exercises with a searchable picker; accepted-plan swaps use the same groups and invalidate the
+volume explanation on a cross-pattern change. Cluster-bearing slots are refused, consistent with the
+measure-change guard. Any set attributed to the slot, including a warm-up, rejects
 replacement; the entry id is the authoritative attribution, so an entry-linked set freezes its entry
 even when its occurrence id is absent or disagrees. The Logger derives the same freeze rule from the
 occurrence's performed sets and hides the replacement action for a frozen slot and for the currently

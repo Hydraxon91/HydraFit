@@ -510,9 +510,9 @@ private fun navigateToAppTab(
             )
             if (tabReselectionAfterFailedPop(popped) == TabReselectionAction.NAVIGATE_TO_ROOT) {
                 // Equipment was pushed without a Library root beneath it. Land on the Library home
-                // without restoring the child that was just left.
+                // without restoring the child that was just left, but preserve the tab beneath it.
                 navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = false }
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                     launchSingleTop = true
                     restoreState = false
                 }

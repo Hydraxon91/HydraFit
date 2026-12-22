@@ -5906,6 +5906,15 @@ and progression policy in the same in-place update. Updated living docs: `docs/a
 `docs/planner-deterministic.md`, `.opencode/skills/hydrafit-mechanics/references/planning.md` and
 `features.md`.
 
+- **0.16.x implementation in progress.** Includes replacement measure adoption, cluster/timed
+  replacement protections, occurrence cluster persistence, added-load replacement validation,
+  duplicate-submit/state guards, encrypted-export fail-closed, nav stack preservation, debug-only
+  Compose tooling, localized shortcut labels, notification language application, safe links,
+  equipment editor fixes, station-grid load rounding (30/35 kg machine step), planner arm-exercise
+  caps/remainder carry/deload presence, and the three-tier searchable replacement picker (same
+  pattern, close, all). Full verification and device acceptance remain pending; see the 0.16.x plan
+  in `PLANS.md`.
+
 Automated (fresh runs, 2026-12-22, `--rerun-tasks`):
 - `:core:domain:testAndroidHostTest`, `:core:database:testAndroidHostTest` and
   `:feature:splitbuilder:testAndroidHostTest`: 91 tasks executed, 0 inherited, passed; new

@@ -199,6 +199,7 @@
     <string name="settings_backup_export_encrypt">Zašifrovat tento soubor heslem</string>
     <string name="settings_backup_export_password_hint">Automatické zálohy používají vlastní heslo; tento soubor dostane heslo, které sem zadáte.</string>
     <string name="settings_backup_export_plain_disclosure">Bez šifrování si vaše data může přečíst kdokoli, kdo soubor má.</string>
+    <string name="settings_backup_export_encryption_lost">Při obnovení obrazovky bylo vymazáno šifrovací heslo, takže záloha nebyla uložena. Zkuste export znovu.</string>
     <string name="settings_backup_export_encrypted_disclosure">K otevření souboru budete potřebovat toto heslo. Nelze ho obnovit.</string>
     <string name="settings_backup_password">Heslo</string>
     <string name="settings_backup_password_confirm">Potvrdit heslo</string>
