@@ -644,7 +644,9 @@ sessionLength)` is 4 for a two-day week, 6 for three or four days and 8 for five
 from three days up targets 12 (0.15.7); Endurance keeps 4 at any frequency. A direct arm exercise uses the
 selected accessory count, raised only as far as the split's arm slots need to reach the target
 (`setsPerArmExercise`: one slot per arm on an upper or full-body day, two on a push or pull day, doubled on
-a Longer session; the same rule in every goal since 0.15.4), then sized to the day's owed share. Since 0.15.4 weekly volume targets are per muscle
+a Longer session; the same rule in every goal since 0.15.4), then sized to the day's owed share. A day
+caps its arm exercises to that slot model, and a 1-set remainder carries forward rather than adding an
+extra exercise; a deload targets 2 direct sets per arm and keeps a reduced-set arm exercise. Since 0.15.4 weekly volume targets are per muscle
 (`WeeklyVolumeTargets.BALANCED_TARGET_SETS`, scaled to each goal by `sizeFactor`; traps none), paced across the days
 that can mainly train each muscle, and an accessory is added only while a muscle it mainly trains
 (involvement >= `MAIN_INVOLVEMENT` 0.5) is under its paced target; there is no forced 4-exercise minimum. A set qualifies

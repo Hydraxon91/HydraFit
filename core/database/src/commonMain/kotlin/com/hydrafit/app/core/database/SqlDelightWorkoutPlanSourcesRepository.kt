@@ -5,6 +5,7 @@ import com.hydrafit.app.core.domain.engine.PersonalRecord
 import com.hydrafit.app.core.domain.engine.ProgressionHistory
 import com.hydrafit.app.core.domain.engine.WorkoutPlanSources
 import com.hydrafit.app.core.domain.engine.WorkoutPlanSourcesRepository
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
 import com.hydrafit.app.core.domain.fatigue.LoggedSet
@@ -52,6 +53,13 @@ class SqlDelightWorkoutPlanSourcesRepository(
                 progressionHistory = progression,
                 sharingEnabled = enabled,
                 equipmentMaxWeights = inventory.active.maxWeightsKg,
+                stationGrids = inventory.active.stations
+                    .filter { !it.retired }
+                    .mapNotNull { station ->
+                        EquipmentStationGrid.fromStation(station)
+                            ?.let { station.equipmentId to it }
+                    }
+                    .groupBy({ it.first }, { it.second }),
                 loadingInventory = inventory.active.loadingInventory,
                 selectedEquipment = inventory.active.selected,
                 equipmentContext = "${inventory.context.profileId}:${inventory.context.revision}",
@@ -80,6 +88,7 @@ class SqlDelightWorkoutPlanSourcesRepository(
                 loggedWorkoutSets = context.loggedWorkoutSets,
                 workoutDataSharingEnabled = context.sharingEnabled,
                 equipmentMaxWeights = context.equipmentMaxWeights,
+                stationGrids = context.stationGrids,
                 loadingInventory = context.loadingInventory,
                 personalRecords = context.personalRecords,
                 exercisePreferences = preferences,
@@ -98,6 +107,7 @@ class SqlDelightWorkoutPlanSourcesRepository(
         val progressionHistory: ProgressionHistory,
         val sharingEnabled: Boolean,
         val equipmentMaxWeights: Map<EquipmentTag, Double>,
+        val stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>>,
         val loadingInventory: LoadingInventory,
         val selectedEquipment: Set<EquipmentTag>,
         val equipmentContext: String,

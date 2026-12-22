@@ -115,6 +115,54 @@ class PlannerSetSizingTest {
     }
 
     @Test
+    fun fiveDayAutoUpperDayKeepsTheArmSlotCapAndReachesTheWeeklyTarget() {
+        val plan = engine.plan(
+            PlanRequest(
+                daysPerWeek = 5,
+                availableEquipment = emptySet(),
+                muscleFatigue = emptyMap(),
+                splitPreference = SplitType.AUTO,
+                nowMillis = 0L,
+                setsPerExercise = 4,
+                accessorySetsPerExercise = 2
+            ),
+            baseCatalog(rearRaiseWeight = 1.0) + secondArmExercises()
+        )
+
+        val upper = plan.days.first { it.focus == SplitFocus.UPPER }
+        val armExercises = upper.exercises.count {
+            it.exerciseId in setOf("curl", "hammer-curl", "pushdown", "kickback")
+        }
+        assertTrue(armExercises <= 2, "day 0 arm exercises: $armExercises")
+        assertEquals(8, directSets(plan, MovementPattern.BICEPS_ISOLATION))
+        assertEquals(8, directSets(plan, MovementPattern.TRICEPS_ISOLATION))
+        plan.days.forEach { day ->
+            val count = day.exercises.count {
+                it.exerciseId in setOf("curl", "hammer-curl", "pushdown", "kickback")
+            }
+            assertTrue(
+                count <=
+                    DirectArmCoverage.armExerciseSlotsPerFocus(
+                        day.focus,
+                        SessionLength.DEFAULT
+                    ) * 2,
+                "day ${day.dayIndex} arm exercises: $count"
+            )
+        }
+    }
+
+    @Test
+    fun aDeloadStillPlansReducedDirectArmWork() {
+        val plan = engine.plan(
+            upperLowerRequest(accessorySets = 2).copy(isDeload = true),
+            baseCatalog(rearRaiseWeight = 1.0) + secondArmExercises()
+        )
+
+        assertTrue(directSets(plan, MovementPattern.BICEPS_ISOLATION) > 0)
+        assertTrue(directSets(plan, MovementPattern.TRICEPS_ISOLATION) > 0)
+    }
+
+    @Test
     fun eachChestRegionTargetsTenSetsOnBalanced() {
         val balanced = WeeklyVolumeTargets.forGoal(TrainingGoal.BALANCED)
         assertEquals(

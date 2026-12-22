@@ -1,5 +1,6 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.ExercisePreference
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
@@ -54,6 +55,11 @@ data class PlanRequest(
     val excludedExerciseIds: Set<String> = emptySet(),
     /** Heaviest weight each piece of equipment can provide; equipment absent here is unlimited. */
     val equipmentMaxWeights: Map<EquipmentTag, Double> = emptyMap(),
+    /**
+     * Active machine/station reachable grids per equipment tag. When present, planner and sanitizer
+     * suggestions snap to these grids and respect their maximum weights.
+     */
+    val stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap(),
     /**
      * The active profile's saved bars, plates and dumbbells, used to round an automatic working
      * load down onto a real reachable value. Null or an empty inventory keeps the generic increment

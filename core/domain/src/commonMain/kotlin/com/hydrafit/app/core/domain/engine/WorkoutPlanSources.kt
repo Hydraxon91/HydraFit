@@ -1,5 +1,6 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.ExerciseExclusion
 import com.hydrafit.app.core.domain.equipment.ExercisePreference
@@ -17,6 +18,8 @@ data class WorkoutPlanSources(
     val loggedWorkoutSets: List<WorkoutSet> = emptyList(),
     val workoutDataSharingEnabled: Boolean = false,
     val equipmentMaxWeights: Map<EquipmentTag, Double> = emptyMap(),
+    /** Active machine/station reachable grids per equipment tag, if configured. */
+    val stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap(),
     /** The active profile's saved loading inventory, or null when no profile state is available. */
     val loadingInventory: LoadingInventory? = null,
     val personalRecords: List<PersonalRecord> = emptyList(),

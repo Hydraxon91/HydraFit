@@ -1,6 +1,8 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
+import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
 import com.hydrafit.app.core.domain.equipment.LoadingBar
 import com.hydrafit.app.core.domain.equipment.LoadingDumbbell
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
@@ -258,7 +260,7 @@ class PlannerLoadRoundingTest {
 
         val rebuilt = recalculatedOrderedTargets(
             targets = targets,
-            capability = com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.BODYWEIGHT_ADDABLE,
+            capability = ExerciseLoadCapability.BODYWEIGHT_ADDABLE,
             candidateId = "weighted-pull-up",
             request = request,
             equipmentCeilingKg = null,
@@ -268,6 +270,43 @@ class PlannerLoadRoundingTest {
 
         assertEquals(LoadKind.ADDED, rebuilt?.targets?.single()?.loadKind)
         assertEquals(10.0, rebuilt?.targets?.single()?.weightKg)
+    }
+
+    @Test
+    fun aStationGridSnapsTheReported325ToItsThirtyKilogramStep() {
+        val machine =
+            EquipmentStationGrid(minWeightKg = 30.0, maxWeightKg = 35.0, incrementKg = 5.0)
+
+        val at325 = resolveStationGridLoad(listOf(machine), boundKg = 32.5)
+        assertIs<InventoryLoadResolution.Reachable>(at325)
+        assertEquals(30.0, at325.weightKg)
+
+        val aboveMax = resolveStationGridLoad(listOf(machine), boundKg = 110.0)
+        assertIs<InventoryLoadResolution.Reachable>(aboveMax)
+        assertEquals(35.0, aboveMax.weightKg)
+
+        assertEquals(
+            InventoryLoadResolution.NoReachableLoad,
+            resolveStationGridLoad(listOf(machine), boundKg = 29.0)
+        )
+    }
+
+    @Test
+    fun machineExerciseUsesItsStationGridWhenNoBarOrDumbbellApplies() {
+        val resolution = resolvePlannedLoad(
+            inventory = LoadingInventory(),
+            equipmentId = null,
+            requiredEquipment = setOf(EquipmentTag.CABLE_MACHINE),
+            stationGrids = mapOf(
+                EquipmentTag.CABLE_MACHINE to listOf(
+                    EquipmentStationGrid(minWeightKg = 30.0, maxWeightKg = 35.0, incrementKg = 5.0)
+                )
+            ),
+            boundKg = 32.5
+        )
+
+        assertIs<InventoryLoadResolution.Reachable>(resolution)
+        assertEquals(30.0, resolution.weightKg)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.Exercise
 import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
@@ -84,7 +85,8 @@ class DeterministicWorkoutPlannerEngine(
                         .toDouble() / total
                 }
             }
-        // A deload does not chase the arm target, so its arm work keeps the plain accessory count.
+        // A deload does not chase the full arm target, but keeps a small direct-arm presence at
+        // the deloaded accessory count instead of dropping arm isolation entirely.
         val armSetsPerExercise = if (isDeload) {
             emptyMap()
         } else {
@@ -123,6 +125,7 @@ class DeterministicWorkoutPlannerEngine(
                     request.withheldWeightExerciseIds,
                     request.lowRepManualFloorsKg,
                     request.equipmentMaxWeights,
+                    request.stationGrids,
                     request.loadingInventory,
                     request.exercisePreferences,
                     request.loadExplanations,
@@ -185,6 +188,7 @@ class DeterministicWorkoutPlannerEngine(
         withheldWeightExerciseIds: Set<String>,
         lowRepManualFloorsKg: Map<String, Double>,
         equipmentMaxWeights: Map<EquipmentTag, Double>,
+        stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>>,
         loadingInventory: LoadingInventory?,
         exercisePreferences: Map<String, ExercisePreference>,
         loadExplanations: Map<String, LoadOriginExplanation>,
@@ -198,6 +202,13 @@ class DeterministicWorkoutPlannerEngine(
     ): List<PlannedExercise> {
         val used = mutableSetOf<String>()
         val picks = mutableListOf<PlannedExercise>()
+        val armPicksByMuscle = mutableMapOf<MuscleGroup, Int>()
+        val armExerciseCapPerDay = DirectArmCoverage.armExerciseSlotsPerFocus(focus, sessionLength)
+        val armPacingTarget = if (isDeload) {
+            DirectArmCoverage.DELOAD_TARGET_SETS_PER_MUSCLE
+        } else {
+            armTargetSets
+        }
         val targetMax = PlannerExerciseCounts.targetMax(sessionLength)
         val mustHaveMax = PlannerExerciseCounts.mustHaveMax(sessionLength)
 
@@ -241,6 +252,7 @@ class DeterministicWorkoutPlannerEngine(
                 withheldWeightExerciseIds,
                 lowRepManualFloorsKg,
                 equipmentMaxWeights,
+                stationGrids,
                 loadingInventory,
                 loadExplanations,
                 isDeload,
@@ -257,6 +269,7 @@ class DeterministicWorkoutPlannerEngine(
             }
             DirectArmCoverage.muscleFor(candidate)?.let { muscle ->
                 directArmSets[muscle] = directArmSets.getValue(muscle) + planned.sets
+                armPicksByMuscle[muscle] = (armPicksByMuscle[muscle] ?: 0) + 1
             }
             return true
         }
@@ -340,14 +353,28 @@ class DeterministicWorkoutPlannerEngine(
         var mustHaves = 0
 
         // The arm target is paced like the volume targets: this day only owes its share, so the
-        // first arm day does not take the whole week's direct arm work.
+        // first arm day does not take the whole week's direct arm work. A day also keeps the
+        // documented arm-exercise slot cap, and an owed remainder below the minimum exercise size
+        // is carried to the next eligible day instead of adding a tiny extra exercise.
         fun armSetsOwed(exercise: Exercise): Int =
             DirectArmCoverage.muscleFor(exercise)?.let { muscle ->
-                val share = armTargetSets * (pace[muscle] ?: 1.0)
-                kotlin.math.ceil(share - ARM_PACE_TOLERANCE).toInt() - (directArmSets[muscle] ?: 0)
+                if ((armPicksByMuscle[muscle] ?: 0) >= armExerciseCapPerDay) return@let 0
+                val share = armPacingTarget * (pace[muscle] ?: 1.0)
+                kotlin.math.ceil(share - ARM_PACE_TOLERANCE).toInt() -
+                    (directArmSets[muscle] ?: 0)
             } ?: 0
 
-        fun needsArmWork(exercise: Exercise): Boolean = armSetsOwed(exercise) > 0
+        fun needsArmWork(exercise: Exercise): Boolean {
+            val owed = armSetsOwed(exercise)
+            if (owed <= 0) return false
+            if (isDeload) return true
+            val muscle = DirectArmCoverage.muscleFor(exercise) ?: return false
+            val normalSets = armSetsPerExercise[muscle] ?: accessorySetsPerExercise
+            // A 1-set remainder does not add a whole extra exercise on an ordinary split; it
+            // carries to the next day. When the user's own count is 1 set, that exercise is the
+            // normal size and remains usable to reach the weekly target.
+            return owed >= minOf(MIN_SIZED_SETS, normalSets)
+        }
 
         // How far a prime mover is below its weekly floor, paced like the targets so a day owes only
         // its share. A floor exercise must train a floor muscle mainly (involvement >= MAIN_INVOLVEMENT),
@@ -378,11 +405,7 @@ class DeterministicWorkoutPlannerEngine(
                 it.movementPattern in isolationPool &&
                     it.id !in used
             }
-            val directArmCandidates = if (isDeload) {
-                emptyList()
-            } else {
-                candidates.filter { needsArmWork(it) }
-            }
+            val directArmCandidates = candidates.filter { needsArmWork(it) }
             // Fairness: feed the arm with fewer direct sets first, so one arm cannot consume every
             // accessory slot while the other stays under target.
             val priorityPools = directArmCandidates
@@ -599,6 +622,7 @@ class DeterministicWorkoutPlannerEngine(
         withheldWeightExerciseIds: Set<String>,
         lowRepManualFloorsKg: Map<String, Double>,
         equipmentMaxWeights: Map<EquipmentTag, Double>,
+        stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>>,
         loadingInventory: LoadingInventory?,
         loadExplanations: Map<String, LoadOriginExplanation>,
         isDeload: Boolean,
@@ -699,10 +723,11 @@ class DeterministicWorkoutPlannerEngine(
         val working = unroundedWorking?.let(weightConfig::roundToIncrement)
         val externalSuggestedWeightKg = unroundedWorking?.let { bound ->
             when (
-                val resolution = resolveInventoryLoad(
+                val resolution = resolvePlannedLoad(
                     inventory = loadingInventory,
                     equipmentId = null,
                     requiredEquipment = candidate.requiredEquipment,
+                    stationGrids = stationGrids,
                     boundKg = bound,
                     ceilingKg = ceiling
                 )
@@ -754,6 +779,7 @@ class DeterministicWorkoutPlannerEngine(
                 intensityScale = scale,
                 ceilingKg = ceiling,
                 weightConfig = weightConfig,
+                stationGrids = stationGrids,
                 // The raw floor is passed and gated per ordered target's own reps. The slot-level
                 // floor above describes only the scalar rep count and must not hide a short target.
                 lowRepOneRepMaxKg = orderedFloor,

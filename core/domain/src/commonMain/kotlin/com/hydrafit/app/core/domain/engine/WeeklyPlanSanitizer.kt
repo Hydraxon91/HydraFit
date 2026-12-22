@@ -154,10 +154,11 @@ class WeeklyPlanSanitizer(
                     // one the model's own value keeps its existing treatment.
                     val externalSuggestedWeightKg = if (allowed && heldLoad != null) {
                         when (
-                            val resolution = resolveInventoryLoad(
+                            val resolution = resolvePlannedLoad(
                                 inventory = request.loadingInventory,
                                 equipmentId = null,
                                 requiredEquipment = exercise.requiredEquipment,
+                                stationGrids = request.stationGrids,
                                 boundKg = heldLoad,
                                 ceilingKg = ceiling
                             )
@@ -173,10 +174,11 @@ class WeeklyPlanSanitizer(
                     } else if (allowed) {
                         rawUncapped?.let { bound ->
                             when (
-                                val resolution = resolveInventoryLoad(
+                                val resolution = resolvePlannedLoad(
                                     inventory = request.loadingInventory,
                                     equipmentId = null,
                                     requiredEquipment = exercise.requiredEquipment,
+                                    stationGrids = request.stationGrids,
                                     boundKg = bound,
                                     ceilingKg = ceiling
                                 )
@@ -258,6 +260,7 @@ class WeeklyPlanSanitizer(
                             intensityScale = intensityScale,
                             ceilingKg = ceiling,
                             weightConfig = weightConfig,
+                            stationGrids = request.stationGrids,
                             lowRepOneRepMaxKg = orderedFloor,
                             generatedFromOneRepMaxKg = orderedGenerationBound
                         )

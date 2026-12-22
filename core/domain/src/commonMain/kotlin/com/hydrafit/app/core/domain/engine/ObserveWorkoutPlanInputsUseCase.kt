@@ -91,6 +91,7 @@ class ObserveWorkoutPlanInputsUseCase(
                 withheldWeightExerciseIds = loadInputs.withheldWeightExerciseIds,
                 lowRepManualFloorsKg = loadInputs.lowRepManualFloorsKg,
                 equipmentMaxWeights = current.equipmentMaxWeights,
+                stationGrids = current.stationGrids,
                 loadingInventory = current.loadingInventory,
                 exercisePreferences = current.exercisePreferences,
                 excludedExerciseIds = excludedExerciseIds,
