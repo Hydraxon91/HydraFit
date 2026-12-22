@@ -118,8 +118,69 @@ Versions are assigned when a release scope is agreed; they do **not** grant impl
 | **0.15.0** | Demo link, Train shortcut and weekly summary — a Watch a demo YouTube search button in the shared instruction dialog, a static launcher shortcut that only opens Train, and a streak-free this-week and four-week card; no migration. **PUBLISHED 2026-11-17 as `v0.15.0` at `ca7928fc`** (PR 56; release run `44162239205`; notes at `docs/release-notes/v0.15.0.md`); folds 0.14.0 and 0.14.1. Device checks of the new screens remain open (`docs/qa.md`). |
 | **0.15.1** | Curated demo videos — hand-picked YouTube videos for 45 seeded exercises behind the demo button, search kept as the fallback; also carries the Train exercise details pop-up (tap a name for muscles, last time, instructions and demo), the post-0.15.0 history day headings, set-dismissal fix and test pruning. **PUBLISHED 2026-11-18 as `v0.15.1` at `ba02acb9`** (PRs 66 and 67; release run `44333432732`, whose first attempt failed on a runner-side Robolectric download and passed on rerun; notes at `docs/release-notes/v0.15.1.md`). Device checks of the new taps and videos remain open (`docs/qa.md`). |
 | **0.15.7** | Planner set sizing and translated exercise names (plan: `docs/plan-0.15.7-exercise-names.md`). **In progress 2026-11-26** on `feature/0.15.7-planner-and-names`: planner sizing committed locally (`faa045b8`); display-only names for 198 built-ins in four languages committed locally after an independent review (evidence in `docs/qa.md` 0.15.7), Hungarian list approved by the user 2026-11-30 (German, Czech and Dutch not reviewed by a speaker); optional review choices R3 (editor edge), R5 (SQL variable bound) and R6 (Routines collision text) left open. Added 2026-11-27: a saved Manage plan swap or measure edit now reaches the active block's unstarted workouts and its master slot (user decision; `docs/architecture.md` §1.11). Added 2026-11-30: per-leg rep range for single-side compounds, Dumbbell Lunge single-side, weakest-set target after a miss. **Release candidate 2026-11-30:** release gate passed fresh (979 tasks); emulator limits in `docs/qa.md` 0.15.7. Publishing as `v0.15.7` with the user's approval. |
+| **0.16.x — audit closure and 1.0 readiness** | **IN PROGRESS — scope approved 2026-12-22**; branch `feature/0.16.0-audit-fixes`; detailed slices below. Folds the `9fe2937a` replacement measure fix into 0.16.0. | 0.16.0 integrity/regressions; 0.16.1 planner and equipment correctness; 0.16.2 verification and 1.0 readiness. See "0.16.x — audit closure and 1.0 readiness" below. |
 | **1.0.0** | All pre-1.0 roadmap work delivered or explicitly dispositioned under [readiness criteria](docs/roadmap.md#100-readiness); stability/verification gate. |
 | **Beyond 1.0** | None planned. iOS shipping and a desktop target were cancelled 2026-11-17 (mobile app). |
+
+### 0.16.x — audit closure and 1.0 readiness (scope approved 2026-12-22)
+
+**Status:** scope accepted 2026-12-22 from the seven-agent read-only audit at `9fe2937a`. Branch
+`feature/0.16.0-audit-fixes`; the `9fe2937a` replacement-measure fix folds into 0.16.0. Implementation
+is authorized; fixes commit atomically at slice boundaries; push, review verdicts and publication remain
+separately gated.
+
+**Settled decisions (2026-12-22):**
+- **Cluster replacement policy:** replacement/swap is refused for cluster-bearing slots (consistent with
+  the existing measure-change guard); no timed candidate may leave a cluster on a non-rep measure.
+- **Logger context-change reconciliation:** never re-home remaining sets into a new context and never
+  silently drop written sets; account for persisted sets, clear pending/retry state, refresh and inform;
+  serialize manual/draft backdated session creation.
+- **Machine/equipment setup:** make machine/station min/max/increment grids first-class in equipment
+  setup and consume them in planner, sanitizer, ordered targets and slot progression; clamp/withhold
+  unreachable loads.
+- **Planner arm distribution:** cap arm exercises per day to the documented slot model, do not add a
+  second exercise for a 1-set remainder, carry remainder to the next eligible day, keep one reduced
+  direct-arm exercise per arm in deload, and keep Endurance's 4-set arm target.
+- **Backup encryption:** fail closed when export-intent password state is lost after Activity/process
+  recreation; never downgrade to plaintext.
+- **Replacement picker:** same-pattern first, closely related next (same compound/isolation class and
+  primary-muscle overlap), then searchable Browse all with explicit-choice handling and a warning.
+
+**0.16.0 — integrity and regressions (scope approved):**
+1. Fix R-01/DB-01/DOM-02/LOG-05/LOG-06 cluster policy: refuse occurrence replacement and accepted-plan
+   swap/measure edits on cluster slots; guard write boundaries; fix cluster round-trip in
+   `SubstituteExerciseUseCase`/`ConvertPlanToTemplateUseCase`.
+2. Fix DB-02 occurrence cluster persistence on insert/update; add SQLDelight regression tests.
+3. Fix DOM-01/AUD-04 bodyweight-addable added-load replacement validation; add regression.
+4. Fix LOG-05/LOG-06 guided-target replacement rejection and timed cluster inheritance.
+5. Fix LOG-04 context-change partial-write accounting and serialize manual/draft backdated resolution.
+6. Fix confirmed submission/state defects: LOG-01 delete displayed plan, LOG-02 generation overwrite,
+   LOG-03 SplitBuilder double accept/schedule, FEAT-01 uncaught routines schedule errors, FEAT-02 double
+   activation, FEAT-03 double routine save, UI-01 encrypted-export fail-closed, UI-02 Plan stack loss.
+7. Fix mechanical domain/format defects: DOM-03 added ordered-target loads, DOM-04 cluster conversion,
+   DOM-05 backup prescription bounds, DB-03 startup backfill gate, UI-04 debug-only tooling, UI-05
+   shortcut translations, UI-08 safe external links, EQ-03/EQ-04/EQ-05 equipment editor fixes, UI-03
+   notification language, LOG-07 measure dialog reset, FEAT-04/FEAT-05/FEAT-06, DOM-06 preview error,
+   AUD-03 logger-side precedence, DB-04/UI-06 duplicate backup excludes.
+8. Keep living docs and `hydrafit-mechanics` references current in the same changes.
+
+**0.16.1 — planner and equipment (scope approved):**
+1. Wire equipment station grids (`min/max/increment`) into planner/sanitizer/ordered-target/slot
+   progression rounding, including machine maximums and unreachable-load withholding; update equipment
+   setup UX/copy and tests (EQ-01/EQ-02; 32.5 kg report).
+2. Fix planner arm sizing/distribution (PLAN-002, PLAN-003): documented slot caps, no 1-set second
+   exercise, remainder carry, deload direct-arm guarantee; add per-day planner tests.
+3. Implement three-tier replacement picker (same pattern, close, browse all) in Logger occurrence
+   replacement and accepted-plan swap with warning/volume invalidation where appropriate.
+4. Address remaining equipment/planner decisions recorded in the audit (station attribution evidence,
+   bar/dumbbell ID collision, pound progression, Endurance volume disposition) with explicit user-approved
+   choices where behavior changes.
+
+**0.16.2 — verification and 1.0 readiness:**
+Device/emulator checks for 0.15.x/0.16 surfaces (replacement flows, backup encryption recovery,
+equipment setup, planner arm output, shortcuts/notifications), full fresh stability matrix, pinned-tag
+upgrade with retained data, backup/restore verification, living docs/licences and the remaining roadmap
+ledger/disposition pass. Completion cleanup and publication need separate approval.
 
 ### 0.13.4 — Quiet Strength, Progress charts, navigation and licensing
 
