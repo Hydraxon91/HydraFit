@@ -108,6 +108,8 @@ class DeterministicWorkoutPlannerEngine(
                 focus = focus,
                 exercises = selectExercises(
                     focus,
+                    index,
+                    focuses,
                     availableExercises,
                     weekUsed,
                     weeklyVolume,
@@ -171,6 +173,8 @@ class DeterministicWorkoutPlannerEngine(
 
     private fun selectExercises(
         focus: SplitFocus,
+        dayIndex: Int,
+        focuses: List<SplitFocus>,
         exercises: List<Exercise>,
         weekUsed: MutableSet<String>,
         weeklyVolume: MutableMap<MuscleGroup, Double>,
@@ -218,7 +222,8 @@ class DeterministicWorkoutPlannerEngine(
             floorRanking: Boolean = false,
             armRanking: Boolean = false,
             insertAt: Int? = null,
-            sizeFor: ((Exercise) -> Int)? = null
+            sizeFor: ((Exercise) -> Int)? = null,
+            minSizedSets: Int = MIN_SIZED_SETS
         ): Boolean {
             // Ordering is by weighted fatigue, but the skip uses raw targeted fatigue, so a lower-
             // ranked candidate can be fresh while the top one is sore. Try candidates in order and
@@ -259,7 +264,8 @@ class DeterministicWorkoutPlannerEngine(
                 automaticSetPrescription,
                 armSetsPerExercise,
                 repProgressions,
-                setsNeeded = sizeFor?.invoke(candidate)
+                setsNeeded = sizeFor?.invoke(candidate),
+                minSizedSets = minSizedSets
             )
             used += candidate.id
             weekUsed += candidate.id
@@ -281,7 +287,8 @@ class DeterministicWorkoutPlannerEngine(
             candidates: List<Exercise>,
             floorRanking: Boolean = false,
             armRanking: Boolean = false,
-            sizeFor: ((Exercise) -> Int)? = null
+            sizeFor: ((Exercise) -> Int)? = null,
+            minSizedSets: Int = MIN_SIZED_SETS
         ): Boolean {
             val fresh = candidates.filter {
                 it.id !in weekUsed ||
@@ -291,13 +298,15 @@ class DeterministicWorkoutPlannerEngine(
                 fresh,
                 floorRanking = floorRanking,
                 armRanking = armRanking,
-                sizeFor = sizeFor
+                sizeFor = sizeFor,
+                minSizedSets = minSizedSets
             ) ||
                 pick(
                     candidates,
                     floorRanking = floorRanking,
                     armRanking = armRanking,
-                    sizeFor = sizeFor
+                    sizeFor = sizeFor,
+                    minSizedSets = minSizedSets
                 )
         }
 
@@ -371,9 +380,10 @@ class DeterministicWorkoutPlannerEngine(
             val muscle = DirectArmCoverage.muscleFor(exercise) ?: return false
             val normalSets = armSetsPerExercise[muscle] ?: accessorySetsPerExercise
             // A 1-set remainder does not add a whole extra exercise on an ordinary split; it
-            // carries to the next day. When the user's own count is 1 set, that exercise is the
-            // normal size and remains usable to reach the weekly target.
-            return owed >= minOf(MIN_SIZED_SETS, normalSets)
+            // carries to the next day. When the user's own count is 1 set, or this is the last
+            // arm-trainable day with no later day to carry to, the remainder is still owed.
+            val lastArmDay = !DirectArmCoverage.appearsOnLaterArmDay(muscle, focuses, dayIndex)
+            return owed >= minOf(MIN_SIZED_SETS, normalSets) || lastArmDay
         }
 
         // How far a prime mover is below its weekly floor, paced like the targets so a day owes only
@@ -415,7 +425,12 @@ class DeterministicWorkoutPlannerEngine(
                 .groupBy({ it.first }, { it.second })
                 .entries.sortedBy { (muscle, _) -> directArmSets[muscle] ?: 0 }
             if (priorityPools.any { (_, pool) ->
-                    pickFreshFirst(pool, armRanking = true, sizeFor = ::armSetsOwed)
+                    pickFreshFirst(
+                        pool,
+                        armRanking = true,
+                        sizeFor = ::armSetsOwed,
+                        minSizedSets = 1
+                    )
                 }
             ) {
                 // Dedicated arm coverage takes precedence over the weighted ceiling: compound
@@ -629,7 +644,8 @@ class DeterministicWorkoutPlannerEngine(
         automaticSetPrescription: AutomaticSetPrescription? = null,
         armSetsPerExercise: Map<MuscleGroup, Int> = emptyMap(),
         repProgressions: Map<String, RepProgressionHistory> = emptyMap(),
-        setsNeeded: Int? = null
+        setsNeeded: Int? = null,
+        minSizedSets: Int = MIN_SIZED_SETS
     ): PlannedExercise {
         val isCompound = candidate.movementPattern.isCompound
         // Direct arm work uses the split's arm set count (the accessory count, raised only when the
@@ -647,8 +663,7 @@ class DeterministicWorkoutPlannerEngine(
         // than the normal count. The gap is measured against the week's (deload-scaled) targets, so
         // it is applied after the deload scale rather than scaled a second time. Outside a deload
         // the sized count is recorded as the base count.
-        fun sized(sets: Int): Int =
-            setsNeeded?.let { minOf(sets, maxOf(MIN_SIZED_SETS, it)) } ?: sets
+        fun sized(sets: Int): Int = setsNeeded?.let { minOf(sets, maxOf(minSizedSets, it)) } ?: sets
         val baseSets = if (isDeload) normalSets else sized(normalSets)
         val deloadedSets = if (isDeload) {
             sized((normalSets * periodization.deloadVolumeScale).roundToInt().coerceAtLeast(1))

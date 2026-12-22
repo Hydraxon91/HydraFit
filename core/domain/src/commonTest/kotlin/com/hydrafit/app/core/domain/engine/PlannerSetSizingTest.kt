@@ -163,6 +163,27 @@ class PlannerSetSizingTest {
     }
 
     @Test
+    fun aFinalDayArmRemainderStillReachesTheWeeklyTarget() {
+        val plan = engine.plan(
+            PlanRequest(
+                daysPerWeek = 3,
+                availableEquipment = emptySet(),
+                muscleFatigue = emptyMap(),
+                splitPreference = SplitType.AUTO,
+                nowMillis = 0L,
+                goal = TrainingGoal.STRENGTH,
+                setsPerExercise = 4,
+                accessorySetsPerExercise = 3,
+                sessionLength = SessionLength.LONGER
+            ),
+            baseCatalog(rearRaiseWeight = 1.0) + secondArmExercises()
+        )
+
+        assertEquals(12, directSets(plan, MovementPattern.BICEPS_ISOLATION))
+        assertEquals(12, directSets(plan, MovementPattern.TRICEPS_ISOLATION))
+    }
+
+    @Test
     fun eachChestRegionTargetsTenSetsOnBalanced() {
         val balanced = WeeklyVolumeTargets.forGoal(TrainingGoal.BALANCED)
         assertEquals(

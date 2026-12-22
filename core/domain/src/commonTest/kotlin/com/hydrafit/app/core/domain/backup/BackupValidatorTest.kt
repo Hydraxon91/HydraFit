@@ -494,6 +494,21 @@ class BackupValidatorTest {
     }
 
     @Test
+    fun rejectsPlanEntriesOutsideSetsAndRepBounds() {
+        assertFailure(BackupFailure.INVALID_VALUE) {
+            val base = planEntryFile(BACKUP_FORMAT_VERSION, reps = 8, durationSeconds = null)
+            base.copy(planEntries = base.planEntries.map { it.copy(sets = 0) })
+        }
+        assertFailure(BackupFailure.INVALID_VALUE) {
+            val base = planEntryFile(BACKUP_FORMAT_VERSION, reps = 8, durationSeconds = null)
+            base.copy(planEntries = base.planEntries.map { it.copy(sets = 9) })
+        }
+        assertFailure(BackupFailure.INVALID_VALUE) {
+            planEntryFile(BACKUP_FORMAT_VERSION, reps = 101, durationSeconds = null)
+        }
+    }
+
+    @Test
     fun rejectsAPlanEntryDurationInALegacyFormat() {
         assertFailure(BackupFailure.INVALID_VALUE) {
             planEntryFile(

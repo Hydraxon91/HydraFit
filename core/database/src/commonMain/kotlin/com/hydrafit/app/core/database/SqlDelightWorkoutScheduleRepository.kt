@@ -35,6 +35,7 @@ import com.hydrafit.app.core.domain.schedule.WorkoutScheduleState as DomainWorko
 import com.hydrafit.app.core.domain.schedule.applyGuidedTargetPatch
 import com.hydrafit.app.core.domain.schedule.toWeekdayMask
 import com.hydrafit.app.core.domain.schedule.weekdaysOf
+import com.hydrafit.app.core.domain.workout.LoadKind
 import com.hydrafit.app.core.domain.workout.WorkoutLoadPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -829,13 +830,28 @@ class SqlDelightWorkoutScheduleRepository(
             ) {
                 reject(OccurrenceReplacementFailure.STALE_CONTEXT)
             }
-            val validLoad = runCatching {
-                WorkoutLoadPolicy.validate(
-                    candidate.loadCapability,
-                    replacement.loadKind,
-                    replacement.weightKg
-                )
-            }.isSuccess
+            val allowedKind = when (candidate.loadCapability) {
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.EXTERNAL ->
+                    replacement.loadKind == LoadKind.EXTERNAL
+
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.BODYWEIGHT_ONLY ->
+                    replacement.loadKind == LoadKind.BODYWEIGHT
+
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.BODYWEIGHT_ADDABLE ->
+                    replacement.loadKind == LoadKind.BODYWEIGHT ||
+                        replacement.loadKind == LoadKind.ADDED
+
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.UNSPECIFIED ->
+                    replacement.loadKind == LoadKind.LEGACY_UNSPECIFIED
+            }
+            val validLoad = allowedKind &&
+                runCatching {
+                    WorkoutLoadPolicy.validate(
+                        candidate.loadCapability,
+                        replacement.loadKind,
+                        replacement.weightKg
+                    )
+                }.isSuccess
             val weight = replacement.weightKg
             val withinCeiling = weight == null ||
                 candidate.requiredEquipment.none { tag ->

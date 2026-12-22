@@ -109,6 +109,14 @@ object DirectArmCoverage {
         exercise.movementPattern == armPatterns[muscle] &&
             (exercise.effectiveInvolvements[muscle] ?: 0.0) > 0.0
 
+    fun appearsOnLaterArmDay(
+        muscle: MuscleGroup,
+        focuses: List<SplitFocus>,
+        dayIndex: Int
+    ): Boolean = armPatterns[muscle]?.let { pattern ->
+        focuses.drop(dayIndex + 1).any { pattern in isolationPatternsFor(it) }
+    } == true
+
     fun muscleFor(exercise: Exercise): MuscleGroup? = armPatterns.keys
         .firstOrNull { muscle -> qualifies(exercise, muscle) }
 
