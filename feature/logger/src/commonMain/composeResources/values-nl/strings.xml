@@ -85,7 +85,11 @@
     <string name="logger_short_rest_coaching">Bij %1$s waren je laatste twee live rustmomenten korter dan de rusttijd die je koos. Overweeg langer te rusten als dat helpt; dit is begeleiding, geen meting van herstel.</string>
     <string name="logger_short_rest_dismiss">Begeleiding sluiten</string>
     <string name="logger_replace">Vervangen voor deze workout</string>
-    <string name="logger_replace_note">Alleen deze geplande workout verandert. Sets en herhalingen blijven gelijk; de vervanger gebruikt zijn eigen belastingsgeschiedenis. Een optie kiezen bevestigt de wijziging.</string>
+    <string name="logger_replace_note">Alleen deze geplande workout verandert. Sets blijven gelijk; de vervanger gebruikt de eigen maat en belastingsgeschiedenis. Een optie kiezen bevestigt de wijziging.</string>
+    <string name="logger_replace_search">Oefeningen zoeken</string>
+    <string name="logger_replace_group_same">Zelfde bewegingspatroon</string>
+    <string name="logger_replace_group_close">Vergelijkbare alternatieven</string>
+    <string name="logger_replace_group_all">Alle oefeningen</string>
     <string name="logger_replace_loading">Beschikbare alternatieven worden geladen…</string>
     <string name="logger_replace_empty">Er is geen geschikt alternatief beschikbaar. Annuleer om deze oefening te houden, of gebruik de bestaande actie Overslaan of Gedeeltelijk afronden van de workout.</string>
     <string name="logger_replace_recorded">Dit oefeningsonderdeel heeft al vastgelegde sets, inclusief warming-ups. Het voorschrift kan niet worden vervangen.</string>

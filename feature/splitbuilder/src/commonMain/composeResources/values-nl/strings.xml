@@ -104,6 +104,10 @@
     <string name="split_swap_dialog_empty">Geen vervanger beschikbaar</string>
     <string name="split_swap_dialog_cancel">Annuleren</string>
     <string name="split_swap_no_candidates">Geen alternatief beschikbaar</string>
+    <string name="split_swap_search">Oefeningen zoeken</string>
+    <string name="split_swap_group_same">Zelfde bewegingspatroon</string>
+    <string name="split_swap_group_close">Vergelijkbare alternatieven</string>
+    <string name="split_swap_group_all">Alle oefeningen</string>
     <string name="split_muscle_biceps">Biceps</string>
     <string name="split_muscle_triceps">Triceps</string>
     <string name="split_volume_explanation_title">Uitleg over volume</string>

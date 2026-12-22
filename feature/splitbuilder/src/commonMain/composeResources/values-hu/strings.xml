@@ -104,6 +104,10 @@
     <string name="split_swap_dialog_empty">Nincs elérhető helyettesítő</string>
     <string name="split_swap_dialog_cancel">Mégse</string>
     <string name="split_swap_no_candidates">Nincs elérhető alternatíva</string>
+    <string name="split_swap_search">Gyakorlat keresése</string>
+    <string name="split_swap_group_same">Azonos mozgásminta</string>
+    <string name="split_swap_group_close">Közeli alternatívák</string>
+    <string name="split_swap_group_all">Minden gyakorlat</string>
     <string name="split_muscle_biceps">Bicepsz</string>
     <string name="split_muscle_triceps">Tricepsz</string>
     <string name="split_volume_explanation_title">A volumen magyarázata</string>

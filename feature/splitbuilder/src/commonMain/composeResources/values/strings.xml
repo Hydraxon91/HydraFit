@@ -105,6 +105,10 @@
     <string name="split_swap_dialog_empty">No substitute available</string>
     <string name="split_swap_dialog_cancel">Cancel</string>
     <string name="split_swap_no_candidates">No alternative available</string>
+    <string name="split_swap_search">Search exercises</string>
+    <string name="split_swap_group_same">Same movement pattern</string>
+    <string name="split_swap_group_close">Close alternatives</string>
+    <string name="split_swap_group_all">All exercises</string>
     <string name="split_muscle_biceps">Biceps</string>
     <string name="split_muscle_triceps">Triceps</string>
     <string name="split_volume_explanation_title">Volume explanation</string>

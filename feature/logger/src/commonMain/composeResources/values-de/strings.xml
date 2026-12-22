@@ -85,7 +85,11 @@
     <string name="logger_short_rest_coaching">Bei %1$s waren deine letzten beiden Live-Pausen kürzer als die von dir gewählte Pausenzeit. Überlege, ob eine längere Pause sinnvoll ist; das ist ein Hinweis, keine Messung der Erholung.</string>
     <string name="logger_short_rest_dismiss">Hinweis ausblenden</string>
     <string name="logger_replace">Für dieses Workout ersetzen</string>
-    <string name="logger_replace_note">Nur dieses geplante Workout ändert sich. Sätze und Wiederholungen bleiben gleich; der Ersatz verwendet seinen eigenen Lastverlauf. Mit der Wahl einer Option bestätigst du die Änderung.</string>
+    <string name="logger_replace_note">Nur dieses geplante Workout ändert sich. Sätze bleiben gleich; der Ersatz verwendet sein eigenes Maß und seinen eigenen Lastverlauf. Mit der Wahl einer Option bestätigst du die Änderung.</string>
+    <string name="logger_replace_search">Übungen suchen</string>
+    <string name="logger_replace_group_same">Gleiches Bewegungsmuster</string>
+    <string name="logger_replace_group_close">Ähnliche Alternativen</string>
+    <string name="logger_replace_group_all">Alle Übungen</string>
     <string name="logger_replace_loading">Verfügbare Alternativen werden geladen …</string>
     <string name="logger_replace_empty">Keine geeignete Alternative verfügbar. Brich ab, um diese Übung zu behalten, oder nutze die vorhandene Aktion „Überspringen“ oder „Teilweise beenden“ des Workouts.</string>
     <string name="logger_replace_recorded">Für diesen Übungseintrag wurden bereits Sätze erfasst, einschließlich Aufwärmsätzen. Seine Vorgabe kann nicht ersetzt werden.</string>

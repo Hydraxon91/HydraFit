@@ -8,11 +8,12 @@ import com.hydrafit.app.core.domain.engine.ExerciseMeasureDefaults
 import com.hydrafit.app.core.domain.engine.ExerciseTargetExplanation
 import com.hydrafit.app.core.domain.engine.PeriodizationConfig
 import com.hydrafit.app.core.domain.engine.PlanRequest
-import com.hydrafit.app.core.domain.engine.PlannerCandidateEligibility
 import com.hydrafit.app.core.domain.engine.RepProgression
+import com.hydrafit.app.core.domain.engine.ReplacementRelation
 import com.hydrafit.app.core.domain.engine.SlotProgressionPolicy
 import com.hydrafit.app.core.domain.engine.SuggestedWeightConfig
 import com.hydrafit.app.core.domain.engine.recalculatedOrderedTargets
+import com.hydrafit.app.core.domain.engine.replacementRelation
 import com.hydrafit.app.core.domain.engine.resolveCandidatePrescribedLoad
 import com.hydrafit.app.core.domain.equipment.Exercise
 import com.hydrafit.app.core.domain.workout.WorkoutLoadPolicy
@@ -55,7 +56,8 @@ data class OccurrenceReplacementChoices(
     val occurrenceId: Long,
     val revision: Int,
     val original: OccurrenceEntry,
-    val alternatives: List<OccurrenceEntry>
+    val alternatives: List<OccurrenceEntry>,
+    val relations: Map<String, ReplacementRelation> = emptyMap()
 )
 
 /** Manual, occurrence-only replacement with the candidate's own load baseline, never the old load. */
@@ -96,16 +98,22 @@ class ReplaceOccurrenceExerciseUseCase(
         val otherIds = occurrence.entries.filter { it.id != entryId }.map { it.exerciseId }.toSet()
         val week = schedule.getActivation(occurrence.activationId)?.weekNumber
         val deload = week?.let { periodization.isDeload(it) } == true
-        val alternatives = PlannerCandidateEligibility.candidates(catalog.all(), request)
+        val relationByExercise = mutableMapOf<String, ReplacementRelation>()
+        val alternatives = catalog.all()
             .filter {
                 it.id != original.exerciseId &&
                     it.id !in otherIds &&
-                    it.movementPattern == original.movementPattern &&
-                    ranking.pickFirstNonSore(listOf(it), request.muscleFatigue) != null
+                    it.id !in request.excludedExerciseIds &&
+                    it.isAvailableWith(request.availableEquipment)
             }
-            .sortedWith(compareBy<Exercise> { it.name }.thenBy { it.id })
             .map { candidate ->
-                replacementOccurrenceEntry(
+                val relation = replacementRelation(
+                    original.movementPattern,
+                    original.involvements.orEmpty(),
+                    candidate
+                )
+                relationByExercise[candidate.id] = relation
+                relation to replacementOccurrenceEntry(
                     original = original,
                     candidate = candidate,
                     request = request,
@@ -114,11 +122,18 @@ class ReplaceOccurrenceExerciseUseCase(
                     holdForDeload = deload
                 )
             }
+            .sortedWith(
+                compareBy<Pair<ReplacementRelation, OccurrenceEntry>> { it.first.ordinal }
+                    .thenBy { it.second.exerciseName }
+                    .thenBy { it.second.exerciseId }
+            )
+            .map { it.second }
         return OccurrenceReplacementChoices(
             occurrenceId,
             occurrence.revision,
             original,
-            alternatives
+            alternatives,
+            relationByExercise
         )
     }
 

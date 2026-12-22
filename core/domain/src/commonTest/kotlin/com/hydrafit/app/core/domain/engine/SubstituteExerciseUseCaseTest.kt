@@ -453,7 +453,7 @@ class SubstituteExerciseUseCaseTest {
     }
 
     @Test
-    fun filtersByMovementPattern() = runTest {
+    fun explicitReplacementOffersSamePatternThenCloseThenAllExercises() = runTest {
         val useCase = useCase(FakePlanHistoryRepository())
 
         val candidates = useCase.candidates(
@@ -463,8 +463,14 @@ class SubstituteExerciseUseCaseTest {
             request(equipment = setOf(EquipmentTag.DUMBBELL, EquipmentTag.CABLE_MACHINE))
         )
 
-        assertEquals(listOf("dumbbell-bench", "push-up"), candidates.map { it.exerciseId })
-        assertTrue(candidates.none { it.movementPattern == MovementPattern.CHEST_FLY })
+        assertEquals(
+            listOf("dumbbell-bench", "push-up", "cable-fly"),
+            candidates.map {
+                it.exerciseId
+            }
+        )
+        assertTrue(candidates.take(2).all { it.relation == ReplacementRelation.SAME_PATTERN })
+        assertEquals(ReplacementRelation.OTHER, candidates.last().relation)
     }
 
     @Test
@@ -563,7 +569,7 @@ class SubstituteExerciseUseCaseTest {
     }
 
     @Test
-    fun nullWhenTheSelectedCandidateIsSore() = runTest {
+    fun explicitReplacementIsAllowedForASoreCandidate() = runTest {
         val repository = FakePlanHistoryRepository()
         val useCase = useCase(repository)
 
@@ -578,8 +584,8 @@ class SubstituteExerciseUseCaseTest {
             selectedExerciseId = "dumbbell-bench"
         )
 
-        assertNull(result)
-        assertTrue(repository.substitutions.isEmpty())
+        assertEquals("dumbbell-bench", result?.exerciseId)
+        assertTrue(repository.substitutions.isNotEmpty())
     }
 
     @Test

@@ -254,4 +254,5 @@
     <string name="equipment_station_no_grid">Kein gespeicherter Schrittbereich</string>
     <string name="equipment_station_none">Noch keine Stationen. Füge eine hinzu, um den Lastverlauf jedes Gewichtsblocks getrennt zu halten.</string>
     <string name="equipment_station_edit_title">Station</string>
+    <string name="equipment_station_save_error">Diese Station konnte nicht gespeichert werden. Prüfe Name, Lastbezug und Schrittweite.</string>
 </resources>

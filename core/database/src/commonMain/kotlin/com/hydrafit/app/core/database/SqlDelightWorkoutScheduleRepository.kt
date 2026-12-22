@@ -800,8 +800,7 @@ class SqlDelightWorkoutScheduleRepository(
                 (exclusion.expiresAt == null || exclusion.expiresAt > nowMillis)
             if (!candidate.isAvailableWith(equipment) ||
                 excluded ||
-                candidate.id == original.exerciseId ||
-                candidate.movementPattern.name != original.movementPattern
+                candidate.id == original.exerciseId
             ) {
                 reject(OccurrenceReplacementFailure.UNAVAILABLE)
             }

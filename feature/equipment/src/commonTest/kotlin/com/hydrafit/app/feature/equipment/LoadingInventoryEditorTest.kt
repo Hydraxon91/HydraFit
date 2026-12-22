@@ -4,6 +4,7 @@ import com.hydrafit.app.core.domain.equipment.LoadingBar
 import com.hydrafit.app.core.domain.equipment.LoadingDumbbell
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
 import com.hydrafit.app.core.domain.equipment.OwnedPlate
+import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -348,6 +349,20 @@ class LoadingInventoryEditorTest {
         assertEquals(2, state.plates.size)
         assertEquals(1, state.bars.size)
         assertEquals(1, state.dumbbells.size)
+    }
+
+    @Test
+    fun commaDecimalLocaleAcceptsLocalizedInventoryAmounts() {
+        val state = LoadingInventoryEditorState(
+            open = true,
+            numberFormat = PresentationNumberFormat(','),
+            plates = listOf(OwnedPlateDraft("20,5", "2")),
+            bars = listOf(LoadingBarDraft(name = "Bar", weightInput = "20,5", collarInput = "0"))
+        )
+
+        val built = inventory(state)
+        assertEquals(20_500, built.plates.single().weightTicks)
+        assertEquals(20_500, built.bars.single().weightTicks)
     }
 
     @Test

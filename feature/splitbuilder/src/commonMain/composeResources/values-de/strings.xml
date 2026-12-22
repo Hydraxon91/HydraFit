@@ -104,6 +104,10 @@
     <string name="split_swap_dialog_empty">Kein Ersatz verfügbar</string>
     <string name="split_swap_dialog_cancel">Abbrechen</string>
     <string name="split_swap_no_candidates">Keine Alternative verfügbar</string>
+    <string name="split_swap_search">Übungen suchen</string>
+    <string name="split_swap_group_same">Gleiches Bewegungsmuster</string>
+    <string name="split_swap_group_close">Ähnliche Alternativen</string>
+    <string name="split_swap_group_all">Alle Übungen</string>
     <string name="split_muscle_biceps">Bizeps</string>
     <string name="split_muscle_triceps">Trizeps</string>
     <string name="split_volume_explanation_title">Erklärung zum Volumen</string>

@@ -73,6 +73,7 @@ import com.hydrafit.app.core.userdata.presentation.formatLocalizedDecimal
 import com.hydrafit.app.core.userdata.presentation.parseLocalizedDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,6 +81,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class GuidedSetIntent(val entryId: Long, val isWarmup: Boolean)
 
@@ -2585,8 +2587,13 @@ class WorkoutLoggerViewModel(
             logDraft(resolved, edit, contextRevision, onSetLogged = { completed++ })
             ensureDraftContext(contextRevision)
             true
-        } catch (error: CancellationException) {
-            throw error
+        } catch (cancelled: CancellationException) {
+            if (completed > 0 && contextRevision == draftContextRevision) {
+                withContext(NonCancellable) {
+                    reconcileCancelledDraftWrite(source)
+                }
+            }
+            throw cancelled
         } catch (_: Exception) {
             ensureDraftContext(contextRevision)
             val priorRetry = retryFor(source)
@@ -2616,6 +2623,29 @@ class WorkoutLoggerViewModel(
             }
             false
         }
+    }
+
+    private suspend fun reconcileCancelledDraftWrite(source: DraftSet) {
+        if (_state.value.setTimer?.draft?.sameSlotAs(source) == true) cancelSetTimer()
+        _state.update {
+            it.copy(
+                draftSets = it.draftSets - source,
+                draftEdit = it.draftEdit?.takeUnless { edit -> edit.draft == source },
+                missingLoadPrompt = it.missingLoadPrompt?.takeUnless { pending ->
+                    pending == source
+                },
+                draftWriteRetries = it.draftWriteRetries.filterNot { retry ->
+                    retry.source == source || retry.draft == source
+                },
+                appliedGuidedEdits = it.appliedGuidedEdits.filterKeys { key ->
+                    key != source.occurrenceEntryId
+                },
+                confirmingAllDrafts = false,
+                setTimer = it.setTimer?.takeIf { timer -> !timer.draft.sameSlotAs(source) }
+            )
+        }
+        refreshRecentSets()
+        if (activeActivation != null) refreshOccurrence()
     }
 
     /** Removes a cleared draft and any transient state that referenced it. */
@@ -2834,8 +2864,8 @@ class WorkoutLoggerViewModel(
                     logDraft(resolved, edit, contextRevision, onSetLogged = { completed++ })
                 }
                 ensureDraftContext(contextRevision)
-            } catch (error: CancellationException) {
-                throw error
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 ensureDraftContext(contextRevision)
                 val source = drafts[currentIndex]
@@ -4164,6 +4194,8 @@ class WorkoutLoggerViewModel(
             // A single insert either lands or does not. The callback fires only after it landed, so a
             // later failure (a context check or a refresh) can never make a retry log it twice.
             var inserted = false
+            var failure: Exception? = null
+            var cancelled: CancellationException? = null
             try {
                 val orderedOffset = draft.setTargets
                     ?.takeIf { !draft.isWarmup }
@@ -4176,32 +4208,38 @@ class WorkoutLoggerViewModel(
                     orderedOffsetOverride = orderedOffset
                 )
                 ensureDraftContext(contextRevision)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
+            } catch (error: CancellationException) {
+                cancelled = error
+            } catch (error: Exception) {
                 // The draft and its measured value stay pending below for an explicit retry.
+                failure = error
             } finally {
                 endDraftSubmission()
             }
-            if (inserted) {
-                // One measured set is consumed, so the slot keeps its remaining prescribed sets and
-                // their targets. Only a spent slot is removed; the activated path republishes the
-                // remaining rows from the occurrence below, and a planned row has none to rebuild
-                // from.
-                consumeOnePendingSet(draft)
-                refreshRecentSets()
-                if (activeActivation != null && contextRevision == draftContextRevision) {
-                    refreshOccurrence()
-                }
-            } else {
-                _state.update { state ->
-                    state.setTimer?.let { current ->
-                        state.copy(
-                            setTimer = current.copy(logInProgress = false, writeFailed = true)
-                        )
-                    } ?: state
+            withContext(NonCancellable) {
+                if (inserted) {
+                    // One measured set is consumed, so the slot keeps its remaining prescribed sets
+                    // and their targets. A context change republishes its own drafts from the
+                    // recorded sets, so never touch a newer context's equal-looking draft row.
+                    if (contextRevision == draftContextRevision) {
+                        consumeOnePendingSet(draft)
+                    }
+                    refreshRecentSets()
+                    if (activeActivation != null) refreshOccurrence()
+                } else if (failure != null) {
+                    _state.update { state ->
+                        state.setTimer?.let { current ->
+                            state.copy(
+                                setTimer = current.copy(
+                                    logInProgress = false,
+                                    writeFailed = true
+                                )
+                            )
+                        } ?: state
+                    }
                 }
             }
+            cancelled?.let { throw it }
         }
     }
 
@@ -4638,7 +4676,11 @@ class WorkoutLoggerViewModel(
                 onSetLogged = onSetLogged,
                 orderedOffsetOverride = orderedOffset
             )
-            ensureDraftContext(contextRevision)
+            if (contextRevision != draftContextRevision) {
+                // The set landed before the context moved; report success so its live-start and
+                // applied-edit bookkeeping still runs and it is never retried as missing.
+                return GuidedSetWriteResult(true, sessionId, isWarmup)
+            }
             GuidedSetWriteResult(true, sessionId, isWarmup)
         } catch (cancelled: CancellationException) {
             throw cancelled

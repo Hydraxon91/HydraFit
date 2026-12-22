@@ -254,4 +254,5 @@
     <string name="equipment_station_no_grid">Geen opgeslagen stapbereik</string>
     <string name="equipment_station_none">Nog geen stations. Voeg er een toe om de belastingsgeschiedenis van elk gewichtenpakket gescheiden te houden.</string>
     <string name="equipment_station_edit_title">Station</string>
+    <string name="equipment_station_save_error">Kan dit station niet opslaan. Controleer de naam, belastingsbasis en stapgrootte.</string>
 </resources>

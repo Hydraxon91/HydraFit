@@ -254,4 +254,5 @@
     <string name="equipment_station_no_grid">No saved step range</string>
     <string name="equipment_station_none">No stations yet. Add one to keep each stack’s load history separate.</string>
     <string name="equipment_station_edit_title">Station</string>
+    <string name="equipment_station_save_error">Couldn’t save this station. Check its name, load basis and step range.</string>
 </resources>

@@ -85,7 +85,11 @@
     <string name="logger_short_rest_coaching">%1$s esetében az utolsó két élő pihenője rövidebb volt a választott pihenőidőnél. Ha hasznos, fontolja meg a hosszabb pihenőt; ez útmutatás, nem a regenerálódás mérése.</string>
     <string name="logger_short_rest_dismiss">Útmutatás elvetése</string>
     <string name="logger_replace">Csere ehhez az edzéshez</string>
-    <string name="logger_replace_note">Csak ez az ütemezett edzés változik. A szettek és ismétlések ugyanazok maradnak; a csere a saját terhelési előzményeit használja. A lehetőség kiválasztása megerősíti a módosítást.</string>
+    <string name="logger_replace_note">Csak ez az ütemezett edzés változik. A szettek ugyanazok maradnak; a csere a saját mérését és terhelési előzményeit használja. A lehetőség kiválasztása megerősíti a módosítást.</string>
+    <string name="logger_replace_search">Gyakorlat keresése</string>
+    <string name="logger_replace_group_same">Azonos mozgásminta</string>
+    <string name="logger_replace_group_close">Közeli alternatívák</string>
+    <string name="logger_replace_group_all">Minden gyakorlat</string>
     <string name="logger_replace_loading">Az elérhető alternatívák betöltése…</string>
     <string name="logger_replace_empty">Nincs megfelelő alternatíva. A gyakorlat megtartásához vonja vissza, vagy használja az edzés meglévő Kihagyás vagy Részleges befejezés műveletét.</string>
     <string name="logger_replace_recorded">Ehhez a gyakorlati tételhez már vannak rögzített szettek, a bemelegítéseket is beleértve. Az előírása nem cserélhető le.</string>

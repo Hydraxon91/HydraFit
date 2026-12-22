@@ -24,7 +24,9 @@ data class SwapCandidate(
      * Why this candidate's own numeric target is present, uses the generic estimate, or is absent.
      * Derived from the candidate's prescription and the request's inventory; null means unknown.
      */
-    val loadInventoryOutcome: LoadInventoryOutcome? = null
+    val loadInventoryOutcome: LoadInventoryOutcome? = null,
+    /** Same-pattern, close (same class/shared primary muscle), or any other available exercise. */
+    val relation: ReplacementRelation = ReplacementRelation.SAME_PATTERN
 )
 
 /**
@@ -60,6 +62,8 @@ class SubstituteExerciseUseCase(
         // A cluster prescription is tied to the original exercise's rep/load structure and cannot
         // survive a swap; refuse the slot through the same unified guard as occurrence replacement.
         if (context.entry.cluster != null) return emptyList()
+        val replacedExercise = exercises.firstOrNull { it.id == context.entry.exerciseId }
+        val originalInvolvements = replacedExercise?.effectiveInvolvements.orEmpty()
         return rankedCandidates(context, exercises).map { candidate ->
             val measure = measureFor(context.entry, candidate, plan, request)
             val load = measure.reps?.let {
@@ -82,12 +86,18 @@ class SubstituteExerciseUseCase(
                         hasConvertedWorkingLoad = prescribed.explanation.conversion != null,
                         applicableInventory = hasApplicableLoadingInventory(
                             request.loadingInventory,
-                            candidate.requiredEquipment
+                            candidate.requiredEquipment,
+                            request.stationGrids
                         )
                     )
-                }
+                },
+                relation = replacementRelation(
+                    context.entry.movementPattern,
+                    originalInvolvements,
+                    candidate
+                )
             )
-        }
+        }.sortedBy { it.relation.ordinal }
     }
 
     /**
@@ -108,11 +118,6 @@ class SubstituteExerciseUseCase(
         val chosen = rankedCandidates(context, exercises)
             .firstOrNull { it.id == selectedExerciseId }
             ?: return null
-        if (rankingEngine.pickFirstNonSore(listOf(chosen), request.muscleFatigue) ==
-            null
-        ) {
-            return null
-        }
 
         val measure = measureFor(context.entry, chosen, plan, request)
         val load = measure.reps?.let {
@@ -230,19 +235,13 @@ class SubstituteExerciseUseCase(
     )
 
     private fun rankedCandidates(context: SlotContext, exercises: List<Exercise>): List<Exercise> {
-        val available = PlannerCandidateEligibility.candidates(exercises, context.request)
-        // Compounds never repeat across days; accessories merely prefer a fresh option. The replaced
-        // slot is excluded from the week's used set, so its own exercise is not a "used" penalty.
-        val crossDayExclusions = if (context.entry.movementPattern.isCompound) {
-            context.weekUsed
-        } else {
-            emptySet()
-        }
-        val filtered = available.filter { exercise ->
-            exercise.movementPattern == context.entry.movementPattern &&
-                exercise.id != context.entry.exerciseId &&
+        // Explicit replacement may choose any equipment-available exercise, not only a
+        // same-pattern one; the picker ranks same-pattern first, then close, then the rest.
+        val filtered = exercises.filter { exercise ->
+            exercise.id != context.entry.exerciseId &&
                 exercise.id !in context.sameDayIds &&
-                exercise.id !in crossDayExclusions
+                exercise.id !in context.request.excludedExerciseIds &&
+                exercise.isAvailableWith(context.request.availableEquipment)
         }
         val ranked = rankingEngine.rankCandidates(
             candidates = filtered,

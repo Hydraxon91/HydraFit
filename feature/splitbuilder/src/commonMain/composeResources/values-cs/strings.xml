@@ -106,6 +106,10 @@
     <string name="split_swap_dialog_empty">Není k dispozici žádná náhrada</string>
     <string name="split_swap_dialog_cancel">Zrušit</string>
     <string name="split_swap_no_candidates">Není k dispozici žádná alternativa</string>
+    <string name="split_swap_search">Hledat cviky</string>
+    <string name="split_swap_group_same">Stejný pohybový vzorec</string>
+    <string name="split_swap_group_close">Blízké alternativy</string>
+    <string name="split_swap_group_all">Všechny cviky</string>
     <string name="split_muscle_biceps">Biceps</string>
     <string name="split_muscle_triceps">Triceps</string>
     <string name="split_volume_explanation_title">Vysvětlení objemu</string>

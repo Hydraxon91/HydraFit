@@ -197,6 +197,10 @@ class BodyWeightViewModel(
                         )
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                completeFailure(revision) { it }
             }
         }
     }
@@ -216,6 +220,10 @@ class BodyWeightViewModel(
                 completeFailure(revision) { state ->
                     state.copy(editor = state.editor?.copy(error = failure.reason.toEditorError()))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                completeFailure(revision) { it }
             }
         }
     }

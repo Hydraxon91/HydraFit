@@ -79,6 +79,9 @@ class RoutinesViewModel(
 
     private val _state = MutableStateFlow(RoutinesUiState())
     val state: StateFlow<RoutinesUiState> = _state.asStateFlow()
+    private var savingEditor = false
+    private var activationConfirmInFlight = false
+    private var scheduleMutationInFlight = false
 
     private var weightUnit: WeightUnit = WeightUnit.KG
     private var distanceUnit: DistanceUnit = DistanceUnit.METERS
@@ -929,12 +932,16 @@ class RoutinesViewModel(
 
     fun onSaveEditor() {
         val editor = _state.value.editor ?: return
+        if (savingEditor) return
+        savingEditor = true
         viewModelScope.launch {
             try {
                 routineActions.save(editor.toDraft(numberFormat))
                 _state.update { it.copy(editor = null, picker = null) }
             } catch (error: RoutineTemplateException) {
                 _state.update { it.copy(message = error.toFailure()) }
+            } finally {
+                savingEditor = false
             }
         }
     }
@@ -942,11 +949,23 @@ class RoutinesViewModel(
     // --- Library actions ---
 
     fun onDuplicate(template: RoutineTemplate) {
-        viewModelScope.launch { routineActions.duplicate(template.id) }
+        viewModelScope.launch {
+            try {
+                routineActions.duplicate(template.id)
+            } catch (error: RoutineTemplateException) {
+                _state.update { it.copy(message = error.toFailure()) }
+            }
+        }
     }
 
     fun onToggleArchive(template: RoutineTemplate) {
-        viewModelScope.launch { routineActions.setArchived(template.id, !template.isArchived) }
+        viewModelScope.launch {
+            try {
+                routineActions.setArchived(template.id, !template.isArchived)
+            } catch (error: RoutineTemplateException) {
+                _state.update { it.copy(message = error.toFailure()) }
+            }
+        }
     }
 
     fun onDelete(template: RoutineTemplate) {
@@ -1051,6 +1070,8 @@ class RoutinesViewModel(
             }
             return
         }
+        if (activationConfirmInFlight) return
+        activationConfirmInFlight = true
         viewModelScope.launch {
             try {
                 scheduleActions.activate(
@@ -1067,9 +1088,22 @@ class RoutinesViewModel(
                         replaceActive = activation.replaceActive
                     )
                 )
-                _state.update { it.copy(activation = null) }
+                _state.update { current ->
+                    if (current.activation?.templateId == activation.templateId) {
+                        current.copy(activation = null)
+                    } else {
+                        current
+                    }
+                }
             } catch (error: ScheduleException) {
-                _state.update { it.copy(activation = activation.copy(error = error.toFailure())) }
+                _state.update { current ->
+                    val pending = current.activation
+                        ?.takeIf { it.templateId == activation.templateId }
+                        ?: return@update current
+                    current.copy(activation = pending.copy(error = error.toFailure()))
+                }
+            } finally {
+                activationConfirmInFlight = false
             }
         }
     }
@@ -1088,12 +1122,24 @@ class RoutinesViewModel(
     }
 
     fun onCancelBlock() {
-        viewModelScope.launch { scheduleActions.cancelActive() }
+        viewModelScope.launch {
+            try {
+                scheduleActions.cancelActive()
+            } catch (error: ScheduleException) {
+                _state.update { it.copy(message = error.toFailure()) }
+            }
+        }
     }
 
     fun onRepeatBlock() {
         val active = _state.value.activeActivation ?: return
-        viewModelScope.launch { scheduleActions.repeat(active.id, todayEpochDay()) }
+        viewModelScope.launch {
+            try {
+                scheduleActions.repeat(active.id, todayEpochDay())
+            } catch (error: ScheduleException) {
+                _state.update { it.copy(message = error.toFailure()) }
+            }
+        }
     }
 
     fun onPostpone(occurrenceId: Long, epochDay: Long) {
@@ -1112,9 +1158,19 @@ class RoutinesViewModel(
 
     fun onConfirmPostpone() {
         val pending = _state.value.pendingPostpone ?: return
+        if (scheduleMutationInFlight) return
+        scheduleMutationInFlight = true
         viewModelScope.launch {
-            scheduleActions.move(pending.occurrenceId, pending.newEpochDay)
-            _state.update { it.copy(pendingPostpone = null) }
+            try {
+                scheduleActions.move(pending.occurrenceId, pending.newEpochDay)
+                _state.update { it.copy(pendingPostpone = null) }
+            } catch (error: ScheduleException) {
+                _state.update {
+                    it.copy(pendingPostpone = null, message = error.toFailure())
+                }
+            } finally {
+                scheduleMutationInFlight = false
+            }
         }
     }
 
@@ -1143,14 +1199,24 @@ class RoutinesViewModel(
     fun onConfirmSwitchMode() {
         val active = _state.value.activeActivation ?: return
         val pending = _state.value.pendingSwitchMode ?: return
+        if (scheduleMutationInFlight) return
+        scheduleMutationInFlight = true
         viewModelScope.launch {
-            scheduleActions.switchMode(
-                active.id,
-                pending.mode,
-                pending.weekdays,
-                pending.startEpochDay
-            )
-            _state.update { it.copy(pendingSwitchMode = null) }
+            try {
+                scheduleActions.switchMode(
+                    active.id,
+                    pending.mode,
+                    pending.weekdays,
+                    pending.startEpochDay
+                )
+                _state.update { it.copy(pendingSwitchMode = null) }
+            } catch (error: ScheduleException) {
+                _state.update {
+                    it.copy(pendingSwitchMode = null, message = error.toFailure())
+                }
+            } finally {
+                scheduleMutationInFlight = false
+            }
         }
     }
 

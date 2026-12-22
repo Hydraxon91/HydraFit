@@ -85,7 +85,13 @@ class GroqWorkoutPlannerEngine(
             }
             if (response.status.isSuccess()) return planFrom(response, candidates, request)
 
-            val body = runCatching { response.bodyAsText() }.getOrDefault("")
+            val body = try {
+                response.bodyAsText()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ""
+            }
             val status = response.status.value
             // A per-day quota will not clear within the backoff window, so it is not retried.
             val dailyQuota = status == 429 && isDailyQuota(body)

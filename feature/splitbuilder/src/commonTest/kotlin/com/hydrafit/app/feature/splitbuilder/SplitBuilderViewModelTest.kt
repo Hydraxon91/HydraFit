@@ -25,6 +25,7 @@ import com.hydrafit.app.core.domain.engine.PlanHistoryRepository
 import com.hydrafit.app.core.domain.engine.PlanRequest
 import com.hydrafit.app.core.domain.engine.PlannerEngineId
 import com.hydrafit.app.core.domain.engine.ProgressWeightsUseCase
+import com.hydrafit.app.core.domain.engine.ReplacementRelation
 import com.hydrafit.app.core.domain.engine.SessionLength
 import com.hydrafit.app.core.domain.engine.SetAcceptedExerciseMeasureUseCase
 import com.hydrafit.app.core.domain.engine.SetPrescriptionShape
@@ -1163,6 +1164,46 @@ class SplitBuilderViewModelTest {
     }
 
     @Test
+    fun deletingADisplayedNonLatestPlanClearsTheShownPlan() = runTest(dispatcher) {
+        val history = FakePlanHistoryRepository()
+        history.accept(acceptedPlan().copy(id = 2L))
+        val viewModel = viewModel(
+            availableEquipment = setOf(EquipmentTag.DUMBBELL),
+            planHistory = history
+        )
+        advanceUntilIdle()
+        val older = acceptedPlan().copy(id = 1L)
+        viewModel.onViewAcceptedPlan(older)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isPlanAccepted)
+
+        viewModel.onDeletePlan(older)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.plan)
+        assertFalse(viewModel.state.value.isPlanAccepted)
+        assertEquals(2L, history.latest()?.id)
+    }
+
+    @Test
+    fun changingMeasureMetricClearsTheOldDigitValue() = runTest(dispatcher) {
+        val history = FakePlanHistoryRepository()
+        history.accept(acceptedPlan().copy(id = 1L))
+        val viewModel = viewModel(
+            availableEquipment = setOf(EquipmentTag.DUMBBELL),
+            planHistory = history
+        )
+        advanceUntilIdle()
+        viewModel.onMeasureRequested(dayIndex = 0, position = 0)
+        viewModel.onMeasureValueChanged("42")
+
+        viewModel.onMeasureMetricChanged(MeasureMetric.SECONDS)
+
+        assertEquals("", viewModel.state.value.measureDialog?.value)
+        assertNull(viewModel.state.value.measureDialog?.error)
+    }
+
+    @Test
     fun swapReplacesTheExerciseAtPosition() = runTest(dispatcher) {
         val history = FakePlanHistoryRepository()
         history.accept(acceptedPlan().copy(id = 1L))
@@ -1174,9 +1215,10 @@ class SplitBuilderViewModelTest {
 
         viewModel.onSwapRequested(0, 0)
         advanceUntilIdle()
+        assertEquals("back-squat", viewModel.state.value.swapCandidates.first().exerciseId)
         assertEquals(
-            listOf("back-squat"),
-            viewModel.state.value.swapCandidates.map { it.exerciseId }
+            ReplacementRelation.SAME_PATTERN,
+            viewModel.state.value.swapCandidates.first().relation
         )
 
         viewModel.onSwapCandidateSelected("back-squat")
@@ -1261,7 +1303,7 @@ class SplitBuilderViewModelTest {
         val history = FakePlanHistoryRepository()
         history.accept(acceptedPlan().copy(id = 1L))
         val viewModel = viewModel(
-            availableEquipment = setOf(EquipmentTag.DUMBBELL),
+            availableEquipment = emptySet(),
             planHistory = history
         )
         advanceUntilIdle()
@@ -1842,15 +1884,13 @@ class SplitBuilderViewModelTest {
             advanceUntilIdle()
             model.onSwapRequested(0, 0)
             advanceUntilIdle()
-            assertTrue(model.state.value.swapCandidates.isEmpty())
+            assertTrue(model.state.value.swapCandidates.none { it.exerciseId == "back-squat" })
             now = 100L
             model.onSwapRequested(0, 0)
             advanceUntilIdle()
             assertEquals(
-                listOf("back-squat"),
-                model.state.value.swapCandidates.map {
-                    it.exerciseId
-                }
+                "back-squat",
+                model.state.value.swapCandidates.first().exerciseId
             )
             // No flow emission: moving the clock before expiry must still reject confirmation.
             now = 99L
