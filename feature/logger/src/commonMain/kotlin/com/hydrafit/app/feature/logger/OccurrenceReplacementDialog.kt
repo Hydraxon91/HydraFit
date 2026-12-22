@@ -18,6 +18,7 @@ import com.hydrafit.app.core.exercisecontent.exerciseDisplayName
 import hydrafit.feature.logger.generated.resources.Res
 import hydrafit.feature.logger.generated.resources.logger_cancel
 import hydrafit.feature.logger.generated.resources.logger_replace
+import hydrafit.feature.logger.generated.resources.logger_replace_clustered
 import hydrafit.feature.logger.generated.resources.logger_replace_empty
 import hydrafit.feature.logger.generated.resources.logger_replace_loading
 import hydrafit.feature.logger.generated.resources.logger_replace_note
@@ -49,10 +50,14 @@ fun OccurrenceReplacementDialog(
                     state.loading -> Text(stringResource(Res.string.logger_replace_loading))
                     state.failure != null -> Text(
                         stringResource(
-                            if (state.failure == OccurrenceReplacementFailure.RECORDED_SLOT) {
-                                Res.string.logger_replace_recorded
-                            } else {
-                                Res.string.logger_replace_stale
+                            when (state.failure) {
+                                OccurrenceReplacementFailure.RECORDED_SLOT ->
+                                    Res.string.logger_replace_recorded
+
+                                OccurrenceReplacementFailure.CLUSTERED_SLOT ->
+                                    Res.string.logger_replace_clustered
+
+                                else -> Res.string.logger_replace_stale
                             }
                         )
                     )

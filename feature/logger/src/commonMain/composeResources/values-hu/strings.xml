@@ -89,6 +89,7 @@
     <string name="logger_replace_loading">Az elérhető alternatívák betöltése…</string>
     <string name="logger_replace_empty">Nincs megfelelő alternatíva. A gyakorlat megtartásához vonja vissza, vagy használja az edzés meglévő Kihagyás vagy Részleges befejezés műveletét.</string>
     <string name="logger_replace_recorded">Ehhez a gyakorlati tételhez már vannak rögzített szettek, a bemelegítéseket is beleértve. Az előírása nem cserélhető le.</string>
+    <string name="logger_replace_clustered">Ehhez a gyakorlati tételhez klaszter-előírás tartozik, ezért nem cserélhető le. A gyakorlat megtartásához vonja vissza.</string>
     <string name="logger_replace_stale">Az edzés vagy az elérhető lehetőségek megváltoztak. Mielőtt újra próbálkozna, vonja vissza, és nyissa meg újra a lehetőségeket.</string>
     <plurals name="logger_replace_target">
         <item quantity="one">%1$s · %2$d szett × %3$d ism. · %4$s</item>

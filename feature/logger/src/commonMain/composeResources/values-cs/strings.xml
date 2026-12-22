@@ -89,6 +89,7 @@
     <string name="logger_replace_loading">Načítání dostupných alternativ…</string>
     <string name="logger_replace_empty">Není k dispozici žádná vhodná alternativa. Zrušením tento cvik ponecháte, nebo použijte stávající akci tréninku Přeskočit či Dokončit částečně.</string>
     <string name="logger_replace_recorded">Tato položka cviku už má zaznamenané série, včetně zahřívacích. Její předpis nelze nahradit.</string>
+    <string name="logger_replace_clustered">Tato položka cviku má předpis clusteru, takže ji nelze nahradit. Zrušte ji, chcete-li cvik ponechat.</string>
     <string name="logger_replace_stale">Trénink nebo dostupné volby se změnily. Před dalším pokusem zrušte a znovu otevřete volby.</string>
     <plurals name="logger_replace_target">
         <item quantity="one">%1$s · %2$d série × %3$d opak. · %4$s</item>

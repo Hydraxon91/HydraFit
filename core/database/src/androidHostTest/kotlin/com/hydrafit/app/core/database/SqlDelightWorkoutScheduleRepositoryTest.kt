@@ -419,6 +419,98 @@ class SqlDelightWorkoutScheduleRepositoryTest {
     }
 
     @Test
+    fun occurrenceClusterPrescriptionsPersistOnInsertAndUpdate() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val base = activation()
+        val cluster = ClusterPrescription(
+            kind = ClusterKind.DROP_SET,
+            segments = listOf(
+                ClusterSegmentTarget(8, 80.0),
+                ClusterSegmentTarget(6, 70.0)
+            ),
+            restSeconds = 15
+        )
+        val clustered = base.copy(
+            workouts = base.workouts.mapIndexed { index, workout ->
+                if (index != 0) {
+                    workout
+                } else {
+                    workout.copy(
+                        entries = workout.entries.map { it.copy(cluster = cluster) }
+                    )
+                }
+            }
+        )
+        val id = repository.acceptAndActivate(null, clustered, listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        assertEquals(cluster, entry.cluster)
+
+        // Update path keeps the cluster as edited.
+        val updated = entry.copy(cluster = null)
+        repository.replaceOccurrenceEntries(occurrence.id, listOf(updated))
+        assertNull(
+            requireNotNull(repository.getOccurrence(occurrence.id))
+                .entries.single().cluster
+        )
+
+        // Insert path (fresh entry id) writes the cluster back.
+        val inserted = updated.copy(id = 0, cluster = cluster)
+        repository.replaceOccurrenceEntries(occurrence.id, listOf(inserted))
+        assertEquals(
+            cluster,
+            requireNotNull(repository.getOccurrence(occurrence.id)).entries.single().cluster
+        )
+    }
+
+    @Test
+    fun replacementRefusesAClusterBearingSlot() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val cluster = ClusterPrescription(
+            kind = ClusterKind.DROP_SET,
+            segments = listOf(
+                ClusterSegmentTarget(8, 80.0),
+                ClusterSegmentTarget(6, 70.0)
+            ),
+            restSeconds = 15
+        )
+        val base = activation()
+        val clustered = base.copy(
+            workouts = base.workouts.mapIndexed { index, workout ->
+                if (index != 0) {
+                    workout
+                } else {
+                    workout.copy(
+                        entries = workout.entries.map { it.copy(cluster = cluster) }
+                    )
+                }
+            }
+        )
+        val id = repository.acceptAndActivate(null, clustered, listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        val candidate = SqlDelightExerciseCatalog(database).all().first {
+            it.movementPattern == entry.movementPattern && it.id != entry.exerciseId
+        }
+        seedProfileSelection(candidate.requiredEquipment)
+        val replacement = entry.copy(
+            exerciseId = candidate.id,
+            exerciseName = candidate.name,
+            requiredEquipment = candidate.requiredEquipment,
+            involvements = candidate.effectiveInvolvements,
+            isUnilateral = candidate.isUnilateral,
+            weightKg = null,
+            loadCapability = candidate.loadCapability,
+            loadKind = WorkoutLoadPolicy.defaultKind(candidate.loadCapability),
+            cluster = null
+        )
+        val error = assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, replacement, 1L)
+        }
+        assertEquals(OccurrenceReplacementFailure.CLUSTERED_SLOT, error.reason)
+    }
+
+    @Test
     fun replacementAcceptsTheCandidatesNaturalMeasure() = runTest {
         SeedExerciseCatalog(database).seed()
         val base = activation()

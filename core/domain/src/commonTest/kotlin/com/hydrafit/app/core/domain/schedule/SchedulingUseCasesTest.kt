@@ -221,6 +221,54 @@ class SchedulingUseCasesTest {
     }
 
     @Test
+    fun replacementRefusesAClusterBearingSlot() = runTest {
+        val activationId = activateRoutine(
+            routine().let { base ->
+                base.copy(
+                    workouts = listOf(
+                        base.workouts.first().copy(
+                            entries = listOf(
+                                base.workouts.first().entries.first().copy(
+                                    cluster = ClusterPrescription(
+                                        kind = ClusterKind.DROP_SET,
+                                        segments = listOf(
+                                            ClusterSegmentTarget(8, 80.0),
+                                            ClusterSegmentTarget(6, 70.0)
+                                        ),
+                                        restSeconds = 15
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            },
+            request(replaceActive = false)
+        )
+        val occurrence = scheduleRepository.occurrences(activationId).first()
+        val alternative = catalog.all().first().copy(id = "alternative", name = "Alternative")
+        val replacementCatalog = object : ExerciseCatalog {
+            override suspend fun all() = catalog.all() + alternative
+        }
+        val useCase = replacementUseCase(
+            replacementCatalog,
+            object : OccurrenceReplacementRepository {
+                override suspend fun replaceUntouchedEntry(
+                    occurrenceId: Long,
+                    expectedRevision: Int,
+                    replacement: OccurrenceEntry,
+                    nowMillis: Long
+                ) = error("Cluster replacement must never write")
+            }
+        )
+
+        val error = assertFailsWith<OccurrenceReplacementException> {
+            useCase.candidates(occurrence.id, occurrence.entries.single().id, replacementInputs())
+        }
+        assertEquals(OccurrenceReplacementFailure.CLUSTERED_SLOT, error.reason)
+    }
+
+    @Test
     fun replacementRejectsRecordedWarmupStaleRevisionAndUnavailableCandidates() = runTest {
         val activationId = activateRoutine(routine(), request(replaceActive = false))
         val occurrence = scheduleRepository.occurrences(activationId).first()

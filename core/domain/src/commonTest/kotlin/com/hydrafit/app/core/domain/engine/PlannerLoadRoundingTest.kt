@@ -244,6 +244,33 @@ class PlannerLoadRoundingTest {
     }
 
     @Test
+    fun recalculatedAddedTargetsKeepTheCandidatesAddedLoad() {
+        val targets = SlotSetTargets.of(
+            listOf(SetTarget(reps = 5, loadKind = LoadKind.ADDED, weightKg = 7.5))
+        )
+        val request = PlanRequest(
+            daysPerWeek = 2,
+            availableEquipment = emptySet(),
+            muscleFatigue = emptyMap(),
+            nowMillis = 0L,
+            suggestedAddedLoadsKg = mapOf("weighted-pull-up" to 10.0)
+        )
+
+        val rebuilt = recalculatedOrderedTargets(
+            targets = targets,
+            capability = com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.BODYWEIGHT_ADDABLE,
+            candidateId = "weighted-pull-up",
+            request = request,
+            equipmentCeilingKg = null,
+            intensityScale = 1.0,
+            weightConfig = SuggestedWeightConfig()
+        )
+
+        assertEquals(LoadKind.ADDED, rebuilt?.targets?.single()?.loadKind)
+        assertEquals(10.0, rebuilt?.targets?.single()?.weightKg)
+    }
+
+    @Test
     fun theEquipmentCeilingBoundsTheReachableLoad() {
         val inventory = LoadingInventory(
             dumbbells = listOf(

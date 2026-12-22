@@ -19,7 +19,12 @@ import com.hydrafit.app.core.domain.workout.WorkoutLoadPolicy
 import com.hydrafit.app.core.domain.workout.WorkoutLogRepository
 import com.hydrafit.app.core.domain.workout.WorkoutSet
 
-enum class OccurrenceReplacementFailure { RECORDED_SLOT, STALE_CONTEXT, UNAVAILABLE }
+enum class OccurrenceReplacementFailure {
+    RECORDED_SLOT,
+    CLUSTERED_SLOT,
+    STALE_CONTEXT,
+    UNAVAILABLE
+}
 
 /**
  * True when [set] is recorded work that freezes an occurrence slot.
@@ -82,6 +87,11 @@ class ReplaceOccurrenceExerciseUseCase(
         val recorded = log.setsForOccurrence(occurrenceId)
         if (recorded.any { it.freezesOccurrenceSlot(occurrenceId, entryId, original.exerciseId) }) {
             throw OccurrenceReplacementException(OccurrenceReplacementFailure.RECORDED_SLOT)
+        }
+        // A cluster prescription is user-authored rest/segment structure tied to the original
+        // exercise's reps and external load; replacing the exercise cannot keep it valid.
+        if (original.cluster != null) {
+            throw OccurrenceReplacementException(OccurrenceReplacementFailure.CLUSTERED_SLOT)
         }
         val otherIds = occurrence.entries.filter { it.id != entryId }.map { it.exerciseId }.toSet()
         val week = schedule.getActivation(occurrence.activationId)?.weekNumber
@@ -170,7 +180,9 @@ internal fun replacementOccurrenceEntry(
             loadKind = WorkoutLoadPolicy.defaultKind(candidate.loadCapability),
             explanation = ExerciseTargetExplanation(),
             progressionPolicy = null,
-            setTargets = null
+            setTargets = null,
+            cluster = null,
+            guidedTargets = null
         )
     }
     val keepsReps = original.reps != null
@@ -237,6 +249,8 @@ internal fun replacementOccurrenceEntry(
             )
         } else {
             null
-        }
+        },
+        cluster = null,
+        guidedTargets = null
     )
 }

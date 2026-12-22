@@ -89,6 +89,7 @@
     <string name="logger_replace_loading">Beschikbare alternatieven worden geladen…</string>
     <string name="logger_replace_empty">Er is geen geschikt alternatief beschikbaar. Annuleer om deze oefening te houden, of gebruik de bestaande actie Overslaan of Gedeeltelijk afronden van de workout.</string>
     <string name="logger_replace_recorded">Dit oefeningsonderdeel heeft al vastgelegde sets, inclusief warming-ups. Het voorschrift kan niet worden vervangen.</string>
+    <string name="logger_replace_clustered">Dit oefeningsonderdeel heeft een clustervoorschrift en kan daarom niet worden vervangen. Annuleer om deze oefening te behouden.</string>
     <string name="logger_replace_stale">De workout of de beschikbare keuzes zijn gewijzigd. Annuleer en open de keuzes opnieuw voordat je het nog eens probeert.</string>
     <plurals name="logger_replace_target">
         <item quantity="one">%1$s · %2$d set × %3$d herh. · %4$s</item>

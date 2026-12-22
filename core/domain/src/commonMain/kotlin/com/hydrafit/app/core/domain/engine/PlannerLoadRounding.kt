@@ -437,8 +437,8 @@ fun recalculatedOrderedTargets(
     if (targets == null) return null
     if (targets.targets.any { !WorkoutLoadPolicy.permits(capability, it.loadKind) }) return null
     val rebuilt = targets.targets.map { target ->
-        val weight = if (target.loadKind == LoadKind.EXTERNAL) {
-            resolveCandidatePrescribedLoad(
+        val weight = when (target.loadKind) {
+            LoadKind.EXTERNAL, LoadKind.ADDED -> resolveCandidatePrescribedLoad(
                 candidateId = candidateId,
                 capability = capability,
                 reps = target.reps,
@@ -449,8 +449,8 @@ fun recalculatedOrderedTargets(
                 requiredEquipment = requiredEquipment,
                 equipmentId = equipmentId
             ).weightKg
-        } else {
-            null
+
+            else -> null
         }
         target.copy(weightKg = weight)
     }

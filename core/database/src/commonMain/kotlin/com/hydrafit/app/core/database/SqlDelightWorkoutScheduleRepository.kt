@@ -785,6 +785,9 @@ class SqlDelightWorkoutScheduleRepository(
             if (frozen) {
                 reject(OccurrenceReplacementFailure.RECORDED_SLOT)
             }
+            if (original.cluster != null) {
+                reject(OccurrenceReplacementFailure.CLUSTERED_SLOT)
+            }
             val candidate = SqlDelightExerciseCatalog(database).findById(replacement.exerciseId)
                 ?: reject(OccurrenceReplacementFailure.UNAVAILABLE)
             // Availability and ceilings follow the active equipment profile, not the legacy global
@@ -823,22 +826,24 @@ class SqlDelightWorkoutScheduleRepository(
                 replacement.involvements != candidate.effectiveInvolvements ||
                 replacement.isUnilateral != candidate.isUnilateral ||
                 replacement.loadCapability != candidate.loadCapability ||
-                replacement.loadKind != WorkoutLoadPolicy.defaultKind(candidate.loadCapability)
+                replacement.cluster != null
             ) {
                 reject(OccurrenceReplacementFailure.STALE_CONTEXT)
             }
+            val validLoad = runCatching {
+                WorkoutLoadPolicy.validate(
+                    candidate.loadCapability,
+                    replacement.loadKind,
+                    replacement.weightKg
+                )
+            }.isSuccess
             val weight = replacement.weightKg
-            if (weight != null &&
-                (
-                    !weight.isFinite() ||
-                        weight < 0.0 ||
-                        !WorkoutLoadPolicy.allowsAutomaticLoad(candidate.loadCapability) ||
-                        candidate.requiredEquipment.any { tag ->
-                            val maximum = activeProfile.maxWeightsKg[tag]
-                            maximum != null && weight > maximum
-                        }
-                    )
-            ) {
+            val withinCeiling = weight == null ||
+                candidate.requiredEquipment.none { tag ->
+                    val maximum = activeProfile.maxWeightsKg[tag]
+                    maximum != null && weight > maximum
+                }
+            if (!validLoad || !withinCeiling) {
                 reject(OccurrenceReplacementFailure.STALE_CONTEXT)
             }
             replacement.update(queries, replacement.position)
@@ -935,6 +940,10 @@ class SqlDelightWorkoutScheduleRepository(
             superset?.let(com.hydrafit.app.core.domain.routine.SupersetJson::encode),
             entryId
         )
+        queries.setOccurrenceClusterById(
+            cluster?.let(com.hydrafit.app.core.domain.routine.ClusterPrescriptionJson::encode),
+            entryId
+        )
         writeEntryExplanation(OCCURRENCE_ENTRY_KIND, entryId, explanation)
         val inserted = copy(
             id = entryId,
@@ -988,6 +997,10 @@ class SqlDelightWorkoutScheduleRepository(
         if (targetChanged) queries.applyGuidedTargets(null, id)
         queries.setOccurrenceSupersetById(
             superset?.let(com.hydrafit.app.core.domain.routine.SupersetJson::encode),
+            id
+        )
+        queries.setOccurrenceClusterById(
+            cluster?.let(com.hydrafit.app.core.domain.routine.ClusterPrescriptionJson::encode),
             id
         )
         // Always written: a null explanation clears the stored reason, so a replaced or edited slot

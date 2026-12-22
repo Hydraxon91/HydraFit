@@ -7,6 +7,9 @@ import com.hydrafit.app.core.domain.engine.PlannerEngineId
 import com.hydrafit.app.core.domain.engine.SplitFocus
 import com.hydrafit.app.core.domain.engine.toWeeklyPlan
 import com.hydrafit.app.core.domain.equipment.MovementPattern
+import com.hydrafit.app.core.domain.routine.ClusterKind
+import com.hydrafit.app.core.domain.routine.ClusterPrescription
+import com.hydrafit.app.core.domain.routine.ClusterSegmentTarget
 import com.hydrafit.app.core.domain.time.TimeProvider
 import com.hydrafit.app.core.domain.workout.LoadKind
 import kotlin.test.Test
@@ -489,6 +492,50 @@ class RoutineTemplateUseCasesTest {
             .workouts[0].entries[0]
         assertNull(draftEntry.reps)
         assertEquals(45, draftEntry.durationSeconds)
+    }
+
+    @Test
+    fun conversionCarriesAClusterPrescription() {
+        val cluster = ClusterPrescription(
+            kind = ClusterKind.DROP_SET,
+            segments = listOf(
+                ClusterSegmentTarget(8, 80.0),
+                ClusterSegmentTarget(6, 60.0)
+            ),
+            restSeconds = 15
+        )
+        val plan = AcceptedPlan(
+            engine = PlannerEngineId.DETERMINISTIC,
+            acceptedAtMillis = 10L,
+            id = 7L,
+            days = listOf(
+                AcceptedDay(
+                    dayIndex = 0,
+                    focus = SplitFocus.PUSH,
+                    exercises = listOf(
+                        AcceptedExercise(
+                            exerciseId = "bench-press",
+                            sets = 3,
+                            reps = 8,
+                            name = "Barbell Bench Press",
+                            movementPattern = MovementPattern.HORIZONTAL_PUSH,
+                            suggestedWeightKg = 80.0,
+                            cluster = cluster
+                        )
+                    )
+                )
+            )
+        )
+
+        assertEquals(
+            cluster,
+            ConvertPlanToTemplateUseCase()(plan, "Plan").workouts[0].entries[0].cluster
+        )
+        assertEquals(
+            cluster,
+            ConvertPlanToTemplateUseCase()(plan.toWeeklyPlan(), "Draft")
+                .workouts[0].entries[0].cluster
+        )
     }
 
     @Test

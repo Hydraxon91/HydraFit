@@ -57,6 +57,9 @@ class SubstituteExerciseUseCase(
     ): List<SwapCandidate> {
         val exercises = catalog.all()
         val context = contextFor(plan, dayIndex, position, request, exercises) ?: return emptyList()
+        // A cluster prescription is tied to the original exercise's rep/load structure and cannot
+        // survive a swap; refuse the slot through the same unified guard as occurrence replacement.
+        if (context.entry.cluster != null) return emptyList()
         return rankedCandidates(context, exercises).map { candidate ->
             val measure = measureFor(context.entry, candidate, plan, request)
             val load = measure.reps?.let {
@@ -101,6 +104,7 @@ class SubstituteExerciseUseCase(
     ): AcceptedExercise? {
         val exercises = catalog.all()
         val context = contextFor(plan, dayIndex, position, request, exercises) ?: return null
+        if (context.entry.cluster != null) return null
         val chosen = rankedCandidates(context, exercises)
             .firstOrNull { it.id == selectedExerciseId }
             ?: return null
@@ -172,9 +176,10 @@ class SubstituteExerciseUseCase(
             // load is rederived for the new exercise.
             progressionPolicy = measure.progressionPolicy,
             setTargets = setTargets,
-            // A swap re-prescribes only this slot; the frozen pair is rest configuration, not an
-            // exercise property, so it stays with the slot the user paired.
-            superset = context.entry.superset
+            // A swap re-prescribes only this slot; the frozen pair and cluster are rest/segment
+            // configuration, not an exercise property, so they stay with the slot.
+            superset = context.entry.superset,
+            cluster = context.entry.cluster
         )
     }
 

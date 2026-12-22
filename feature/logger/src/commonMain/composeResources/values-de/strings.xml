@@ -89,6 +89,7 @@
     <string name="logger_replace_loading">Verfügbare Alternativen werden geladen …</string>
     <string name="logger_replace_empty">Keine geeignete Alternative verfügbar. Brich ab, um diese Übung zu behalten, oder nutze die vorhandene Aktion „Überspringen“ oder „Teilweise beenden“ des Workouts.</string>
     <string name="logger_replace_recorded">Für diesen Übungseintrag wurden bereits Sätze erfasst, einschließlich Aufwärmsätzen. Seine Vorgabe kann nicht ersetzt werden.</string>
+    <string name="logger_replace_clustered">Für diesen Übungseintrag ist ein Cluster-Vorschrieb festgelegt; er kann nicht ersetzt werden. Brich ab, um die Übung zu behalten.</string>
     <string name="logger_replace_stale">Das Workout oder die verfügbaren Optionen haben sich geändert. Brich ab und öffne die Optionen erneut, bevor du es noch einmal versuchst.</string>
     <plurals name="logger_replace_target">
         <item quantity="one">%1$s · %2$d Satz × %3$d Wdh. · %4$s</item>

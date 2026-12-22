@@ -6,6 +6,9 @@ import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
 import com.hydrafit.app.core.domain.equipment.ExercisePreference
 import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.fatigue.MuscleGroup
+import com.hydrafit.app.core.domain.routine.ClusterKind
+import com.hydrafit.app.core.domain.routine.ClusterPrescription
+import com.hydrafit.app.core.domain.routine.ClusterSegmentTarget
 import com.hydrafit.app.core.domain.workout.LoadKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +32,48 @@ class SubstituteExerciseUseCaseTest {
             exercise("cable-fly", MovementPattern.CHEST_FLY, EquipmentTag.CABLE_MACHINE)
         )
     )
+
+    @Test
+    fun replaceableSlotWithClusterReturnsNoCandidates() = runTest {
+        val cluster = ClusterPrescription(
+            kind = ClusterKind.DROP_SET,
+            segments = listOf(
+                ClusterSegmentTarget(8, 80.0),
+                ClusterSegmentTarget(6, 60.0)
+            ),
+            restSeconds = 15
+        )
+        val clustered = plan().let { base ->
+            base.copy(
+                days = listOf(
+                    base.days.single().copy(
+                        exercises = listOf(
+                            base.days.single().exercises.single().copy(cluster = cluster)
+                        )
+                    )
+                )
+            )
+        }
+        val useCase = useCase(FakePlanHistoryRepository())
+
+        assertTrue(
+            useCase.candidates(
+                clustered,
+                dayIndex = 0,
+                position = 0,
+                request = request(equipment = setOf(EquipmentTag.DUMBBELL))
+            ).isEmpty()
+        )
+        assertNull(
+            useCase(
+                clustered,
+                dayIndex = 0,
+                position = 0,
+                request = request(equipment = setOf(EquipmentTag.DUMBBELL)),
+                selectedExerciseId = "dumbbell-bench"
+            )
+        )
+    }
 
     @Test
     fun dropsTheLoadWhenTheReplacementCannotCarryTheSlotLoad() = runTest {
