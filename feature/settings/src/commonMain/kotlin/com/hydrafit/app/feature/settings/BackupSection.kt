@@ -19,3 +19,21 @@ expect fun BackupSection(
     onImportFrom: (String) -> Unit,
     modifier: Modifier = Modifier
 )
+
+/** What the export picker may do once the user chooses the destination file. */
+internal enum class BackupExportDecision {
+    WRITE_PLAIN,
+    WRITE_ENCRYPTED,
+    ENCRYPTION_LOST
+}
+
+/**
+ * Decides the export write from the surviving option state. An encrypted request whose password was
+ * lost with the recreated UI never proceeds unencrypted: it reports [BackupExportDecision.ENCRYPTION_LOST]
+ * and the caller writes nothing.
+ */
+internal fun backupExportDecision(encrypt: Boolean, password: String): BackupExportDecision = when {
+    !encrypt -> BackupExportDecision.WRITE_PLAIN
+    password.isEmpty() -> BackupExportDecision.ENCRYPTION_LOST
+    else -> BackupExportDecision.WRITE_ENCRYPTED
+}

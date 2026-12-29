@@ -77,11 +77,16 @@ actual fun BackupSection(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
-            if (encrypt && password.isEmpty()) {
-                exportEncryptionLost = true
-            } else {
-                exportEncryptionLost = false
-                onExportTo(uri.toString(), encrypt, if (encrypt) password else null)
+            when (backupExportDecision(encrypt, password)) {
+                BackupExportDecision.ENCRYPTION_LOST -> exportEncryptionLost = true
+                BackupExportDecision.WRITE_PLAIN -> {
+                    exportEncryptionLost = false
+                    onExportTo(uri.toString(), false, null)
+                }
+                BackupExportDecision.WRITE_ENCRYPTED -> {
+                    exportEncryptionLost = false
+                    onExportTo(uri.toString(), true, password)
+                }
             }
         }
         closeExportOptions()
