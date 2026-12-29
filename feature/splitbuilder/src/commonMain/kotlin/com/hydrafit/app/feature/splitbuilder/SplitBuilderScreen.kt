@@ -292,6 +292,7 @@ import hydrafit.feature.splitbuilder.generated.resources.split_swap_group_all
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_group_close
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_group_same
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_no_candidates
+import hydrafit.feature.splitbuilder.generated.resources.split_swap_no_matches
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_search
 import hydrafit.feature.splitbuilder.generated.resources.split_volume_ai
 import hydrafit.feature.splitbuilder.generated.resources.split_volume_deterministic
@@ -1199,7 +1200,7 @@ private fun SwapCandidateDialog(
                         singleLine = true
                     )
                     if (visible.isEmpty()) {
-                        Text(stringResource(Res.string.split_swap_dialog_empty))
+                        Text(stringResource(Res.string.split_swap_no_matches))
                     }
                     ReplacementRelation.entries.forEach { relation ->
                         val group = visible.filter { it.relation == relation }

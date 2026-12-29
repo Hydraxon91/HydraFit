@@ -4276,7 +4276,7 @@ class WorkoutLoggerViewModel(
                         timerGeneration,
                         liveCompletion = false
                     )
-                    cancelSetTimer()
+                    if (contextRevision == draftContextRevision) cancelSetTimer()
                 } else if (!inserted) {
                     _state.update { state ->
                         state.setTimer?.let { current ->
@@ -4287,10 +4287,10 @@ class WorkoutLoggerViewModel(
                     }
                 } else {
                     // The set landed; a later context failure must not offer a duplicate retry.
-                    cancelSetTimer()
+                    if (contextRevision == draftContextRevision) cancelSetTimer()
                 }
             } catch (cancelled: CancellationException) {
-                if (inserted) cancelSetTimer()
+                if (inserted && contextRevision == draftContextRevision) cancelSetTimer()
                 throw cancelled
             } finally {
                 endDraftSubmission()
@@ -4602,6 +4602,13 @@ class WorkoutLoggerViewModel(
         forcedWarmup: Boolean? = null
     ) {
         if (writeResult.succeeded) {
+            // The write landed, but a context switch owns the new context's transient state. Refresh
+            // persisted reads only; never clear a newer editor, live-start or applied-edit state.
+            if (contextRevision != draftContextRevision) {
+                refreshRecentSets()
+                if (activeActivation != null) refreshOccurrence()
+                return
+            }
             // The logged set consumed its applied values. Clear them before the refresh below
             // republishes the pending rows, so the remaining sets follow the plan again.
             _state.update {
@@ -4612,8 +4619,7 @@ class WorkoutLoggerViewModel(
                     clusterDraftError = null
                 )
             }
-            val contextStillCurrent = contextRevision == draftContextRevision &&
-                timerGeneration == liveTimerGeneration
+            val contextStillCurrent = timerGeneration == liveTimerGeneration
             val supersetRest = supersetRestAfter(resolved.occurrenceEntryId)
             if (liveCompletion && !writeResult.isWarmup && contextStillCurrent && isGuidedActive) {
                 startRestTimerIfDurationValid(

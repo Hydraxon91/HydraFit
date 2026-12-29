@@ -104,6 +104,7 @@
     <string name="split_swap_action">Změnit v plánu</string>
     <string name="split_swap_dialog_title">Změnit cvik %1$s v plánu</string>
     <string name="split_swap_dialog_empty">Není k dispozici žádná náhrada</string>
+    <string name="split_swap_no_matches">Hledání neodpovídají žádné cviky.</string>
     <string name="split_swap_dialog_cancel">Zrušit</string>
     <string name="split_swap_no_candidates">Není k dispozici žádná alternativa</string>
     <string name="split_swap_search">Hledat cviky</string>

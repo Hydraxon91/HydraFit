@@ -509,8 +509,14 @@ private fun navigateToAppTab(
                 saveState = false
             )
             if (tabReselectionAfterFailedPop(popped) == TabReselectionAction.NAVIGATE_TO_ROOT) {
-                // Equipment was pushed without a Library root beneath it. Land on the Library home
-                // without restoring the child that was just left, but preserve the tab beneath it.
+                // Equipment was pushed without a Library root beneath it. Remove the pushed child
+                // without saving it, then let the ordinary tab navigation preserve only the tab
+                // underneath so returning to it restores its state without resurrecting Equipment.
+                val currentRoutes = current?.hierarchy?.mapNotNull { it.route }.orEmpty()
+                val childRoute = currentRoutes.firstOrNull { it in groupRoutes && it != route }
+                if (childRoute != null) {
+                    navController.popBackStack(childRoute, inclusive = true, saveState = false)
+                }
                 navController.navigate(route) {
                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                     launchSingleTop = true

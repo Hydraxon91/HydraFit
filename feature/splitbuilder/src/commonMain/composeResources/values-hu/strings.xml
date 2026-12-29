@@ -102,6 +102,7 @@
     <string name="split_swap_action">Módosítás a tervben</string>
     <string name="split_swap_dialog_title">%1$s módosítása a tervben</string>
     <string name="split_swap_dialog_empty">Nincs elérhető helyettesítő</string>
+    <string name="split_swap_no_matches">Nincs a keresésnek megfelelő gyakorlat.</string>
     <string name="split_swap_dialog_cancel">Mégse</string>
     <string name="split_swap_no_candidates">Nincs elérhető alternatíva</string>
     <string name="split_swap_search">Gyakorlat keresése</string>

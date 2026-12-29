@@ -102,6 +102,7 @@
     <string name="split_swap_action">Im Plan ändern</string>
     <string name="split_swap_dialog_title">%1$s im Plan ändern</string>
     <string name="split_swap_dialog_empty">Kein Ersatz verfügbar</string>
+    <string name="split_swap_no_matches">Keine Übung entspricht deiner Suche.</string>
     <string name="split_swap_dialog_cancel">Abbrechen</string>
     <string name="split_swap_no_candidates">Keine Alternative verfügbar</string>
     <string name="split_swap_search">Übungen suchen</string>

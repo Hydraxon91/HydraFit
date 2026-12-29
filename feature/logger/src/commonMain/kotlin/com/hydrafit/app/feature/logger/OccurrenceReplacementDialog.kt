@@ -32,6 +32,7 @@ import hydrafit.feature.logger.generated.resources.logger_replace_group_all
 import hydrafit.feature.logger.generated.resources.logger_replace_group_close
 import hydrafit.feature.logger.generated.resources.logger_replace_group_same
 import hydrafit.feature.logger.generated.resources.logger_replace_loading
+import hydrafit.feature.logger.generated.resources.logger_replace_no_matches
 import hydrafit.feature.logger.generated.resources.logger_replace_note
 import hydrafit.feature.logger.generated.resources.logger_replace_recorded
 import hydrafit.feature.logger.generated.resources.logger_replace_search
@@ -91,7 +92,7 @@ fun OccurrenceReplacementDialog(
                             modifier = Modifier
                         )
                         if (visible.isEmpty()) {
-                            Text(stringResource(Res.string.logger_replace_empty))
+                            Text(stringResource(Res.string.logger_replace_no_matches))
                         } else {
                             ReplacementRelation.entries.forEach { relation ->
                                 val group = visible.filter {

@@ -103,6 +103,7 @@
     <string name="split_swap_action">Change in plan</string>
     <string name="split_swap_dialog_title">Change %1$s in the plan</string>
     <string name="split_swap_dialog_empty">No substitute available</string>
+    <string name="split_swap_no_matches">No exercises match your search.</string>
     <string name="split_swap_dialog_cancel">Cancel</string>
     <string name="split_swap_no_candidates">No alternative available</string>
     <string name="split_swap_search">Search exercises</string>

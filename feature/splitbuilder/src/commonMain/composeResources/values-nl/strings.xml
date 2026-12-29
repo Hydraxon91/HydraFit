@@ -102,6 +102,7 @@
     <string name="split_swap_action">Wijzigen in plan</string>
     <string name="split_swap_dialog_title">%1$s in het plan wijzigen</string>
     <string name="split_swap_dialog_empty">Geen vervanger beschikbaar</string>
+    <string name="split_swap_no_matches">Geen oefeningen komen overeen met je zoekopdracht.</string>
     <string name="split_swap_dialog_cancel">Annuleren</string>
     <string name="split_swap_no_candidates">Geen alternatief beschikbaar</string>
     <string name="split_swap_search">Oefeningen zoeken</string>

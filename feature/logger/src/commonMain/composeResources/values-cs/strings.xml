@@ -92,6 +92,7 @@
     <string name="logger_replace_group_all">Všechny cviky</string>
     <string name="logger_replace_loading">Načítání dostupných alternativ…</string>
     <string name="logger_replace_empty">Není k dispozici žádná vhodná alternativa. Zrušením tento cvik ponecháte, nebo použijte stávající akci tréninku Přeskočit či Dokončit částečně.</string>
+    <string name="logger_replace_no_matches">Hledání neodpovídají žádné cviky.</string>
     <string name="logger_replace_recorded">Tato položka cviku už má zaznamenané série, včetně zahřívacích. Její předpis nelze nahradit.</string>
     <string name="logger_replace_clustered">Tato položka cviku má předpis clusteru, takže ji nelze nahradit. Zrušte ji, chcete-li cvik ponechat.</string>
     <string name="logger_replace_stale">Trénink nebo dostupné volby se změnily. Před dalším pokusem zrušte a znovu otevřete volby.</string>
