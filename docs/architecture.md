@@ -721,9 +721,11 @@ fatigue is segmented by.
   transaction, the block's master slot (what Repeat copies) and that slot in every `PENDING`
   occurrence of the day with no recorded sets. Each slot changes only while it still holds the
   plan's previous exercise, so a logger-side replacement wins; entry ids, pairing and cluster stay,
-  guided targets clear, and each rewritten occurrence's revision advances. Started, resolved and
-  recorded workouts, and blocks from routines or other plans, are never rewritten. The plan save
-  and the block write are separate transactions: a failure between them leaves the block as it was.
+  guided targets clear, and each rewritten occurrence's revision advances. A later saved plan edit
+  replaces an earlier logger-side per-occurrence measure change on the same pending slot: the plan
+  edit is the newer prescription and keeps the slot's exercise match. Started, resolved and recorded
+  workouts, and blocks from routines or other plans, are never rewritten. The plan save and the
+  block write are separate transactions: a failure between them leaves the block as it was.
 - **Day attribution:** a set logged against an active block occurrence stores that workout's
   explicit zero-based `position` within the frozen activation as its `dayIndex`, so its "Day N" label
   matches the block workout rather than the weekday or the occurrence queue index. A set with no active block

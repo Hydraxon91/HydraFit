@@ -617,6 +617,60 @@ class SqlDelightWorkoutScheduleRepositoryTest {
     }
 
     @Test
+    fun aLaterPlanSlotEditReplacesAnEarlierLoggerSideMeasureChange() = runTest {
+        val id = repository.acceptAndActivate(
+            null,
+            activation().copy(sourcePlanId = PLAN_ID),
+            listOf(null, null),
+            false
+        )
+        val occurrence = repository.occurrences(id).first()
+        val slot = occurrence.entries.single()
+        repository.changeEntryMeasure(
+            OccurrenceEntryMeasureRequest(
+                occurrenceId = occurrence.id,
+                occurrenceRevision = occurrence.revision,
+                entryId = slot.id,
+                target = SetTarget(durationSeconds = 45, loadKind = LoadKind.EXTERNAL)
+            )
+        )
+        val loggerEdited = requireNotNull(repository.getOccurrence(occurrence.id))
+        assertNull(loggerEdited.entries.single().reps)
+        assertEquals(45, loggerEdited.entries.single().durationSeconds)
+
+        val planEdit = ActivationEntry(
+            position = 0,
+            exerciseId = "bench-press",
+            exerciseName = "Barbell Bench Press",
+            movementPattern = MovementPattern.HORIZONTAL_PUSH,
+            requiredEquipment = setOf(EquipmentTag("barbell")),
+            involvements = mapOf(MuscleGroup.CHEST_UPPER to 0.6),
+            sets = 3,
+            reps = 10,
+            weightKg = 82.5
+        )
+
+        val changed = repository.applyPlanSlotEdit(
+            sourcePlanId = PLAN_ID,
+            workoutPosition = 0,
+            previousExerciseId = "bench-press",
+            prescription = planEdit
+        )
+
+        assertEquals(1, changed)
+        val edited = requireNotNull(repository.getOccurrence(occurrence.id))
+        val entry = edited.entries.single()
+        assertEquals(slot.id, entry.id)
+        assertEquals(10, entry.reps)
+        assertNull(entry.durationSeconds)
+        assertEquals(82.5, entry.weightKg)
+        val master = requireNotNull(repository.getActivation(id)).workouts.first().entries.single()
+        assertEquals(10, master.reps)
+        // The plan edit wins only over pending slots that still hold the plan's exercise.
+        assertEquals(loggerEdited.revision + 1, edited.revision)
+    }
+
+    @Test
     fun aPlanSlotEditLeavesForeignReplacedRecordedAndStartedWorkoutsAlone() = runTest {
         val id = repository.acceptAndActivate(
             null,
