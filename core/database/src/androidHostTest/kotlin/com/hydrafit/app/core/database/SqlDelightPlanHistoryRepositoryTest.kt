@@ -21,6 +21,7 @@ import com.hydrafit.app.core.domain.engine.PlannerEngineId
 import com.hydrafit.app.core.domain.engine.ProgressionOutcome
 import com.hydrafit.app.core.domain.engine.SetCountExplanation
 import com.hydrafit.app.core.domain.engine.SetTarget
+import com.hydrafit.app.core.domain.engine.SlotProgressionPolicy
 import com.hydrafit.app.core.domain.engine.SlotSetTargets
 import com.hydrafit.app.core.domain.engine.SplitFocus
 import com.hydrafit.app.core.domain.engine.VolumeExplanationStatus
@@ -404,6 +405,11 @@ class SqlDelightPlanHistoryRepositoryTest {
             newWeightKg = 70.0,
             newLoadCapability = ExerciseLoadCapability.EXTERNAL,
             newLoadKind = LoadKind.EXTERNAL,
+            newReps = 8,
+            newDurationSeconds = null,
+            newDistanceMeters = null,
+            newForceNewtons = null,
+            newProgressionPolicy = null,
             setTargets = targets,
             explanation = explanation
         )
@@ -420,6 +426,59 @@ class SqlDelightPlanHistoryRepositoryTest {
         assertEquals(1L, stored.id)
         assertNotNull(stored.explanation)
         assertNotNull(stored.days.first().exercises[1].explanation)
+    }
+
+    @Test
+    fun substituteReplacesATimedMeasureWithTheCandidatesRepPrescription() = runTest {
+        repository.accept(
+            plan(PlannerEngineId.DETERMINISTIC, acceptedAt = 1L).let { base ->
+                base.copy(
+                    days = base.days.mapIndexed { index, day ->
+                        if (index != 0) {
+                            day
+                        } else {
+                            day.copy(
+                                exercises = day.exercises.mapIndexed { position, exercise ->
+                                    if (position != 0) {
+                                        exercise
+                                    } else {
+                                        exercise.copy(
+                                            reps = null,
+                                            durationSeconds = 45
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+        )
+        val policy = SlotProgressionPolicy(minReps = 6, maxReps = 8, incrementKg = 2.5)
+
+        repository.substituteWithProvenance(
+            planId = 1L,
+            dayIndex = 0,
+            position = 0,
+            newExerciseId = "dumbbell-bench",
+            newExerciseName = "Dumbbell Bench",
+            newWeightKg = 30.0,
+            newLoadCapability = ExerciseLoadCapability.EXTERNAL,
+            newLoadKind = LoadKind.EXTERNAL,
+            newReps = 6,
+            newDurationSeconds = null,
+            newDistanceMeters = null,
+            newForceNewtons = null,
+            newProgressionPolicy = policy,
+            setTargets = null,
+            explanation = null
+        )
+
+        val swapped = repository.latest()!!.days.first().exercises.first()
+        assertEquals("dumbbell-bench", swapped.exerciseId)
+        assertEquals(6, swapped.reps)
+        assertNull(swapped.durationSeconds)
+        assertEquals(policy, swapped.progressionPolicy)
     }
 
     @Test

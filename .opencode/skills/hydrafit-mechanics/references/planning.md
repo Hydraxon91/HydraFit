@@ -16,9 +16,12 @@ are the user's own measure edit, made in SplitBuilder's per-slot measure action 
 Distance plus a value; a distance is entered in the selected display unit and stored as whole metres;
 invalid input writes nothing). A draft edit is state-only and carries into acceptance; an
 accepted-plan edit persists in place like a swap and keeps the plan's id and acceptance time. Swap
-preserves the replaced slot's measure, plan-to-routine conversion carries it, and Regenerate produces
-a fresh plan applying the current preferred measure, so a user-set duration or distance is not
-preserved across regeneration. A timed or distance slot is skipped by rep-based load progression
+and occurrence replacement adopt the candidate's natural measure: a built-in timed exercise takes
+the app's timed default (30 seconds, no load, no rep policy/targets), while every other candidate is
+counted reps (a rep slot keeps its reps and policy; a former timed/distance/force slot gets the
+candidate's goal-range starting reps and policy). Plan-to-routine conversion carries the measure,
+and Regenerate produces a fresh plan applying the current preferred measure, so a user-set duration
+or distance is not preserved across regeneration. A timed or distance slot is skipped by rep-based load progression
 rather than counted as zero reps, and performed timed/distance sets do not enter rep-derived fatigue
 or load inputs; a distance slot keeps its own load separate from the distance. Informational
 soreness/exhaustion storage is deferred; do not infer that the existing fatigue-based skip/reduce
@@ -452,11 +455,14 @@ counting as a miss.
   `NO_REACHABLE_INCREMENT` or `LOAD_CEILING_REACHED`.
 
 A named `equipmentId` resolves the step onto that bar's or dumbbell's real grid using the
-existing `calculatePlateLoading`/`calculateDumbbellLoading` helpers, and only when the
-active inventory's unit is kilograms; the exact weight is used when loadable, otherwise
-the nearest loadable weight above it. An identity absent from the inventory holds rather
-than borrowing another grid. Without an identity the numeric step applies directly. A
-known `equipmentCeilingKg` blocks any increase the equipment cannot provide.
+existing `calculatePlateLoading`/`calculateDumbbellLoading` helpers. Inventory ticks are
+native to the active inventory's unit, so a pound inventory converts the kilogram target
+to pounds before solving and converts the reachable load back to kilograms; a kilogram is
+never compared against raw pound ticks. The exact weight is used when loadable, otherwise
+the nearest loadable weight above it. An identity absent from the inventory or an
+unsupported inventory unit holds rather than borrowing another grid. Without an identity
+the numeric step applies directly. A known `equipmentCeilingKg` blocks any increase the
+equipment cannot provide.
 
 The resolver changes nothing by itself: no frozen occurrence, activation, accepted plan or
 recorded history is rewritten, and applying a suggestion is a separate explicit edit. The
@@ -641,7 +647,9 @@ sessionLength)` is 4 for a two-day week, 6 for three or four days and 8 for five
 from three days up targets 12 (0.15.7); Endurance keeps 4 at any frequency. A direct arm exercise uses the
 selected accessory count, raised only as far as the split's arm slots need to reach the target
 (`setsPerArmExercise`: one slot per arm on an upper or full-body day, two on a push or pull day, doubled on
-a Longer session; the same rule in every goal since 0.15.4), then sized to the day's owed share. Since 0.15.4 weekly volume targets are per muscle
+a Longer session; the same rule in every goal since 0.15.4), then sized to the day's owed share. A day
+caps its arm exercises to that slot model, and a 1-set remainder carries forward rather than adding an
+extra exercise; a deload targets 2 direct sets per arm and keeps a reduced-set arm exercise. Since 0.15.4 weekly volume targets are per muscle
 (`WeeklyVolumeTargets.BALANCED_TARGET_SETS`, scaled to each goal by `sizeFactor`; traps none), paced across the days
 that can mainly train each muscle, and an accessory is added only while a muscle it mainly trains
 (involvement >= `MAIN_INVOLVEMENT` 0.5) is under its paced target; there is no forced 4-exercise minimum. A set qualifies

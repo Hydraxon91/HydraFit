@@ -21,16 +21,22 @@ class SearchProjectionBackfill(private val database: HydraFitDatabase) {
             database.exerciseQueries.selectAll()
                 .executeAsList()
                 .forEach { exercise ->
-                    database.exerciseQueries.updateSearchName(
-                        searchName = unicodeCaseFold(overrideNames[exercise.id] ?: exercise.name),
-                        id = exercise.id
-                    )
+                    val searchName = unicodeCaseFold(overrideNames[exercise.id] ?: exercise.name)
+                    if (exercise.searchName != searchName) {
+                        database.exerciseQueries.updateSearchName(
+                            searchName = searchName,
+                            id = exercise.id
+                        )
+                    }
                 }
             database.sessionNoteQueries.selectAll().executeAsList().forEach { note ->
-                database.sessionNoteQueries.updateSearchNote(
-                    searchNote = unicodeCaseFold(note.note),
-                    sessionId = note.sessionId
-                )
+                val searchNote = unicodeCaseFold(note.note)
+                if (note.searchNote != searchNote) {
+                    database.sessionNoteQueries.updateSearchNote(
+                        searchNote = searchNote,
+                        sessionId = note.sessionId
+                    )
+                }
             }
         }
     }

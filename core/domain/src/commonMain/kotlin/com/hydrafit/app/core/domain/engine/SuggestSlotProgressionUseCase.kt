@@ -159,7 +159,9 @@ class SuggestSlotProgressionUseCase(
                     entry.requiredEquipment,
                     inputs.equipmentMaxWeights
                 ),
-                loadingInventory = inputs.loadingInventory
+                loadingInventory = inputs.loadingInventory,
+                requiredEquipment = entry.requiredEquipment,
+                stationGrids = inputs.stationGrids
             ),
             context.history,
             timeProvider.nowMillis()

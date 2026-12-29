@@ -133,7 +133,7 @@ fun AcknowledgmentsScreen(
             text = stringResource(Res.string.acknowledgments_author),
             style = MaterialTheme.typography.bodySmall
         )
-        TextButton(onClick = { uriHandler.openUri(REPOSITORY_URL) }) {
+        TextButton(onClick = { uriHandler.openExternal(REPOSITORY_URL) }) {
             Text(stringResource(Res.string.acknowledgments_repo))
         }
         OutlinedButton(onClick = onBack) {

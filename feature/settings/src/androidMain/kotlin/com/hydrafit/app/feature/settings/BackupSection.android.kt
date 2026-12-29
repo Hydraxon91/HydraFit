@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import hydrafit.feature.settings.generated.resources.settings_backup_export
 import hydrafit.feature.settings.generated.resources.settings_backup_export_cardio_csv
 import hydrafit.feature.settings.generated.resources.settings_backup_export_encrypt
 import hydrafit.feature.settings.generated.resources.settings_backup_export_encrypted_disclosure
+import hydrafit.feature.settings.generated.resources.settings_backup_export_encryption_lost
 import hydrafit.feature.settings.generated.resources.settings_backup_export_history_csv
 import hydrafit.feature.settings.generated.resources.settings_backup_export_options_title
 import hydrafit.feature.settings.generated.resources.settings_backup_export_password_hint
@@ -56,8 +58,12 @@ actual fun BackupSection(
     modifier: Modifier
 ) {
     // The chosen export options outlive the dialog so they reach the picker that opens after it.
-    var showExportOptions by remember { mutableStateOf(false) }
-    var encrypt by remember { mutableStateOf(false) }
+    // The encryption choice survives recreation, but the password intentionally never does: if the
+    // screen was recreated while the picker was open, the export fails closed instead of writing
+    // plaintext.
+    var showExportOptions by rememberSaveable { mutableStateOf(false) }
+    var encrypt by rememberSaveable { mutableStateOf(false) }
+    var exportEncryptionLost by rememberSaveable { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     val closeExportOptions = {
@@ -70,7 +76,19 @@ actual fun BackupSection(
     val exportPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        if (uri != null) onExportTo(uri.toString(), encrypt, if (encrypt) password else null)
+        if (uri != null) {
+            when (backupExportDecision(encrypt, password)) {
+                BackupExportDecision.ENCRYPTION_LOST -> exportEncryptionLost = true
+                BackupExportDecision.WRITE_PLAIN -> {
+                    exportEncryptionLost = false
+                    onExportTo(uri.toString(), false, null)
+                }
+                BackupExportDecision.WRITE_ENCRYPTED -> {
+                    exportEncryptionLost = false
+                    onExportTo(uri.toString(), true, password)
+                }
+            }
+        }
         closeExportOptions()
     }
     val csvPicker = rememberLauncherForActivityResult(
@@ -89,7 +107,10 @@ actual fun BackupSection(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Button(
-            onClick = { showExportOptions = true },
+            onClick = {
+                exportEncryptionLost = false
+                showExportOptions = true
+            },
             enabled = isSupported && !busy
         ) {
             Text(stringResource(Res.string.settings_backup_export))
@@ -118,6 +139,13 @@ actual fun BackupSection(
         ) {
             Text(stringResource(Res.string.settings_backup_restore))
         }
+    }
+    if (exportEncryptionLost) {
+        Text(
+            text = stringResource(Res.string.settings_backup_export_encryption_lost),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 
     if (showExportOptions) {

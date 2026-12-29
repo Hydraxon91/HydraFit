@@ -52,6 +52,9 @@ class SetAcceptedExerciseMeasureUseCase(private val planHistory: PlanHistoryRepo
         }
         val day = plan.days.firstOrNull { it.dayIndex == dayIndex } ?: return null
         val entry = day.exercises.getOrNull(position) ?: return null
+        // Cluster prescriptions are rep/load structures tied to the exercise; keep them unchanged
+        // through the dedicated cluster editor rather than reshaping them through a measure edit.
+        if (entry.cluster != null) return null
         planHistory.setMeasure(
             planId = plan.id,
             dayIndex = dayIndex,

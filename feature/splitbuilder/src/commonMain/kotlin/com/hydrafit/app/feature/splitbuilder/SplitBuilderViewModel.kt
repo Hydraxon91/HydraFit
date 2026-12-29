@@ -25,6 +25,8 @@ import com.hydrafit.app.core.domain.engine.WorkoutPlanInputs
 import com.hydrafit.app.core.domain.engine.hasApplicableLoadingInventory
 import com.hydrafit.app.core.domain.engine.loadInventoryOutcome
 import com.hydrafit.app.core.domain.engine.toWeeklyPlan
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
+import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.Exercise
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
 import com.hydrafit.app.core.domain.routine.PrescriptionBounds
@@ -94,6 +96,8 @@ class SplitBuilderViewModel(
     /** The applied automatic per-set opt-in; null means no automatic ordered prescription. */
     private val automaticSetPrescription = MutableStateFlow<AutomaticSetPrescription?>(null)
     private var generationJob: Job? = null
+    private var acceptingPlan = false
+    private var schedulingPlan = false
 
     /** Fingerprint of the request that produced the currently shown plan; null until one exists. */
     private var lastGeneratedFingerprint: Int? = null
@@ -534,13 +538,19 @@ class SplitBuilderViewModel(
         val plan = _state.value.plan ?: return
         // A draft planned for other dates than the ones now in force must be regenerated first.
         if (_state.value.draftContextStale) return
+        if (acceptingPlan) return
+        acceptingPlan = true
         viewModelScope.launch {
-            planBuilderActions.accept(plan)
-            lastGeneratedFingerprint = null
-            // The just-accepted plan is the persisted latest; remember it so a swap can target it.
-            shownPlan = planHistory.latest()
-            _state.update {
-                it.copy(isPlanAccepted = true, canRegenerate = true, draftDates = null)
+            try {
+                planBuilderActions.accept(plan)
+                lastGeneratedFingerprint = null
+                // The just-accepted plan is the persisted latest; remember it so a swap can target it.
+                shownPlan = planHistory.latest()
+                _state.update {
+                    it.copy(isPlanAccepted = true, canRegenerate = true, draftDates = null)
+                }
+            } finally {
+                acceptingPlan = false
             }
         }
     }
@@ -613,6 +623,8 @@ class SplitBuilderViewModel(
             startToday = dialog.startToday,
             replaceActive = dialog.replaceActive
         )
+        if (schedulingPlan) return
+        schedulingPlan = true
         viewModelScope.launch {
             try {
                 val accepted = shownPlan
@@ -639,6 +651,8 @@ class SplitBuilderViewModel(
                         )
                     )
                 }
+            } finally {
+                schedulingPlan = false
             }
         }
     }
@@ -800,7 +814,9 @@ class SplitBuilderViewModel(
     fun onMeasureMetricChanged(metric: MeasureMetric) {
         _state.update { current ->
             val dialog = current.measureDialog ?: return@update current
-            current.copy(measureDialog = dialog.copy(metric = metric, error = null))
+            current.copy(
+                measureDialog = dialog.copy(metric = metric, value = "", error = null)
+            )
         }
     }
 
@@ -941,13 +957,24 @@ class SplitBuilderViewModel(
     }
 
     fun onViewAcceptedPlan(accepted: AcceptedPlan) {
+        // Viewing history wins over an in-flight generation; its result must not replace the
+        // selected accepted plan when it finishes.
+        generationJob?.cancel()
+        generationJob = null
         viewModelScope.launch { showAccepted(accepted) }
     }
 
     fun onDeletePlan(accepted: AcceptedPlan) {
         viewModelScope.launch {
             val wasLatest = _state.value.history.firstOrNull()?.id == accepted.id
+            val wasShown = shownPlan?.id == accepted.id ||
+                _state.value.isPlanAccepted &&
+                _state.value.history.firstOrNull()?.id == accepted.id
             planHistory.delete(accepted.id)
+            if (wasShown) {
+                shownPlan = null
+                _state.update { it.copy(plan = null, isPlanAccepted = false) }
+            }
             if (wasLatest) {
                 // The deleted plan was the active week; clear the shown plan and regenerate so the
                 // screen reflects the rewound week instead of a plan that no longer exists.
@@ -1055,7 +1082,8 @@ class SplitBuilderViewModel(
                     loadInventoryDisclosure = loadInventoryDisclosure(
                         plan = plan,
                         catalog = catalog,
-                        inventory = request.loadingInventory
+                        inventory = request.loadingInventory,
+                        stationGrids = request.stationGrids
                     ),
                     isLoading = false,
                     // Provenance for the draft: these are the dates its per-day fatigue was built for.
@@ -1188,7 +1216,8 @@ class SplitBuilderViewModel(
     private fun loadInventoryDisclosure(
         plan: WeeklyPlan,
         catalog: List<Exercise>,
-        inventory: LoadingInventory?
+        inventory: LoadingInventory?,
+        stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>>
     ): LoadInventoryDisclosure? {
         val catalogById = catalog.associateBy { it.id }
         val outcomes = plan.days
@@ -1197,7 +1226,8 @@ class SplitBuilderViewModel(
                 val exercise = catalogById[planned.exerciseId] ?: return@mapNotNull null
                 val applicable = hasApplicableLoadingInventory(
                     inventory,
-                    exercise.requiredEquipment
+                    exercise.requiredEquipment,
+                    stationGrids
                 )
                 val orderedTargets = planned.setTargets?.targets
                     ?.filter { it.loadKind == LoadKind.EXTERNAL }

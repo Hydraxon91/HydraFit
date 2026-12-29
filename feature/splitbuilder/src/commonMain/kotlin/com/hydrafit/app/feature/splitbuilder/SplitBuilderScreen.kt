@@ -70,6 +70,7 @@ import com.hydrafit.app.core.domain.engine.PlanExplanation
 import com.hydrafit.app.core.domain.engine.PlanFailureReason
 import com.hydrafit.app.core.domain.engine.PlannerEngineId
 import com.hydrafit.app.core.domain.engine.PlannerExerciseCounts
+import com.hydrafit.app.core.domain.engine.ReplacementRelation
 import com.hydrafit.app.core.domain.engine.SessionLength
 import com.hydrafit.app.core.domain.engine.SetPrescriptionShape
 import com.hydrafit.app.core.domain.engine.SetTarget
@@ -287,7 +288,12 @@ import hydrafit.feature.splitbuilder.generated.resources.split_swap_candidate
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_dialog_cancel
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_dialog_empty
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_dialog_title
+import hydrafit.feature.splitbuilder.generated.resources.split_swap_group_all
+import hydrafit.feature.splitbuilder.generated.resources.split_swap_group_close
+import hydrafit.feature.splitbuilder.generated.resources.split_swap_group_same
 import hydrafit.feature.splitbuilder.generated.resources.split_swap_no_candidates
+import hydrafit.feature.splitbuilder.generated.resources.split_swap_no_matches
+import hydrafit.feature.splitbuilder.generated.resources.split_swap_search
 import hydrafit.feature.splitbuilder.generated.resources.split_volume_ai
 import hydrafit.feature.splitbuilder.generated.resources.split_volume_deterministic
 import hydrafit.feature.splitbuilder.generated.resources.split_volume_direct_label
@@ -1182,39 +1188,67 @@ private fun SwapCandidateDialog(
                 noCandidates -> Text(stringResource(Res.string.split_swap_no_candidates))
                 candidates.isEmpty() -> Text(stringResource(Res.string.split_swap_dialog_empty))
                 else -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    candidates.forEach { candidate ->
-                        val weight = candidate.suggestedWeightKg?.let { kg ->
-                            withLoadBasis(
-                                weight = stringResource(
-                                    Res.string.split_suggested_weight,
-                                    formatSplitWeightForDisplay(weightUnit.kilogramsToDisplay(kg)),
-                                    weightUnit.label
-                                ),
-                                basis = loadBasis(
-                                    candidate.requiresDumbbell,
-                                    candidate.isUnilateral
-                                )
-                            )
-                        }.orEmpty()
-                        TextButton(onClick = { onSelect(candidate.exerciseId) }) {
+                    var query by remember { mutableStateOf("") }
+                    val visible = candidates.filter {
+                        exerciseDisplayName(it.exerciseId, it.name)
+                            .contains(query.trim(), ignoreCase = true)
+                    }
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(stringResource(Res.string.split_swap_search)) },
+                        singleLine = true
+                    )
+                    if (visible.isEmpty()) {
+                        Text(stringResource(Res.string.split_swap_no_matches))
+                    }
+                    ReplacementRelation.entries.forEach { relation ->
+                        val group = visible.filter { it.relation == relation }
+                        if (group.isNotEmpty()) {
                             Text(
-                                text = stringResource(
-                                    Res.string.split_swap_candidate,
-                                    exerciseDisplayName(candidate.exerciseId, candidate.name),
-                                    weight
-                                )
+                                text = stringResource(relation.swapLabel()),
+                                style = MaterialTheme.typography.labelMedium
                             )
-                        }
-                        // This candidate's own resolution, not an unrelated slot's cause. It is
-                        // shown independently of the weight text: a numeric estimate still has a
-                        // fallback explanation. An unknown outcome shows nothing rather than
-                        // claiming a reason.
-                        if (candidate.loadKind == LoadKind.EXTERNAL) {
-                            candidateMissingLoadReason(candidate.loadInventoryOutcome)?.let {
-                                Text(
-                                    text = stringResource(it),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                            group.forEach { candidate ->
+                                val weight = candidate.suggestedWeightKg?.let { kg ->
+                                    withLoadBasis(
+                                        weight = stringResource(
+                                            Res.string.split_suggested_weight,
+                                            formatSplitWeightForDisplay(
+                                                weightUnit.kilogramsToDisplay(kg)
+                                            ),
+                                            weightUnit.label
+                                        ),
+                                        basis = loadBasis(
+                                            candidate.requiresDumbbell,
+                                            candidate.isUnilateral
+                                        )
+                                    )
+                                }.orEmpty()
+                                TextButton(onClick = { onSelect(candidate.exerciseId) }) {
+                                    Text(
+                                        text = stringResource(
+                                            Res.string.split_swap_candidate,
+                                            exerciseDisplayName(
+                                                candidate.exerciseId,
+                                                candidate.name
+                                            ),
+                                            weight
+                                        )
+                                    )
+                                }
+                                // This candidate's own resolution, not an unrelated slot's cause.
+                                // It is shown independently of the weight text.
+                                if (candidate.loadKind == LoadKind.EXTERNAL) {
+                                    candidateMissingLoadReason(
+                                        candidate.loadInventoryOutcome
+                                    )?.let {
+                                        Text(
+                                            text = stringResource(it),
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1228,6 +1262,12 @@ private fun SwapCandidateDialog(
             }
         }
     )
+}
+
+private fun ReplacementRelation.swapLabel(): StringResource = when (this) {
+    ReplacementRelation.SAME_PATTERN -> Res.string.split_swap_group_same
+    ReplacementRelation.CLOSE -> Res.string.split_swap_group_close
+    ReplacementRelation.OTHER -> Res.string.split_swap_group_all
 }
 
 /** The candidate-specific missing-load cause; null leaves the absent number unexplained. */

@@ -97,7 +97,7 @@ private fun GroqKeyTutorial() {
                 text = stringResource(Res.string.settings_groq_tutorial_privacy),
                 style = MaterialTheme.typography.bodySmall
             )
-            OutlinedButton(onClick = { uriHandler.openUri(GROQ_KEYS_URL) }) {
+            OutlinedButton(onClick = { uriHandler.openExternal(GROQ_KEYS_URL) }) {
                 Text(stringResource(Res.string.settings_groq_tutorial_open))
             }
         }

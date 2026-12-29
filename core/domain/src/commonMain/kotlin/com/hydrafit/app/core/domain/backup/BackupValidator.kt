@@ -115,10 +115,22 @@ class BackupValidator(private val catalog: BackupCatalog) {
         if (file.formatVersion < SET_TARGETS_FORMAT_VERSION && orderedTargets.any { it != null }) {
             fail(BackupFailure.INVALID_VALUE)
         }
-        file.routineEntries.forEach { checkOrderedTargets(it.sets, it.setTargets) }
-        file.planEntries.forEach { checkOrderedTargets(it.sets, it.setTargets) }
-        file.activationEntries.forEach { checkOrderedTargets(it.sets, it.setTargets) }
-        file.occurrenceEntries.forEach { checkOrderedTargets(it.sets, it.setTargets) }
+        file.routineEntries.forEach {
+            checkSets(it.sets)
+            checkOrderedTargets(it.sets, it.setTargets)
+        }
+        file.planEntries.forEach {
+            checkSets(it.sets)
+            checkOrderedTargets(it.sets, it.setTargets)
+        }
+        file.activationEntries.forEach {
+            checkSets(it.sets)
+            checkOrderedTargets(it.sets, it.setTargets)
+        }
+        file.occurrenceEntries.forEach {
+            checkSets(it.sets)
+            checkOrderedTargets(it.sets, it.setTargets)
+        }
         val supersetValues = file.routineEntries.map { it.superset } +
             file.planEntries.map { it.superset } +
             file.activationEntries.map { it.superset } +
@@ -795,7 +807,11 @@ class BackupValidator(private val catalog: BackupCatalog) {
         }
         // A force slot is load-free: its device rating is identity, never a lifted mass.
         if (hasForce && weightKg != null) fail(BackupFailure.INVALID_VALUE)
-        if (reps != null && reps <= 0) fail(BackupFailure.INVALID_VALUE)
+        if (reps != null &&
+            (reps < PrescriptionBounds.MIN_REPS || reps > PrescriptionBounds.MAX_REPS)
+        ) {
+            fail(BackupFailure.INVALID_VALUE)
+        }
         durationSeconds?.let { if (it <= 0) fail(BackupFailure.INVALID_VALUE) }
         distanceMeters?.let {
             if (it <= 0 || it > PrescriptionBounds.MAX_DISTANCE_METERS) {
@@ -820,6 +836,12 @@ class BackupValidator(private val catalog: BackupCatalog) {
      * could persist that shape, and restore must accept a backup its own supported version wrote.
      * The targets are inert at logging time, and the strict rule lives where a new shape is created.
      */
+    private fun checkSets(sets: Int) {
+        if (sets !in PrescriptionBounds.MIN_SETS..PrescriptionBounds.MAX_SETS) {
+            fail(BackupFailure.INVALID_VALUE)
+        }
+    }
+
     private fun checkOrderedTargets(sets: Int, encoded: String?) {
         if (encoded == null) return
         val targets = runCatching { SlotSetTargetsJson.decode(encoded) }.getOrNull()

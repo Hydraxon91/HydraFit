@@ -1,5 +1,6 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
 import com.hydrafit.app.core.domain.equipment.LOADING_SCALE
@@ -31,13 +32,16 @@ sealed interface InventoryLoadResolution {
 }
 
 /**
- * True when [inventory] holds an implement the exercise can actually be loaded on. Machines and
- * other equipment are not represented in [LoadingInventory], so they stay on the generic estimate.
+ * True when [inventory] holds an implement the exercise can actually be loaded on, or when an
+ * active machine/station grid applies to its equipment. Machines are not in [LoadingInventory], so
+ * their saved station grids are the applicable rounding source.
  */
 fun hasApplicableLoadingInventory(
     inventory: LoadingInventory?,
-    requiredEquipment: Set<EquipmentTag>
+    requiredEquipment: Set<EquipmentTag>,
+    stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap()
 ): Boolean {
+    if (requiredEquipment.any { tag -> !stationGrids[tag].isNullOrEmpty() }) return true
     if (inventory == null) return false
     return if (EquipmentTag.DUMBBELL in requiredEquipment) {
         inventory.dumbbells.isNotEmpty()
@@ -45,6 +49,61 @@ fun hasApplicableLoadingInventory(
         requiredEquipment.any { it in BAR_EQUIPMENT } && inventory.bars.isNotEmpty()
     }
 }
+
+/**
+ * Resolves the heaviest reachable load on the active machine/station grids at or below [boundKg].
+ * Multiple grids for compatible equipment are all candidates: a load reachable on any configured
+ * station is reachable. The profile ceiling and each station's maximum weight both cap the result;
+ * a bound below every station's minimum withholds the load instead of rounding up.
+ */
+fun resolveStationGridLoad(
+    grids: List<EquipmentStationGrid>,
+    boundKg: Double,
+    ceilingKg: Double? = null
+): InventoryLoadResolution {
+    if (grids.isEmpty()) return InventoryLoadResolution.NoApplicableInventory
+    val cap = ceilingKg?.let { minOf(boundKg, it) } ?: boundKg
+    if (!cap.isFinite() || cap <= 0.0) return InventoryLoadResolution.NoReachableLoad
+    val reachable = grids.mapNotNull { grid ->
+        val upper = minOf(cap, grid.maxWeightKg)
+        if (upper < grid.minWeightKg) return@mapNotNull null
+        val steps = floor((upper - grid.minWeightKg) / grid.incrementKg + GRID_EPSILON)
+            .toLong()
+        val load = grid.minWeightKg + steps * grid.incrementKg
+        (kotlin.math.round(load * 1000.0) / 1000.0).takeIf { it > 0.0 }
+    }.maxOrNull()
+    return reachable?.let(InventoryLoadResolution::Reachable)
+        ?: InventoryLoadResolution.NoReachableLoad
+}
+
+/**
+ * Resolves a working load against saved bars/dumbbells first, then active machine/station grids.
+ * Bars and dumbbells remain authoritative when they apply; a machine exercise with no applicable
+ * hand-loaded implement uses its station grid.
+ */
+fun resolvePlannedLoad(
+    inventory: LoadingInventory?,
+    equipmentId: String?,
+    requiredEquipment: Set<EquipmentTag>,
+    stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>>,
+    boundKg: Double,
+    ceilingKg: Double? = null
+): InventoryLoadResolution {
+    val inventoryResolution = resolveInventoryLoad(
+        inventory = inventory,
+        equipmentId = equipmentId,
+        requiredEquipment = requiredEquipment,
+        boundKg = boundKg,
+        ceilingKg = ceilingKg
+    )
+    if (inventoryResolution != InventoryLoadResolution.NoApplicableInventory) {
+        return inventoryResolution
+    }
+    val grids = requiredEquipment.flatMap { tag -> stationGrids[tag].orEmpty() }.distinct()
+    return resolveStationGridLoad(grids, boundKg, ceilingKg)
+}
+
+private const val GRID_EPSILON = 1e-9
 
 /**
  * Resolves the highest reachable load at or below [boundKg], bounded by [ceilingKg] and by the
@@ -134,6 +193,7 @@ fun roundOrderedTargetsToInventory(
     intensityScale: Double,
     ceilingKg: Double?,
     weightConfig: SuggestedWeightConfig,
+    stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap(),
     /** A short target's low-rep PR floor; ignored for targets of three or more reps. */
     lowRepOneRepMaxKg: Double? = null,
     /**
@@ -158,10 +218,11 @@ fun roundOrderedTargetsToInventory(
             val unrounded = oneRepMax *
                 weightConfig.intensityForReps(reps) * intensityScale
             when (
-                val resolution = resolveInventoryLoad(
+                val resolution = resolvePlannedLoad(
                     inventory = inventory,
                     equipmentId = equipmentId,
                     requiredEquipment = requiredEquipment,
+                    stationGrids = stationGrids,
                     boundKg = unrounded,
                     ceilingKg = ceilingKg
                 )
@@ -188,7 +249,7 @@ fun roundOrderedTargetsToInventory(
     return SlotSetTargets.of(rebuilt, targets.recipe)
 }
 
-private fun unitFor(inventory: LoadingInventory): WeightUnit? = when (inventory.unit) {
+internal fun unitFor(inventory: LoadingInventory): WeightUnit? = when (inventory.unit) {
     WeightUnit.KG.label.uppercase() -> WeightUnit.KG
     WeightUnit.LB.label.uppercase() -> WeightUnit.LB
     else -> null
@@ -350,10 +411,11 @@ fun resolveCandidatePrescribedLoad(
     val uncappedWorking = unroundedWorking?.let(weightConfig::roundToIncrement)
     val weightKg = unroundedWorking?.let { working ->
         when (
-            val resolution = resolveInventoryLoad(
+            val resolution = resolvePlannedLoad(
                 inventory = request.loadingInventory,
                 equipmentId = equipmentId,
                 requiredEquipment = requiredEquipment,
+                stationGrids = request.stationGrids,
                 boundKg = working,
                 ceilingKg = equipmentCeilingKg
             )
@@ -437,8 +499,8 @@ fun recalculatedOrderedTargets(
     if (targets == null) return null
     if (targets.targets.any { !WorkoutLoadPolicy.permits(capability, it.loadKind) }) return null
     val rebuilt = targets.targets.map { target ->
-        val weight = if (target.loadKind == LoadKind.EXTERNAL) {
-            resolveCandidatePrescribedLoad(
+        val weight = when (target.loadKind) {
+            LoadKind.EXTERNAL, LoadKind.ADDED -> resolveCandidatePrescribedLoad(
                 candidateId = candidateId,
                 capability = capability,
                 reps = target.reps,
@@ -449,8 +511,8 @@ fun recalculatedOrderedTargets(
                 requiredEquipment = requiredEquipment,
                 equipmentId = equipmentId
             ).weightKg
-        } else {
-            null
+
+            else -> null
         }
         target.copy(weightKg = weight)
     }

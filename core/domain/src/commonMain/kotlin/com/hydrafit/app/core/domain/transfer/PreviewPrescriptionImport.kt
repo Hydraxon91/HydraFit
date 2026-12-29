@@ -142,16 +142,55 @@ object PreviewPrescriptionImport {
             option.sourceExerciseId to
                 chosenExercise(option.resolution, option.choice, localById)
         }
-        val routines = document.routines.mapNotNull { routine ->
-            val workouts = routine.workouts.mapNotNull { workout ->
-                val entries = workout.entries.mapNotNull { entry ->
-                    val exercise = resolvedById[entry.exerciseId] ?: return@mapNotNull null
+        val routines = mutableListOf<RoutineTemplate>()
+        var shapeDrop = false
+        document.routines.forEach { routine ->
+            var routineConflict = false
+            var routineDropped = false
+            val workouts = mutableListOf<RoutineWorkout>()
+            for (workout in routine.workouts) {
+                val entries = mutableListOf<RoutineEntry>()
+                for ((entryIndex, entry) in workout.entries.withIndex()) {
+                    val exercise = resolvedById[entry.exerciseId]
+                    if (exercise == null) {
+                        // A slot whose identity is unresolved would be dropped; that blocks import above.
+                        routineDropped = true
+                        break
+                    }
+                    val sourceKind = entry.loadKind.toLoadKind()
                     val (kind, weight) = WorkoutLoadPolicy.reconcile(
                         exercise.loadCapability,
-                        entry.loadKind.toLoadKind(),
+                        sourceKind,
                         entry.weightKg
                     )
-                    RoutineEntry(
+                    val setTargets = entry.setTargets?.let(SlotSetTargetsJson::decode)
+                    val cluster = entry.cluster?.let(
+                        com.hydrafit.app.core.domain.routine.ClusterPrescriptionJson::decode
+                    )
+                    val conflict = when {
+                        kind != sourceKind && cluster != null && kind != LoadKind.EXTERNAL ->
+                            PrescriptionImportIssue.RECONCILED_CLUSTER_LOAD
+
+                        kind != sourceKind &&
+                            setTargets != null &&
+                            setTargets.targets.any { it.loadKind != kind } ->
+                            PrescriptionImportIssue.RECONCILED_ORDERED_TARGETS_LOAD
+
+                        else -> null
+                    }
+                    if (conflict != null) {
+                        problems += PrescriptionImportProblem(
+                            issue = conflict,
+                            exerciseId = entry.exerciseId,
+                            routineName = routine.name,
+                            workoutName = workout.name,
+                            exerciseName = entry.exerciseName,
+                            slotNumber = entryIndex + 1
+                        )
+                        routineConflict = true
+                        break
+                    }
+                    entries += RoutineEntry(
                         exerciseId = exercise.id,
                         sets = entry.sets,
                         reps = entry.reps,
@@ -162,17 +201,14 @@ object PreviewPrescriptionImport {
                         loadKind = kind,
                         progressionPolicy = entry.progressionPolicy
                             ?.let(SlotProgressionPolicyJson::decode),
-                        setTargets = entry.setTargets?.let(SlotSetTargetsJson::decode),
+                        setTargets = setTargets,
                         superset = entry.superset?.let(
                             com.hydrafit.app.core.domain.routine.SupersetJson::decode
                         ),
-                        cluster = entry.cluster?.let(
-                            com.hydrafit.app.core.domain.routine.ClusterPrescriptionJson::decode
-                        )
+                        cluster = cluster
                     )
                 }
-                // A slot whose identity is unresolved would be dropped; that blocks import above.
-                if (entries.size != workout.entries.size) return@mapNotNull null
+                if (routineConflict || routineDropped) break
                 try {
                     com.hydrafit.app.core.domain.routine.validateSupersets(
                         entries.map { it.exerciseId to it.superset }
@@ -180,21 +216,30 @@ object PreviewPrescriptionImport {
                 } catch (_: IllegalArgumentException) {
                     throw PrescriptionException(PrescriptionFailure.INVALID_VALUE)
                 }
-                RoutineWorkout(
+                workouts += RoutineWorkout(
                     position = 0,
                     name = workout.name,
                     focus = workout.focus?.let { SplitFocus.valueOf(it) },
                     entries = entries
                 )
             }
-            if (workouts.size != routine.workouts.size) return@mapNotNull null
+            if (routineConflict) return@forEach
+            if (routineDropped || workouts.size != routine.workouts.size) {
+                shapeDrop = true
+                return@forEach
+            }
             val draft = RoutineTemplate(
                 name = routine.name,
                 workouts = workouts.mapIndexed { index, workout -> workout.copy(position = index) }
             )
-            runCatching { RoutineTemplateValidator.validate(draft) }.getOrNull()
+            val validated = runCatching { RoutineTemplateValidator.validate(draft) }.getOrNull()
+            if (validated == null) {
+                shapeDrop = true
+            } else {
+                routines += validated
+            }
         }
-        if (routines.size != document.routines.size) {
+        if (shapeDrop) {
             // A routine that could not be rebuilt (dropped workout or slot) is not "undecided".
             // When an identity is still unresolved the identity problem already explains the drop,
             // so the routine-shape problem is only reported once every identity resolved.

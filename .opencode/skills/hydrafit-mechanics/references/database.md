@@ -201,7 +201,10 @@ validated by domain `LoadingInventoryJson` before persistence. Equipment adapter
 profile; planner sources and Logger warm-up guidance consume one coherent snapshot. Setup validates
 its captured profile/revision in the boundary transaction. Profile-scoped queries serve writes;
 global custom-equipment deletion uses a SQL existence guard and rejects other-profile references.
-Occurrence replacement reads the same active-profile snapshot for availability and ceilings. Live
+Occurrence replacement reads the same active-profile snapshot for availability and ceilings. Active
+non-retired station grids (minimum, maximum and increment) are also passed to planner, sanitizer,
+ordered-target and replacement load rounding, so machine weights snap to their reachable steps and
+maximums. Live
 edits no longer dual-write the legacy `selected_equipment` table or the global `equipment.maxWeightKg`
 column; only startup identity repair (`SeedEquipmentCatalog`) and backup restore still touch those
 legacy stores, and neither is a behavioral authority, so the active profile is the single authority.

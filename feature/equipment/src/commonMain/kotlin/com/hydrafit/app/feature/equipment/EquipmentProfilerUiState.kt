@@ -200,15 +200,17 @@ data class StationEditorState(
                 !hasGridInput ||
                     (
                         gridInputs.all { it.isNotBlank() } &&
-                            parseLocalizedDecimal(minInput, numberFormat)
-                                ?.let { it >= 0.0 } == true &&
                             parseLocalizedDecimal(maxInput, numberFormat)?.let { max ->
                                 val min = parseLocalizedDecimal(minInput, numberFormat)
                                     ?: return@let false
-                                max >= min
+                                max.isFinite() &&
+                                    min.isFinite() &&
+                                    min >= 0.0 &&
+                                    max >= min &&
+                                    max <= EquipmentStation.MAX_STATION_WEIGHT_KG
                             } == true &&
                             parseLocalizedDecimal(incrementInput, numberFormat)
-                                ?.let { it > 0.0 } == true
+                                ?.let { it.isFinite() && it > 0.0 } == true
                         )
                 )
 }

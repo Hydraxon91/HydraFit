@@ -138,7 +138,6 @@ class FatigueHeatmapViewModel(
         val utcOffset = timeProvider.utcOffsetMillis()
         val scores = if (sets != null) {
             withContext(calculationDispatcher) { calculateMuscleFatigue(sets, now) }
-                .also { scoresReady = true }
         } else {
             _state.value.entries.associate { it.muscle to it.score }
         }
@@ -163,6 +162,7 @@ class FatigueHeatmapViewModel(
         }
         // A newer refresh has started since this one captured its time: leave the newer state alone.
         if (generation != refreshGeneration) return
+        if (sets != null) scoresReady = true
         _state.update {
             it.copy(
                 entries = entries,

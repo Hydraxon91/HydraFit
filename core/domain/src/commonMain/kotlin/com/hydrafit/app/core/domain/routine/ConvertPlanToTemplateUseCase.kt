@@ -45,6 +45,7 @@ class ConvertPlanToTemplateUseCase {
                         progressionPolicy = exercise.progressionPolicy,
                         setTargets = exercise.setTargets,
                         superset = exercise.superset,
+                        cluster = exercise.cluster,
                         distanceMeters = exercise.distanceMeters,
                         forceNewtons = exercise.forceNewtons
                     )
@@ -69,6 +70,7 @@ internal fun AcceptedExercise.toRoutineEntry(position: Int): RoutineEntry = Rout
     progressionPolicy = progressionPolicy,
     setTargets = setTargets,
     superset = superset,
+    cluster = cluster,
     distanceMeters = distanceMeters,
     forceNewtons = forceNewtons
 )

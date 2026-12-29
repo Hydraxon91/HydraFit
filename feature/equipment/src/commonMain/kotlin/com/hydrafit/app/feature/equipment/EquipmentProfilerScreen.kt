@@ -162,6 +162,7 @@ import hydrafit.feature.equipment.generated.resources.equipment_station_retire
 import hydrafit.feature.equipment.generated.resources.equipment_station_retire_confirm
 import hydrafit.feature.equipment.generated.resources.equipment_station_retire_message
 import hydrafit.feature.equipment.generated.resources.equipment_station_retire_title
+import hydrafit.feature.equipment.generated.resources.equipment_station_save_error
 import hydrafit.feature.equipment.generated.resources.equipment_stations_section
 import hydrafit.feature.equipment.generated.resources.equipment_technique_considerations
 import hydrafit.feature.equipment.generated.resources.equipment_tier_high
@@ -1104,7 +1105,7 @@ private fun StationEditorDialog(
                 )
                 if (state.error != null) {
                     Text(
-                        text = state.error ?: stringResource(Res.string.equipment_save_error),
+                        text = stringResource(Res.string.equipment_station_save_error),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -1247,7 +1248,7 @@ private fun EquipmentEditorDialog(
                     )
                 }
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(Res.string.equipment_remove))
+                    Text(stringResource(Res.string.equipment_cancel))
                 }
             }
         }

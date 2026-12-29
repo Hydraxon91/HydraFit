@@ -102,8 +102,13 @@
     <string name="split_swap_action">Wijzigen in plan</string>
     <string name="split_swap_dialog_title">%1$s in het plan wijzigen</string>
     <string name="split_swap_dialog_empty">Geen vervanger beschikbaar</string>
+    <string name="split_swap_no_matches">Geen oefeningen komen overeen met je zoekopdracht.</string>
     <string name="split_swap_dialog_cancel">Annuleren</string>
     <string name="split_swap_no_candidates">Geen alternatief beschikbaar</string>
+    <string name="split_swap_search">Oefeningen zoeken</string>
+    <string name="split_swap_group_same">Zelfde bewegingspatroon</string>
+    <string name="split_swap_group_close">Vergelijkbare alternatieven</string>
+    <string name="split_swap_group_all">Alle oefeningen</string>
     <string name="split_muscle_biceps">Biceps</string>
     <string name="split_muscle_triceps">Triceps</string>
     <string name="split_volume_explanation_title">Uitleg over volume</string>
@@ -212,7 +217,7 @@
     <string name="weekday_sunday">Zo</string>
 
     <string name="split_load_inventory_rounded">Gewichten worden naar beneden afgerond op belastingen die je opgeslagen stangen en dumbbells kunnen vormen.</string>
-    <string name="split_load_inventory_estimate">Sommige gewichten gebruiken een standaardschatting: sla een passende stang of dumbbell op in je apparatuurprofiel om ze op echte belastingen af te ronden.</string>
+    <string name="split_load_inventory_estimate">Sommige gewichten gebruiken een standaardschatting: sla een passende stang of dumbbell, of het stapgebied en maximum van een machinestation op in je apparatuurprofiel om ze op echte belastingen af te ronden.</string>
     <string name="split_load_inventory_unreachable">Sommige gewichten blijven leeg omdat je opgeslagen stangen en dumbbells geen belasting op of onder het doel kunnen vormen.</string>
     <string name="split_load_inventory_insufficient">Sommige gewichten blijven leeg omdat er nog niet genoeg recente trainingsgeschiedenis is.</string>
     <string name="split_plan_export">Plan exporteren</string>

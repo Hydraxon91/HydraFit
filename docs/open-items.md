@@ -1,6 +1,6 @@
-# Open items after v0.15.0
+# Open items after v0.15.7
 
-State on 2026-11-17: `v0.15.0` is published (it folds 0.14.0 and 0.14.1) and `main` carries only tests, docs and cleanup since then. This lists what is still open, why, and what it needs to move. It is a working list, not a plan: nothing here is approved for implementation, and `PLANS.md` stays the place for approved scope.
+State on 2026-12-29: `v0.15.7` is published and the `0.16.0` candidate has passed the fresh release gate and the pinned-tag retained-data debug upgrade; its device-verification limits are recorded in `docs/qa.md` (0.16.0). This lists what is still open, why, and what it needs to move. It is a working list, not a plan: nothing here is approved for implementation, and `PLANS.md` stays the place for approved scope.
 
 ## 1. Checks that still need a device
 
@@ -17,7 +17,7 @@ None of the following has been seen on a phone or emulator. The automated checks
 | Planner | Five-day plan order (Upper, Lower, Push, Pull, Legs), the lighter loads at 8 to 15 reps, and a deload week. |
 | Backup rules | A real backup and restore (or device transfer) leaves out the Groq key, the legacy key slot, the backup-encryption key and the automatic-backup folder setting, and keeps everything else. |
 | Groq | One live cloud plan with a real key. |
-| Release | The published `v0.15.0` APK was never downloaded: check `apksigner verify` and the manifest `versionName` and `versionCode` (`150000`). Never install a release build on the development emulator. |
+| Release | The published `v0.15.7` APK: run `apksigner verify` and check the manifest `versionName` and `versionCode` (`150700`); the release asset is recorded as `androidApp-release.apk`, 4,747,957 bytes, SHA-256 `eeb2237f…` and was not downloaded or verified offline in this pass. Never install a release build on the development emulator. |
 
 ## 2. Features not built
 
@@ -27,7 +27,7 @@ None of the following has been seen on a phone or emulator. The automated checks
 
 ## 3. Tooling and process
 
-- **Agent permission rules** in `.opencode/agents/*.md` (SK-03): `ui-runner` and `coder` start with `shell "*": allow`, so their later allow rules change nothing, and `git-ops` allows `git push`, `git tag` and `gh pr merge`. Tightening them is a policy decision and needs a way to test OpenCode's rule order, which the repo does not document.
+- **Agent permission rules** in `.opencode/agents/*.md` (SK-03): `ui-runner` and `coder` intentionally keep a broad `shell "*": allow`; `ui-runner`'s redundant later allow rules were removed for clarity, and `git-ops` still pre-allows `git push`, `git tag` and `gh pr merge`. Tightening the remaining broad shell access and publication allowances is a policy decision and needs a way to test OpenCode's rule order, which the repo does not document.
 - **Machine-specific paths** in the same files (SK-07): `/Users/hydraxon/...` and a `/private/var/folders/...` temp path in the permission blocks. Same testing gap.
 - **Reference file size** (SK-06): `.opencode/skills/hydrafit-mechanics/references/features.md` is over 1,300 lines and still grows with each release; `planning.md` and `backup.md` are also long. Splitting them touches the skill index and the validators.
 - **Maestro flows match visible text** (W-05, AUD-28): none of the 44 flows uses a test tag, so a copy change or a translation breaks them. Rewriting them needs emulator runs.

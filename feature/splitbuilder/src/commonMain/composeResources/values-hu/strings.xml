@@ -102,8 +102,13 @@
     <string name="split_swap_action">Módosítás a tervben</string>
     <string name="split_swap_dialog_title">%1$s módosítása a tervben</string>
     <string name="split_swap_dialog_empty">Nincs elérhető helyettesítő</string>
+    <string name="split_swap_no_matches">Nincs a keresésnek megfelelő gyakorlat.</string>
     <string name="split_swap_dialog_cancel">Mégse</string>
     <string name="split_swap_no_candidates">Nincs elérhető alternatíva</string>
+    <string name="split_swap_search">Gyakorlat keresése</string>
+    <string name="split_swap_group_same">Azonos mozgásminta</string>
+    <string name="split_swap_group_close">Közeli alternatívák</string>
+    <string name="split_swap_group_all">Minden gyakorlat</string>
     <string name="split_muscle_biceps">Bicepsz</string>
     <string name="split_muscle_triceps">Tricepsz</string>
     <string name="split_volume_explanation_title">A volumen magyarázata</string>
@@ -212,7 +217,7 @@
     <string name="weekday_sunday">V</string>
 
     <string name="split_load_inventory_rounded">A súlyok lefelé kerekítve olyan terhekre, amelyeket a mentett rudak és súlyzók ki tudnak adni.</string>
-    <string name="split_load_inventory_estimate">Egyes súlyok szabványos becslést használnak: mentsen egy megfelelő rudat vagy súlyzót a felszerelési profiljába, hogy valós terhekre kerekíthetők legyenek.</string>
+    <string name="split_load_inventory_estimate">Egyes súlyok szabványos becslést használnak: mentsen egy megfelelő rudat vagy súlyzót, illetve egy gépállomás lépésközét és maximumát a felszerelési profiljába, hogy valós terhekre kerekíthetők legyenek.</string>
     <string name="split_load_inventory_unreachable">Egyes súlyok üresen maradtak, mert a mentett rudak és súlyzók nem tudnak a célnál kisebb vagy azzal egyenlő terhet kiadni.</string>
     <string name="split_load_inventory_insufficient">Egyes súlyok üresen maradtak, mert még nincs elég friss edzéselőzmény.</string>
     <string name="split_plan_export">Terv exportálása</string>

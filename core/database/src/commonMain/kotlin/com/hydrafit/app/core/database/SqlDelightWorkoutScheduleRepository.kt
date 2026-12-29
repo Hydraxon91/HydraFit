@@ -4,6 +4,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.hydrafit.app.core.domain.engine.AcceptedPlan
+import com.hydrafit.app.core.domain.engine.ExerciseMeasure
+import com.hydrafit.app.core.domain.engine.ExerciseMeasureDefaults
 import com.hydrafit.app.core.domain.engine.ExerciseTargetExplanation
 import com.hydrafit.app.core.domain.engine.SlotProgressionPolicyJson
 import com.hydrafit.app.core.domain.engine.SlotSetTargetsJson
@@ -33,6 +35,7 @@ import com.hydrafit.app.core.domain.schedule.WorkoutScheduleState as DomainWorko
 import com.hydrafit.app.core.domain.schedule.applyGuidedTargetPatch
 import com.hydrafit.app.core.domain.schedule.toWeekdayMask
 import com.hydrafit.app.core.domain.schedule.weekdaysOf
+import com.hydrafit.app.core.domain.workout.LoadKind
 import com.hydrafit.app.core.domain.workout.WorkoutLoadPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -757,8 +760,6 @@ class SqlDelightWorkoutScheduleRepository(
                 occurrence.revision != expectedRevision.toLong() ||
                 original.occurrenceId != occurrenceId ||
                 original.sets != replacement.sets.toLong() ||
-                original.reps != replacement.reps?.toLong() ||
-                original.durationSeconds != replacement.durationSeconds?.toLong() ||
                 original.position != replacement.position.toLong() ||
                 original.sourceActivationEntryId != replacement.sourceActivationEntryId ||
                 replacement.guidedTargets != null ||
@@ -785,6 +786,9 @@ class SqlDelightWorkoutScheduleRepository(
             if (frozen) {
                 reject(OccurrenceReplacementFailure.RECORDED_SLOT)
             }
+            if (original.cluster != null) {
+                reject(OccurrenceReplacementFailure.CLUSTERED_SLOT)
+            }
             val candidate = SqlDelightExerciseCatalog(database).findById(replacement.exerciseId)
                 ?: reject(OccurrenceReplacementFailure.UNAVAILABLE)
             // Availability and ceilings follow the active equipment profile, not the legacy global
@@ -797,33 +801,64 @@ class SqlDelightWorkoutScheduleRepository(
                 (exclusion.expiresAt == null || exclusion.expiresAt > nowMillis)
             if (!candidate.isAvailableWith(equipment) ||
                 excluded ||
-                candidate.id == original.exerciseId ||
-                candidate.movementPattern.name != original.movementPattern
+                candidate.id == original.exerciseId
             ) {
                 reject(OccurrenceReplacementFailure.UNAVAILABLE)
             }
-            if (replacement.exerciseName != candidate.name ||
+            val preferredMeasure = ExerciseMeasureDefaults.preferredMeasure(candidate.id)
+            val measureMatchesCandidate = when (preferredMeasure) {
+                is ExerciseMeasure.Timed ->
+                    replacement.reps == null &&
+                        replacement.durationSeconds == preferredMeasure.durationSeconds &&
+                        replacement.distanceMeters == null &&
+                        replacement.forceNewtons == null
+
+                ExerciseMeasure.Repetitions ->
+                    replacement.reps?.let { it > 0 } == true &&
+                        replacement.durationSeconds == null &&
+                        replacement.distanceMeters == null &&
+                        replacement.forceNewtons == null
+            }
+            if (!measureMatchesCandidate ||
+                replacement.exerciseName != candidate.name ||
                 replacement.movementPattern != candidate.movementPattern ||
                 replacement.requiredEquipment != candidate.requiredEquipment ||
                 replacement.involvements != candidate.effectiveInvolvements ||
                 replacement.isUnilateral != candidate.isUnilateral ||
                 replacement.loadCapability != candidate.loadCapability ||
-                replacement.loadKind != WorkoutLoadPolicy.defaultKind(candidate.loadCapability)
+                replacement.cluster != null
             ) {
                 reject(OccurrenceReplacementFailure.STALE_CONTEXT)
             }
-            val weight = replacement.weightKg
-            if (weight != null &&
-                (
-                    !weight.isFinite() ||
-                        weight < 0.0 ||
-                        !WorkoutLoadPolicy.allowsAutomaticLoad(candidate.loadCapability) ||
-                        candidate.requiredEquipment.any { tag ->
-                            val maximum = activeProfile.maxWeightsKg[tag]
-                            maximum != null && weight > maximum
-                        }
+            val allowedKind = when (candidate.loadCapability) {
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.EXTERNAL ->
+                    replacement.loadKind == LoadKind.EXTERNAL
+
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.BODYWEIGHT_ONLY ->
+                    replacement.loadKind == LoadKind.BODYWEIGHT
+
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.BODYWEIGHT_ADDABLE ->
+                    replacement.loadKind == LoadKind.BODYWEIGHT ||
+                        replacement.loadKind == LoadKind.ADDED
+
+                com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability.UNSPECIFIED ->
+                    replacement.loadKind == LoadKind.LEGACY_UNSPECIFIED
+            }
+            val validLoad = allowedKind &&
+                runCatching {
+                    WorkoutLoadPolicy.validate(
+                        candidate.loadCapability,
+                        replacement.loadKind,
+                        replacement.weightKg
                     )
-            ) {
+                }.isSuccess
+            val weight = replacement.weightKg
+            val withinCeiling = weight == null ||
+                candidate.requiredEquipment.none { tag ->
+                    val maximum = activeProfile.maxWeightsKg[tag]
+                    maximum != null && weight > maximum
+                }
+            if (!validLoad || !withinCeiling) {
                 reject(OccurrenceReplacementFailure.STALE_CONTEXT)
             }
             replacement.update(queries, replacement.position)
@@ -920,6 +955,10 @@ class SqlDelightWorkoutScheduleRepository(
             superset?.let(com.hydrafit.app.core.domain.routine.SupersetJson::encode),
             entryId
         )
+        queries.setOccurrenceClusterById(
+            cluster?.let(com.hydrafit.app.core.domain.routine.ClusterPrescriptionJson::encode),
+            entryId
+        )
         writeEntryExplanation(OCCURRENCE_ENTRY_KIND, entryId, explanation)
         val inserted = copy(
             id = entryId,
@@ -973,6 +1012,10 @@ class SqlDelightWorkoutScheduleRepository(
         if (targetChanged) queries.applyGuidedTargets(null, id)
         queries.setOccurrenceSupersetById(
             superset?.let(com.hydrafit.app.core.domain.routine.SupersetJson::encode),
+            id
+        )
+        queries.setOccurrenceClusterById(
+            cluster?.let(com.hydrafit.app.core.domain.routine.ClusterPrescriptionJson::encode),
             id
         )
         // Always written: a null explanation clears the stored reason, so a replaced or edited slot

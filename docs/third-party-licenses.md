@@ -1,7 +1,9 @@
 # Third-party licenses and attribution
 
 Living record of what HydraFit bundles, what licence each component carries, and what a
-distribution must preserve. Updated for the folded `0.13.4` candidate (2026-11-05).
+distribution must preserve. Re-checked for the folded `0.16.0` candidate (2026-12-29):
+no runtime dependency changed after the `0.13.4` sweep below, and the bundled notice asset
+hash is unchanged.
 HydraFit-authored source is MIT (root `LICENSE`).
 
 This document records licences and provenance. It is not a legal clearance, a trademark
@@ -133,10 +135,12 @@ bundled both with the font resources and in the notice asset.
 | Group | Licence |
 | --- | --- |
 | Robolectric | MIT |
-| MockK | Apache-2.0 |
 | JUnit 4 | EPL-1.0 |
 | `kotlin-test`, `kotlinx-coroutines-test`, Compose UI test | Apache-2.0 |
 | ktlint (Pinterest) and the ktlint Gradle plugin | Apache-2.0 |
+
+MockK was removed from the version catalogue in the 2026-11-30 cleanup and is no longer a
+test dependency of this project.
 
 ## Compliance notes and limits
 

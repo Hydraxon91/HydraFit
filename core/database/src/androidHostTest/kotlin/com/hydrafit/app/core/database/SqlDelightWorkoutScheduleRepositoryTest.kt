@@ -419,6 +419,192 @@ class SqlDelightWorkoutScheduleRepositoryTest {
     }
 
     @Test
+    fun occurrenceClusterPrescriptionsPersistOnInsertAndUpdate() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val base = activation()
+        val cluster = ClusterPrescription(
+            kind = ClusterKind.DROP_SET,
+            segments = listOf(
+                ClusterSegmentTarget(8, 80.0),
+                ClusterSegmentTarget(6, 70.0)
+            ),
+            restSeconds = 15
+        )
+        val clustered = base.copy(
+            workouts = base.workouts.mapIndexed { index, workout ->
+                if (index != 0) {
+                    workout
+                } else {
+                    workout.copy(
+                        entries = workout.entries.map { it.copy(cluster = cluster) }
+                    )
+                }
+            }
+        )
+        val id = repository.acceptAndActivate(null, clustered, listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        assertEquals(cluster, entry.cluster)
+
+        // Update path keeps the cluster as edited.
+        val updated = entry.copy(cluster = null)
+        repository.replaceOccurrenceEntries(occurrence.id, listOf(updated))
+        assertNull(
+            requireNotNull(repository.getOccurrence(occurrence.id))
+                .entries.single().cluster
+        )
+
+        // Insert path (fresh entry id) writes the cluster back.
+        val inserted = updated.copy(id = 0, cluster = cluster)
+        repository.replaceOccurrenceEntries(occurrence.id, listOf(inserted))
+        assertEquals(
+            cluster,
+            requireNotNull(repository.getOccurrence(occurrence.id)).entries.single().cluster
+        )
+    }
+
+    @Test
+    fun replacementRefusesAClusterBearingSlot() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val cluster = ClusterPrescription(
+            kind = ClusterKind.DROP_SET,
+            segments = listOf(
+                ClusterSegmentTarget(8, 80.0),
+                ClusterSegmentTarget(6, 70.0)
+            ),
+            restSeconds = 15
+        )
+        val base = activation()
+        val clustered = base.copy(
+            workouts = base.workouts.mapIndexed { index, workout ->
+                if (index != 0) {
+                    workout
+                } else {
+                    workout.copy(
+                        entries = workout.entries.map { it.copy(cluster = cluster) }
+                    )
+                }
+            }
+        )
+        val id = repository.acceptAndActivate(null, clustered, listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        val candidate = SqlDelightExerciseCatalog(database).all().first {
+            it.movementPattern == entry.movementPattern && it.id != entry.exerciseId
+        }
+        seedProfileSelection(candidate.requiredEquipment)
+        val replacement = entry.copy(
+            exerciseId = candidate.id,
+            exerciseName = candidate.name,
+            requiredEquipment = candidate.requiredEquipment,
+            involvements = candidate.effectiveInvolvements,
+            isUnilateral = candidate.isUnilateral,
+            weightKg = null,
+            loadCapability = candidate.loadCapability,
+            loadKind = WorkoutLoadPolicy.defaultKind(candidate.loadCapability),
+            cluster = null
+        )
+        val error = assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, replacement, 1L)
+        }
+        assertEquals(OccurrenceReplacementFailure.CLUSTERED_SLOT, error.reason)
+    }
+
+    @Test
+    fun replacementAcceptsTheCandidatesNaturalMeasure() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val base = activation()
+        val timed = base.copy(
+            workouts = base.workouts.mapIndexed { index, workout ->
+                if (index != 0) {
+                    workout
+                } else {
+                    workout.copy(
+                        entries = workout.entries.map {
+                            it.copy(reps = null, durationSeconds = 45)
+                        }
+                    )
+                }
+            }
+        )
+        val id = repository.acceptAndActivate(null, timed, listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        val candidate = SqlDelightExerciseCatalog(database).all().first {
+            it.movementPattern == entry.movementPattern && it.id != entry.exerciseId
+        }
+        seedProfileSelection(candidate.requiredEquipment)
+        val replacement = entry.copy(
+            exerciseId = candidate.id,
+            exerciseName = candidate.name,
+            requiredEquipment = candidate.requiredEquipment,
+            involvements = candidate.effectiveInvolvements,
+            isUnilateral = candidate.isUnilateral,
+            reps = 6,
+            durationSeconds = null,
+            weightKg = null,
+            loadCapability = candidate.loadCapability,
+            loadKind = WorkoutLoadPolicy.defaultKind(candidate.loadCapability)
+        )
+
+        repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, replacement, 1L)
+
+        val changed = requireNotNull(repository.getOccurrence(occurrence.id))
+        val stored = changed.entries.single()
+        assertEquals(6, stored.reps)
+        assertNull(stored.durationSeconds)
+        // The old timed measure is not accepted on a rep-based candidate.
+        assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(
+                occurrence.id,
+                changed.revision,
+                stored.copy(reps = null, durationSeconds = 45),
+                1L
+            )
+        }
+    }
+
+    @Test
+    fun replacementRejectsAMismatchedLoadKindForTheCandidatesCapability() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val id = repository.acceptAndActivate(null, activation(), listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        val candidate = requireNotNull(SqlDelightExerciseCatalog(database).findById("pull-up"))
+        seedProfileSelection(candidate.requiredEquipment)
+        fun replacement(kind: LoadKind, weight: Double?) = entry.copy(
+            exerciseId = candidate.id,
+            exerciseName = candidate.name,
+            movementPattern = candidate.movementPattern,
+            requiredEquipment = candidate.requiredEquipment,
+            involvements = candidate.effectiveInvolvements,
+            isUnilateral = candidate.isUnilateral,
+            reps = 8,
+            weightKg = weight,
+            loadCapability = candidate.loadCapability,
+            loadKind = kind
+        )
+
+        // A bodyweight-addable candidate accepts bodyweight or added load, never external or legacy.
+        val external = replacement(LoadKind.EXTERNAL, 10.0)
+        val externalError = assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, external, 1L)
+        }
+        assertEquals(OccurrenceReplacementFailure.STALE_CONTEXT, externalError.reason)
+        val legacy = replacement(LoadKind.LEGACY_UNSPECIFIED, 10.0)
+        assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, legacy, 1L)
+        }
+
+        val added = replacement(LoadKind.ADDED, 10.0)
+        repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, added, 1L)
+        val stored = requireNotNull(repository.getOccurrence(occurrence.id)).entries.single()
+        assertEquals(candidate.id, stored.exerciseId)
+        assertEquals(LoadKind.ADDED, stored.loadKind)
+        assertEquals(10.0, stored.weightKg)
+    }
+
+    @Test
     fun aPlanSlotEditRewritesTheMasterAndTheUnstartedWorkoutInPlace() = runTest {
         val id = repository.acceptAndActivate(
             null,
@@ -468,6 +654,60 @@ class SqlDelightWorkoutScheduleRepositoryTest {
         assertEquals(10, master.reps)
         assertNull(master.explanation)
         assertEquals(before.last(), repository.getOccurrence(before.last().id))
+    }
+
+    @Test
+    fun aLaterPlanSlotEditReplacesAnEarlierLoggerSideMeasureChange() = runTest {
+        val id = repository.acceptAndActivate(
+            null,
+            activation().copy(sourcePlanId = PLAN_ID),
+            listOf(null, null),
+            false
+        )
+        val occurrence = repository.occurrences(id).first()
+        val slot = occurrence.entries.single()
+        repository.changeEntryMeasure(
+            OccurrenceEntryMeasureRequest(
+                occurrenceId = occurrence.id,
+                occurrenceRevision = occurrence.revision,
+                entryId = slot.id,
+                target = SetTarget(durationSeconds = 45, loadKind = LoadKind.EXTERNAL)
+            )
+        )
+        val loggerEdited = requireNotNull(repository.getOccurrence(occurrence.id))
+        assertNull(loggerEdited.entries.single().reps)
+        assertEquals(45, loggerEdited.entries.single().durationSeconds)
+
+        val planEdit = ActivationEntry(
+            position = 0,
+            exerciseId = "bench-press",
+            exerciseName = "Barbell Bench Press",
+            movementPattern = MovementPattern.HORIZONTAL_PUSH,
+            requiredEquipment = setOf(EquipmentTag("barbell")),
+            involvements = mapOf(MuscleGroup.CHEST_UPPER to 0.6),
+            sets = 3,
+            reps = 10,
+            weightKg = 82.5
+        )
+
+        val changed = repository.applyPlanSlotEdit(
+            sourcePlanId = PLAN_ID,
+            workoutPosition = 0,
+            previousExerciseId = "bench-press",
+            prescription = planEdit
+        )
+
+        assertEquals(1, changed)
+        val edited = requireNotNull(repository.getOccurrence(occurrence.id))
+        val entry = edited.entries.single()
+        assertEquals(slot.id, entry.id)
+        assertEquals(10, entry.reps)
+        assertNull(entry.durationSeconds)
+        assertEquals(82.5, entry.weightKg)
+        val master = requireNotNull(repository.getActivation(id)).workouts.first().entries.single()
+        assertEquals(10, master.reps)
+        // The plan edit wins only over pending slots that still hold the plan's exercise.
+        assertEquals(loggerEdited.revision + 1, edited.revision)
     }
 
     @Test

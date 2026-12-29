@@ -181,7 +181,7 @@
     <string name="equipment_loading_unit_lb">lb</string>
     <string name="equipment_loading_unit_locked">This profile already has configured weights, so its unit stays %1$s. Nothing is converted.</string>
     <string name="equipment_loading_native_note">Amounts are stored in this profile&#8217;s own unit (%1$s). Nothing is converted.</string>
-    <string name="equipment_loading_applies_note">New plans and the loading calculator use these plates, bars and dumbbells. Workouts already in your plan, routines or a started workout keep their numbers until you regenerate or edit them.</string>
+    <string name="equipment_loading_applies_note">New plans and the loading calculator use these plates, bars and dumbbells, plus each machine station’s saved step range and maximum. Workouts already in your plan, routines or a started workout keep their numbers until you regenerate or edit them.</string>
     <string name="equipment_loading_plates_section">Plates</string>
     <string name="equipment_loading_plate_weight">Plate weight (%1$s)</string>
     <string name="equipment_loading_plate_count">How many you own</string>
@@ -254,4 +254,5 @@
     <string name="equipment_station_no_grid">No saved step range</string>
     <string name="equipment_station_none">No stations yet. Add one to keep each stack’s load history separate.</string>
     <string name="equipment_station_edit_title">Station</string>
+    <string name="equipment_station_save_error">Couldn’t save this station. Check its name, load basis and step range.</string>
 </resources>

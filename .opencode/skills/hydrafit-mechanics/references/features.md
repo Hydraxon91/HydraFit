@@ -886,7 +886,10 @@ replaceable; a write in progress still disables it. The domain guard remains the
 or forged request is still rejected.
 Untouched slots in
 started occurrences remain eligible. Choosing a candidate confirms an occurrence-
-only change with preserved sets/reps/id and the candidate's own load history, not the original load.
+only change with preserved sets/id and the candidate's own natural measure and load history, not the
+original measure or load: a built-in timed candidate (plank) becomes its timed default with no load
+and no rep policy/targets, while a non-timed candidate of a timed slot becomes counted reps in the
+goal's range with its own progression policy.
 Ordered targets keep their measure, reps and prescribed effort but rederive every numeric load from
 the candidate, dropping the replaced exercise's load recipe, and a successful swap records its
 explanation. Stale context/availability fails without writing; Cancel writes nothing. No candidate points to
@@ -1078,8 +1081,10 @@ its weekdays from the plan. SplitBuilder starts a generated plan as a block via
 `SplitBuilderViewModel.onSwapRequested`/`onSwapCandidateSelected` (via
 `PlanBuilderActions`) and the `SwapCandidateDialog` in `SplitBuilderScreen.kt`;
 the dialog is only reachable while `SplitBuilderUiState.isPlanAccepted`. Candidate rows carry the
-candidate's own progressed load; a confirmed swap recalculates ordered targets and records its
-explanation. SplitBuilder labels a known dumbbell load "per hand" for unilateral work and "per
+candidate's own progressed load; a confirmed swap adopts the candidate's natural measure (timed
+default for plank, otherwise reps) and recalculates ordered targets and records its explanation.
+A rep-preserving swap keeps the slot's reps and policy; a swap out of a timed/distance/force slot
+starts the candidate at the goal range's bottom with its own progression policy. SplitBuilder labels a known dumbbell load "per hand" for unilateral work and "per
 dumbbell" otherwise; non-dumbbell and unknown ids stay unlabeled, and a stored value is never
 doubled, halved or converted from another implement's total.
 SplitBuilder shows the recorded target summary below each exercise, with expandable detail, and

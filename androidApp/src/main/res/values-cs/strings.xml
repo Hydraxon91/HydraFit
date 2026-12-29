@@ -1,0 +1,4 @@
+<resources>
+    <string name="shortcut_train_short">Trénovat</string>
+    <string name="shortcut_train_long">Otevřít trénink</string>
+</resources>

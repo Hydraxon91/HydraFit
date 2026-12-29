@@ -104,8 +104,13 @@
     <string name="split_swap_action">Změnit v plánu</string>
     <string name="split_swap_dialog_title">Změnit cvik %1$s v plánu</string>
     <string name="split_swap_dialog_empty">Není k dispozici žádná náhrada</string>
+    <string name="split_swap_no_matches">Hledání neodpovídají žádné cviky.</string>
     <string name="split_swap_dialog_cancel">Zrušit</string>
     <string name="split_swap_no_candidates">Není k dispozici žádná alternativa</string>
+    <string name="split_swap_search">Hledat cviky</string>
+    <string name="split_swap_group_same">Stejný pohybový vzorec</string>
+    <string name="split_swap_group_close">Blízké alternativy</string>
+    <string name="split_swap_group_all">Všechny cviky</string>
     <string name="split_muscle_biceps">Biceps</string>
     <string name="split_muscle_triceps">Triceps</string>
     <string name="split_volume_explanation_title">Vysvětlení objemu</string>
@@ -214,7 +219,7 @@
     <string name="weekday_sunday">Ne</string>
 
     <string name="split_load_inventory_rounded">Hmotnosti se zaokrouhlují dolů na zátěže, které dokážou vytvořit vaše uložené osy a jednoruční činky.</string>
-    <string name="split_load_inventory_estimate">Některé hmotnosti používají standardní odhad: uložte odpovídající osu nebo jednoruční činku do profilu vybavení, aby se zaokrouhlily na skutečné zátěže.</string>
+    <string name="split_load_inventory_estimate">Některé hmotnosti používají standardní odhad: uložte odpovídající osu nebo jednoruční činku, případně krok a maximum stanice stroje do profilu vybavení, aby se zaokrouhlily na skutečné zátěže.</string>
     <string name="split_load_inventory_unreachable">Některé hmotnosti zůstaly prázdné, protože vaše uložené osy a jednoruční činky nedokážou vytvořit zátěž rovnou cíli nebo nižší.</string>
     <string name="split_load_inventory_insufficient">Některé hmotnosti zůstaly prázdné, protože zatím není dost nedávné historie tréninků.</string>
     <string name="split_plan_export">Exportovat plán</string>

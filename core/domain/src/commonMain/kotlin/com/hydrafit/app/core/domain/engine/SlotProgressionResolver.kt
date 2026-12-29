@@ -1,5 +1,7 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
+import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.LOADING_SCALE
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
 import com.hydrafit.app.core.domain.equipment.calculateDumbbellLoading
@@ -64,6 +66,10 @@ data class SlotProgressionRequest(
     val equipmentCeilingKg: Double? = null,
     /** The active profile's loading inventory, used only when the policy names an equipment id. */
     val loadingInventory: LoadingInventory? = null,
+    /** The slot's required equipment, used to resolve a colliding bar/dumbbell identity by kind. */
+    val requiredEquipment: Set<EquipmentTag> = emptySet(),
+    /** Active machine/station grids; used when no named bar/dumbbell identity is supplied. */
+    val stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap(),
     /** A deload week pauses advances; recorded deload targets are never eligible history. */
     val isDeload: Boolean = false
 )
@@ -116,7 +122,8 @@ data class SlotProgressionConfig(
  *
  * A run of comparable successes advances the prescription; a run of comparable misses asks for review
  * and never removes load automatically. The load step is the user's own number, snapped to the named
- * equipment's real grid when the policy provides one and the inventory is in kilograms.
+ * equipment's real grid when the policy provides one; the grid is solved in the inventory's native
+ * unit and converted back.
  */
 class ResolveSlotProgressionUseCase(
     private val config: SlotProgressionConfig = SlotProgressionConfig()
@@ -354,7 +361,30 @@ class ResolveSlotProgressionUseCase(
         val target = roundToGram(currentLoadKg + request.policy.incrementKg)
         val equipmentId = request.policy.equipmentId
         val resolved = if (equipmentId == null) {
-            LoadStep(LoadStepOutcome.REACHABLE, target)
+            val grids = request.requiredEquipment
+                .flatMap { tag -> request.stationGrids[tag].orEmpty() }
+                .distinct()
+            if (grids.isEmpty()) {
+                LoadStep(LoadStepOutcome.REACHABLE, target)
+            } else {
+                val reachable = grids.mapNotNull { grid ->
+                    if (target > grid.maxWeightKg) return@mapNotNull null
+                    val first = if (target <= grid.minWeightKg) {
+                        grid.minWeightKg
+                    } else {
+                        val steps = kotlin.math.ceil(
+                            (target - grid.minWeightKg) / grid.incrementKg - 1e-9
+                        ).toLong()
+                        grid.minWeightKg + steps * grid.incrementKg
+                    }
+                    roundToGram(first).takeIf { it <= grid.maxWeightKg + 1e-9 }
+                }.minOrNull()
+                if (reachable == null || reachable <= currentLoadKg) {
+                    LoadStep(LoadStepOutcome.NO_REACHABLE_VALUE, null)
+                } else {
+                    LoadStep(LoadStepOutcome.REACHABLE, reachable)
+                }
+            }
         } else {
             resolveOnEquipmentGrid(request, equipmentId, target)
         }
@@ -371,11 +401,12 @@ class ResolveSlotProgressionUseCase(
 
     /**
      * Snaps [targetKg] onto the named bar's or dumbbell's real grid: the exact weight when it is
-     * loadable, otherwise the nearest loadable weight above it. An identity absent from the inventory,
-     * or an inventory whose native unit is not kilograms, is [LoadStepOutcome.EQUIPMENT_UNRESOLVED]
-     * because a kilogram target cannot be compared against that grid. A grid that simply offers no
-     * value at or above the target is [LoadStepOutcome.NO_REACHABLE_VALUE] instead, so the recorded
-     * reason names the real cause.
+     * loadable, otherwise the nearest loadable weight above it. Inventory ticks are native to the
+     * profile's unit, so a pound grid converts the kilogram target before solving and converts the
+     * result back; a kilogram is never compared against raw pound ticks. An identity absent from the
+     * inventory, or an inventory with no supported unit, is [LoadStepOutcome.EQUIPMENT_UNRESOLVED].
+     * A grid that simply offers no value at or above the target is
+     * [LoadStepOutcome.NO_REACHABLE_VALUE] instead, so the recorded reason names the real cause.
      */
     private fun resolveOnEquipmentGrid(
         request: SlotProgressionRequest,
@@ -384,26 +415,38 @@ class ResolveSlotProgressionUseCase(
     ): LoadStep {
         val inventory = request.loadingInventory
             ?: return LoadStep(LoadStepOutcome.EQUIPMENT_UNRESOLVED, null)
-        if (inventory.unit != KILOGRAM_UNIT) {
+        val unit = unitFor(inventory)
+            ?: return LoadStep(LoadStepOutcome.EQUIPMENT_UNRESOLVED, null)
+        val hasBar = inventory.bars.any { it.id == equipmentId }
+        val hasDumbbell = inventory.dumbbells.any { it.id == equipmentId }
+        if (!hasBar && !hasDumbbell) return LoadStep(LoadStepOutcome.EQUIPMENT_UNRESOLVED, null)
+        // A bar and dumbbell may share an id. Prefer the slot's own equipment kind when it names
+        // one, falling back to whichever implement actually exists for legacy empty contexts.
+        val slotUsesDumbbell = EquipmentTag.DUMBBELL in request.requiredEquipment
+        val slotUsesBar = request.requiredEquipment.any { it in BAR_EQUIPMENT }
+        val isBar = when {
+            slotUsesDumbbell && !slotUsesBar -> false
+            slotUsesBar && !slotUsesDumbbell -> true
+            else -> hasBar
+        }
+        if ((isBar && !hasBar) || (!isBar && !hasDumbbell)) {
             return LoadStep(LoadStepOutcome.EQUIPMENT_UNRESOLVED, null)
         }
-        val isBar = inventory.bars.any { it.id == equipmentId }
-        val isDumbbell = inventory.dumbbells.any { it.id == equipmentId }
-        if (!isBar && !isDumbbell) return LoadStep(LoadStepOutcome.EQUIPMENT_UNRESOLVED, null)
-        val targetTicks = round(targetKg * LOADING_SCALE).toInt()
-        if (targetTicks !in 0..MAX_TICKS) {
+        val targetTicks = round(unit.kilogramsToDisplay(targetKg) * LOADING_SCALE)
+        if (!targetTicks.isFinite() || targetTicks < 0.0 || targetTicks > MAX_TICKS.toDouble()) {
             return LoadStep(LoadStepOutcome.NO_REACHABLE_VALUE, null)
         }
         val ticks = if (isBar) {
-            calculatePlateLoading(inventory, equipmentId, targetTicks)
+            calculatePlateLoading(inventory, equipmentId, targetTicks.toInt())
                 .let { it.exact?.totalTicks ?: it.upper?.totalTicks }
         } else {
-            calculateDumbbellLoading(inventory, equipmentId, targetTicks)
+            calculateDumbbellLoading(inventory, equipmentId, targetTicks.toInt())
                 .let { it.exact?.perDumbbellTicks ?: it.upper?.perDumbbellTicks }
         }
         return ticks
-            ?.let {
-                LoadStep(LoadStepOutcome.REACHABLE, roundToGram(it.toDouble() / LOADING_SCALE))
+            ?.let { nativeTicks ->
+                val kg = unit.displayToKilograms(nativeTicks.toDouble() / LOADING_SCALE)
+                LoadStep(LoadStepOutcome.REACHABLE, roundToGram(kg))
             }
             ?: LoadStep(LoadStepOutcome.NO_REACHABLE_VALUE, null)
     }
@@ -493,8 +536,8 @@ class ResolveSlotProgressionUseCase(
     }
 
     private companion object {
-        const val KILOGRAM_UNIT = "KG"
         const val MAX_TICKS = 2_000 * LOADING_SCALE
+        val BAR_EQUIPMENT = setOf(EquipmentTag.BARBELL, EquipmentTag.EZ_BAR, EquipmentTag.TRAP_BAR)
 
         /** Keeps decimal steps free of binary-float noise without changing the user's number. */
         fun roundToGram(value: Double): Double = round(value * 1_000.0) / 1_000.0

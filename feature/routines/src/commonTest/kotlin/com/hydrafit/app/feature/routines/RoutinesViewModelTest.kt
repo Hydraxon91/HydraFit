@@ -39,6 +39,7 @@ import com.hydrafit.app.core.domain.schedule.OccurrenceStatus
 import com.hydrafit.app.core.domain.schedule.PreviewWorkoutScheduleUseCase
 import com.hydrafit.app.core.domain.schedule.RepeatTrainingBlockUseCase
 import com.hydrafit.app.core.domain.schedule.ScheduleException
+import com.hydrafit.app.core.domain.schedule.ScheduleFailure
 import com.hydrafit.app.core.domain.schedule.ScheduleMode
 import com.hydrafit.app.core.domain.schedule.SelectWorkoutOccurrenceUseCase
 import com.hydrafit.app.core.domain.schedule.StartWorkoutOccurrenceUseCase
@@ -653,6 +654,73 @@ class RoutinesViewModelTest {
         viewModel.onConfirmSwitchMode()
         advanceUntilIdle()
         assertEquals(ScheduleMode.WEEKDAY, viewModel.state.value.activeActivation?.mode)
+    }
+
+    @Test
+    fun savingTheEditorTwiceWhileTheWriteIsInFlightSavesOneRoutine() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onNewRoutine()
+        viewModel.onEditorNameChanged("Upper")
+        viewModel.onAddWorkout()
+        viewModel.onWorkoutNameChanged(0, "Day 1")
+        viewModel.onAddExercise(0)
+        viewModel.onPickerExerciseSelected("bench-press", "Barbell Bench Press")
+
+        val gate = CompletableDeferred<Unit>()
+        routines.saveGate = gate
+        viewModel.onSaveEditor()
+        advanceUntilIdle()
+        viewModel.onSaveEditor()
+        advanceUntilIdle()
+
+        assertEquals(1, routines.saveCalls)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.state.value.templates.size)
+        assertNull(viewModel.state.value.editor)
+    }
+
+    @Test
+    fun confirmingActivationTwiceWhileTheWriteIsInFlightStartsOneBlock() = runTest(dispatcher) {
+        routines.seed(twoWorkoutTemplate())
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onActivateRequested(viewModel.state.value.templates.single())
+        advanceUntilIdle()
+
+        val gate = CompletableDeferred<Unit>()
+        schedule.acceptGate = gate
+        viewModel.onConfirmActivation()
+        advanceUntilIdle()
+        viewModel.onConfirmActivation()
+        advanceUntilIdle()
+
+        assertEquals(1, schedule.acceptCalls)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.activeActivation)
+        assertEquals(2, viewModel.state.value.occurrences.size)
+    }
+
+    @Test
+    fun aFailedBlockActionSurfacesItsMessageInsteadOfCrashing() = runTest(dispatcher) {
+        routines.seed(twoWorkoutTemplate())
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onActivateRequested(viewModel.state.value.templates.single())
+        advanceUntilIdle()
+        viewModel.onConfirmActivation()
+        advanceUntilIdle()
+
+        viewModel.onFinishBlock()
+        advanceUntilIdle()
+
+        assertEquals(
+            ScheduleFailure.WORKOUTS_STILL_PENDING,
+            viewModel.state.value.message?.schedule
+        )
+        assertNotNull(viewModel.state.value.activeActivation)
     }
 
     @Test
@@ -1954,6 +2022,8 @@ private class FakePreferredWeekdaysRepository(
 private class FakeRoutineTemplateRepository : RoutineTemplateRepository {
     private val templates = MutableStateFlow<List<RoutineTemplate>>(emptyList())
     var referencedTemplates: Set<Long> = emptySet()
+    var saveCalls = 0
+    var saveGate: CompletableDeferred<Unit>? = null
     private var nextTemplateId = 1L
     private var nextWorkoutId = 1L
     private var nextEntryId = 1L
@@ -1972,6 +2042,11 @@ private class FakeRoutineTemplateRepository : RoutineTemplateRepository {
     }
 
     override suspend fun save(template: RoutineTemplate): Long {
+        saveCalls++
+        saveGate?.let { gate ->
+            saveGate = null
+            gate.await()
+        }
         val id = if (template.id == 0L) nextTemplateId++ else template.id
         val stored = assign(template.copy(id = id))
         templates.value = templates.value.filterNot { it.id == id } + stored
@@ -2045,6 +2120,8 @@ private class FakeWorkoutScheduleRepository : WorkoutScheduleRepository {
 
     /** When true, the activation read throws; the last published block is retained. */
     var failActivation = false
+    var acceptCalls = 0
+    var acceptGate: CompletableDeferred<Unit>? = null
     private var nextActivationId = 1L
     private var nextWorkoutId = 1L
     private var nextActivationEntryId = 1L
@@ -2095,6 +2172,11 @@ private class FakeWorkoutScheduleRepository : WorkoutScheduleRepository {
         scheduledEpochDays: List<Long?>,
         replaceActive: Boolean
     ): Long {
+        acceptCalls++
+        acceptGate?.let { gate ->
+            acceptGate = null
+            gate.await()
+        }
         val active = activationState.value.lastOrNull { it.status == ActivationStatus.ACTIVE }
         if (active != null) {
             if (!replaceActive) throw ScheduleException("A training block is already active")

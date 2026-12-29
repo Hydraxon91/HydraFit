@@ -191,6 +191,7 @@
     <string name="settings_backup_export_encrypt">Dit bestand met een wachtwoord versleutelen</string>
     <string name="settings_backup_export_password_hint">Automatische back-ups gebruiken hun eigen wachtwoord; dit bestand krijgt het wachtwoord dat je hier invoert.</string>
     <string name="settings_backup_export_plain_disclosure">Zonder versleuteling kan iedereen met het bestand je gegevens lezen.</string>
+    <string name="settings_backup_export_encryption_lost">Het versleutelingswachtwoord is gewist toen het scherm opnieuw werd aangemaakt, dus er is geen back-up opgeslagen. Probeer de export opnieuw.</string>
     <string name="settings_backup_export_encrypted_disclosure">Je hebt dit wachtwoord nodig om het bestand te openen. Het kan niet worden hersteld.</string>
     <string name="settings_backup_password">Wachtwoord</string>
     <string name="settings_backup_password_confirm">Wachtwoord bevestigen</string>

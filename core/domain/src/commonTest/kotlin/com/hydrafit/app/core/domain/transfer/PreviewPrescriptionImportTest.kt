@@ -1,9 +1,16 @@
 package com.hydrafit.app.core.domain.transfer
 
+import com.hydrafit.app.core.domain.engine.SetTarget
+import com.hydrafit.app.core.domain.engine.SlotSetTargets
+import com.hydrafit.app.core.domain.engine.SlotSetTargetsJson
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.Exercise
 import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
 import com.hydrafit.app.core.domain.fatigue.MuscleGroup
+import com.hydrafit.app.core.domain.routine.ClusterKind
+import com.hydrafit.app.core.domain.routine.ClusterPrescription
+import com.hydrafit.app.core.domain.routine.ClusterPrescriptionJson
+import com.hydrafit.app.core.domain.routine.ClusterSegmentTarget
 import com.hydrafit.app.core.domain.workout.LoadKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -268,6 +275,89 @@ class PreviewPrescriptionImportTest {
         // A bodyweight-only exercise cannot keep the document's external number.
         assertEquals(null, entry.weightKg)
         assertEquals(LoadKind.BODYWEIGHT, entry.loadKind)
+    }
+
+    @Test
+    fun aReconciledLoadThatCannotCarryOrderedTargetsFailsWithSlotDetail() {
+        val ordered = SlotSetTargets.of(
+            listOf(
+                SetTarget(reps = 5, loadKind = LoadKind.EXTERNAL, weightKg = 100.0),
+                SetTarget(reps = 5, loadKind = LoadKind.EXTERNAL, weightKg = 100.0),
+                SetTarget(reps = 5, loadKind = LoadKind.EXTERNAL, weightKg = 100.0)
+            )
+        )
+        val source = entry("gone", weight = 100.0).copy(
+            exerciseName = "Source Press",
+            setTargets = SlotSetTargetsJson.encode(ordered)
+        )
+        val routine = PrescriptionRoutineRecord(
+            name = "Ordered plan",
+            workouts = listOf(
+                PrescriptionWorkoutRecord(
+                    "Day 1",
+                    entries = listOf(entry("back-squat"), source)
+                )
+            )
+        )
+        val result = preview(
+            document(listOf(routine)),
+            PrescriptionImportChoices(
+                mapOf("gone" to PrescriptionIdentityChoice.MapTo("user-pushup"))
+            )
+        )
+
+        assertTrue(result.routines.isEmpty())
+        assertFalse(result.canImport)
+        val problem = result.problems.single {
+            it.issue == PrescriptionImportIssue.RECONCILED_ORDERED_TARGETS_LOAD
+        }
+        assertEquals("gone", problem.exerciseId)
+        assertEquals("Ordered plan", problem.routineName)
+        assertEquals("Day 1", problem.workoutName)
+        assertEquals("Source Press", problem.exerciseName)
+        assertEquals(2, problem.slotNumber)
+        assertFalse(result.problems.any { it.issue == PrescriptionImportIssue.INVALID_ROUTINE })
+    }
+
+    @Test
+    fun aReconciledLoadThatCannotCarryAClusterFailsWithSlotDetail() {
+        val cluster = ClusterPrescription(
+            kind = ClusterKind.REST_PAUSE,
+            segments = listOf(
+                ClusterSegmentTarget(reps = 6, weightKg = 100.0),
+                ClusterSegmentTarget(reps = 6, weightKg = 100.0)
+            ),
+            restSeconds = 15
+        )
+        val source = entry("gone", weight = 100.0).copy(
+            exerciseName = "Source Press",
+            sets = 2,
+            cluster = ClusterPrescriptionJson.encode(cluster)
+        )
+        val routine = PrescriptionRoutineRecord(
+            name = "Cluster plan",
+            workouts = listOf(
+                PrescriptionWorkoutRecord("Day 1", entries = listOf(source))
+            )
+        )
+        val result = preview(
+            document(listOf(routine)),
+            PrescriptionImportChoices(
+                mapOf("gone" to PrescriptionIdentityChoice.MapTo("user-pushup"))
+            )
+        )
+
+        assertTrue(result.routines.isEmpty())
+        assertFalse(result.canImport)
+        val problem = result.problems.single {
+            it.issue == PrescriptionImportIssue.RECONCILED_CLUSTER_LOAD
+        }
+        assertEquals("gone", problem.exerciseId)
+        assertEquals("Cluster plan", problem.routineName)
+        assertEquals("Day 1", problem.workoutName)
+        assertEquals("Source Press", problem.exerciseName)
+        assertEquals(1, problem.slotNumber)
+        assertFalse(result.problems.any { it.issue == PrescriptionImportIssue.INVALID_ROUTINE })
     }
 
     @Test

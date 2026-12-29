@@ -100,11 +100,7 @@ class MoveWorkoutOccurrenceUseCase(
 ) {
     suspend operator fun invoke(occurrenceId: Long, newEpochDay: Long) {
         val occurrence = requireMoved(occurrenceId)
-        val activation = scheduleRepository.getActivation(occurrence.activationId)
-            ?: throw ScheduleException(
-                "That training block no longer exists",
-                ScheduleFailure.BLOCK_NOT_FOUND
-            )
+        val activation = requireActive(occurrence.activationId)
 
         if (activation.mode == ScheduleMode.SEQUENCE) {
             scheduleRepository.updateOccurrence(
@@ -122,11 +118,7 @@ class MoveWorkoutOccurrenceUseCase(
     /** The resulting dates for the moved occurrence and its pending suffix, without writing. */
     suspend fun preview(occurrenceId: Long, newEpochDay: Long): List<OccurrenceDateChange> {
         val occurrence = requireMoved(occurrenceId)
-        val activation = scheduleRepository.getActivation(occurrence.activationId)
-            ?: throw ScheduleException(
-                "That training block no longer exists",
-                ScheduleFailure.BLOCK_NOT_FOUND
-            )
+        val activation = requireActive(occurrence.activationId)
         if (activation.mode == ScheduleMode.SEQUENCE) {
             return listOf(
                 OccurrenceDateChange(occurrence.id, null, notBeforeEpochDay = newEpochDay)
@@ -135,6 +127,21 @@ class MoveWorkoutOccurrenceUseCase(
         return pendingSuffix(occurrence, activation, newEpochDay).map { (pending, date) ->
             OccurrenceDateChange(pending.id, scheduledEpochDay = date)
         }
+    }
+
+    private suspend fun requireActive(activationId: Long): TrainingActivation {
+        val activation = scheduleRepository.getActivation(activationId)
+            ?: throw ScheduleException(
+                "That training block no longer exists",
+                ScheduleFailure.BLOCK_NOT_FOUND
+            )
+        if (activation.status != ActivationStatus.ACTIVE) {
+            throw ScheduleException(
+                "Only the active block can be rescheduled",
+                ScheduleFailure.ONLY_ACTIVE_BLOCK_CAN_RESCHEDULE
+            )
+        }
+        return activation
     }
 
     private suspend fun requireMoved(occurrenceId: Long): WorkoutOccurrence {

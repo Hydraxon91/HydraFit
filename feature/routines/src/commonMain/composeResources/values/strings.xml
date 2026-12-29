@@ -272,6 +272,8 @@
     <string name="routines_prescription_import_problem_equipment">This exercise needs equipment you have not selected.</string>
     <string name="routines_prescription_import_problem_invalid_choice">That choice is no longer available.</string>
     <string name="routines_prescription_import_problem_invalid_routine">One of these routines can’t be rebuilt. Check the file.</string>
+    <string name="routines_prescription_import_problem_reconciled_cluster">%1$s · %2$s · %3$s (slot %4$d) can’t keep its cluster prescription: this exercise’s current load type doesn’t allow it.</string>
+    <string name="routines_prescription_import_problem_reconciled_ordered">%1$s · %2$s · %3$s (slot %4$d) can’t keep its per-set targets: this exercise’s current load type doesn’t allow them.</string>
     <string name="routines_prescription_commit_nothing">There is nothing left to import.</string>
     <string name="routines_prescription_commit_exists">An exercise in this file now exists. Read the file again and review.</string>
     <string name="routines_prescription_commit_not_importable">This file still has something to resolve before it can be imported.</string>

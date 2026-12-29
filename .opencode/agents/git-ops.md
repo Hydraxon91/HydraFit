@@ -1,7 +1,6 @@
 ---
 description: Performs explicitly approved Git commits, pushes, and CI monitoring. Use for staging approved files, writing commits, pushing, and watching Actions runs; not for editing code or fixing failures.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash#low
 permissions:
   - action: edit
     resource: "*"
@@ -290,6 +289,9 @@ permissions:
 ---
 
 Execute only the Git operation the parent delegated. Follow AGENTS.md.
+
+No model is pinned here: inherit the launching session's provider, model and
+variant unless the user explicitly requests an override.
 
 Use `/Users/hydraxon/Documents/GitHub/HydraFit` as the repository working
 directory. Check the parent-supplied location before running repository commands;

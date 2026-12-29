@@ -4628,6 +4628,57 @@ class WorkoutLoggerViewModelTest {
     }
 
     @Test
+    fun aStaleGuidedCompletionDoesNotClearANewerContextState() = runTest(dispatcher) {
+        val writeGate = CompletableDeferred<Unit>()
+        val repository = FakeWorkoutLogRepository().apply { addGate = writeGate }
+        val schedule = MutableWorkoutScheduleRepository()
+        schedule.set(blockActivation(), twoOccurrences(), selectedOccurrenceId = 30L)
+        val viewModel = occurrenceViewModel(repository, schedule, guided = true)
+        advanceUntilIdle()
+
+        viewModel.confirmGuidedSet(40L)
+        runCurrent()
+        schedule.set(blockActivation(), twoOccurrences(), selectedOccurrenceId = 31L)
+        advanceUntilIdle()
+        // The newer context has its own transient state while the older write is still in flight.
+        viewModel.onWarmupToggled(true)
+
+        writeGate.complete(Unit)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.isWarmup)
+        assertFalse(state.guidedSetWriteFailed)
+        val logged = repository.all().single()
+        assertEquals(30L, logged.occurrenceId)
+        assertEquals(40L, logged.occurrenceEntryId)
+    }
+
+    @Test
+    fun cancellingAGuidedWriteReleasesTheSubmissionGuardWithoutReportingFailure() =
+        runTest(dispatcher) {
+            val writeGate = CompletableDeferred<Unit>()
+            val repository = FakeWorkoutLogRepository().apply { addGate = writeGate }
+            val schedule = MutableWorkoutScheduleRepository()
+            schedule.set(blockActivation(), twoOccurrences(), selectedOccurrenceId = 30L)
+            val viewModel = occurrenceViewModel(repository, schedule, guided = true)
+            advanceUntilIdle()
+
+            viewModel.confirmGuidedSet(40L)
+            runCurrent()
+            writeGate.cancel()
+            advanceUntilIdle()
+
+            assertTrue(repository.all().isEmpty())
+            assertFalse(viewModel.state.value.guidedSetWriteFailed)
+
+            // The released guard accepts a fresh confirmation.
+            viewModel.confirmGuidedSet(40L)
+            advanceUntilIdle()
+            assertEquals(1, repository.all().size)
+        }
+
+    @Test
     fun aSuccessfulManualSetWithAFailedRefreshIsNotReportedAsUnsaved() = runTest(dispatcher) {
         val repository = FakeWorkoutLogRepository()
         val viewModel = viewModel(repository)
@@ -5730,6 +5781,45 @@ class WorkoutLoggerViewModelTest {
         assertEquals(1, sessions.all().size)
         // The created backdated session is written closed at the chosen time.
         assertEquals(chosen, sessions.all().single().endedAtMillis)
+    }
+
+    @Test
+    fun concurrentBackdatedManualAndDraftWritesShareOneCreatedSession() = runTest(dispatcher) {
+        val logs = FakeWorkoutLogRepository()
+        val sessions = FakeWorkoutSessionRepository()
+        val viewModel = viewModel(
+            repository = logs,
+            sessionRepository = sessions,
+            timeMillis = MONDAY,
+            acceptedPlan = acceptedPlan(listOf("back-squat"), suggestedWeightKg = 100.0)
+        )
+        advanceUntilIdle()
+        val chosen = MONDAY - 3 * DAY
+        assertTrue(viewModel.onPerformedAtChanged(chosen))
+        val draft = viewModel.state.value.draftSets.single()
+
+        val createGate = CompletableDeferred<Unit>()
+        sessions.createGate = createGate
+        viewModel.confirmDraft(draft)
+        runCurrent()
+        assertTrue(logs.all().isEmpty())
+
+        // A manual submission for the same backdated time starts while the draft write is waiting
+        // for the session write; both must resolve to the one created session.
+        viewModel.onExerciseSelected("bench-press")
+        viewModel.onRepsChanged("5")
+        viewModel.onWeightChanged("50")
+        viewModel.log()
+        runCurrent()
+
+        createGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, sessions.all().size)
+        val sets = logs.all()
+        assertEquals(4, sets.size)
+        assertEquals(1, sets.map { it.sessionId }.toSet().size)
+        assertTrue(sets.all { it.performedAtMillis == chosen })
     }
 
     @Test
@@ -12824,8 +12914,13 @@ class WorkoutLoggerViewModelTest {
             if (initialSession != null) add(initialSession)
         }
         private val openSession = MutableStateFlow(initialSession)
+        var createGate: CompletableDeferred<Unit>? = null
 
         override suspend fun create(session: WorkoutSession) {
+            createGate?.let { gate ->
+                createGate = null
+                gate.await()
+            }
             sessions.add(session)
             if (session.endedAtMillis == null) openSession.value = session
         }

@@ -13,6 +13,7 @@ import com.hydrafit.app.core.domain.engine.FrozenPlanExplanation
 import com.hydrafit.app.core.domain.engine.PlanAttribution
 import com.hydrafit.app.core.domain.engine.PlanHistoryRepository
 import com.hydrafit.app.core.domain.engine.PlannerEngineId
+import com.hydrafit.app.core.domain.engine.SlotProgressionPolicy
 import com.hydrafit.app.core.domain.engine.SlotProgressionPolicyJson
 import com.hydrafit.app.core.domain.engine.SlotSetTargets
 import com.hydrafit.app.core.domain.engine.SlotSetTargetsJson
@@ -111,6 +112,11 @@ class SqlDelightPlanHistoryRepository(private val database: HydraFitDatabase) :
         newLoadCapability: ExerciseLoadCapability,
         newLoadKind: LoadKind
     ) {
+        val existing = queries.selectEntryAtPosition(
+            position = position.toLong(),
+            planId = planId,
+            dayIndex = dayIndex.toLong()
+        ).executeAsOneOrNull() ?: return
         substituteWithProvenance(
             planId = planId,
             dayIndex = dayIndex,
@@ -120,6 +126,13 @@ class SqlDelightPlanHistoryRepository(private val database: HydraFitDatabase) :
             newWeightKg = newWeightKg,
             newLoadCapability = newLoadCapability,
             newLoadKind = newLoadKind,
+            newReps = existing.reps?.toInt(),
+            newDurationSeconds = existing.durationSeconds?.toInt(),
+            newDistanceMeters = existing.distanceMeters?.toInt(),
+            newForceNewtons = existing.forceNewtons,
+            newProgressionPolicy = existing.progressionPolicy?.let(
+                SlotProgressionPolicyJson::decode
+            ),
             setTargets = null,
             explanation = null
         )
@@ -134,16 +147,26 @@ class SqlDelightPlanHistoryRepository(private val database: HydraFitDatabase) :
         newWeightKg: Double?,
         newLoadCapability: ExerciseLoadCapability,
         newLoadKind: LoadKind,
+        newReps: Int?,
+        newDurationSeconds: Int?,
+        newDistanceMeters: Int?,
+        newForceNewtons: Double?,
+        newProgressionPolicy: SlotProgressionPolicy?,
         setTargets: SlotSetTargets?,
         explanation: ExerciseTargetExplanation?
     ) {
         queries.transaction {
-            val updated = queries.updateEntryExerciseIdAtPosition(
+            val updated = queries.updateEntrySubstitutionAtPosition(
                 newExerciseId = newExerciseId,
                 newExerciseName = newExerciseName,
                 newWeightKg = newWeightKg,
                 newLoadCapability = newLoadCapability.name,
                 newLoadKind = newLoadKind.name,
+                reps = newReps?.toLong(),
+                durationSeconds = newDurationSeconds?.toLong(),
+                distanceMeters = newDistanceMeters?.toLong(),
+                forceNewtons = newForceNewtons,
+                progressionPolicy = newProgressionPolicy?.let(SlotProgressionPolicyJson::encode),
                 setTargets = setTargets?.let(SlotSetTargetsJson::encode),
                 position = position.toLong(),
                 planId = planId,

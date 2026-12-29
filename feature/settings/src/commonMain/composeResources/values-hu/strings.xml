@@ -191,6 +191,7 @@
     <string name="settings_backup_export_encrypt">A fájl titkosítása jelszóval</string>
     <string name="settings_backup_export_password_hint">Az automatikus mentések saját jelszót használnak; ez a fájl az itt megadott jelszót kapja.</string>
     <string name="settings_backup_export_plain_disclosure">Titkosítás nélkül bárki elolvashatja az adatait, aki hozzáfér a fájlhoz.</string>
+    <string name="settings_backup_export_encryption_lost">A képernyő újralétrehozásakor a titkosítási jelszó törlődött, ezért nem mentődött biztonsági mentés. Próbálja újra az exportálást.</string>
     <string name="settings_backup_export_encrypted_disclosure">A fájl megnyitásához erre a jelszóra lesz szüksége. Nem állítható vissza.</string>
     <string name="settings_backup_password">Jelszó</string>
     <string name="settings_backup_password_confirm">Jelszó megerősítése</string>

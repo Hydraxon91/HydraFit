@@ -272,6 +272,8 @@
     <string name="routines_prescription_import_problem_equipment">Diese Übung braucht Ausrüstung, die du nicht ausgewählt hast.</string>
     <string name="routines_prescription_import_problem_invalid_choice">Diese Auswahl ist nicht mehr verfügbar.</string>
     <string name="routines_prescription_import_problem_invalid_routine">Eine dieser Routinen kann nicht wiederhergestellt werden. Prüfe die Datei.</string>
+    <string name="routines_prescription_import_problem_reconciled_cluster">%1$s · %2$s · %3$s (Slot %4$d) kann die Cluster-Vorgabe nicht behalten: Der aktuelle Lasttyp dieser Übung erlaubt sie nicht.</string>
+    <string name="routines_prescription_import_problem_reconciled_ordered">%1$s · %2$s · %3$s (Slot %4$d) kann die Ziele pro Satz nicht behalten: Der aktuelle Lasttyp dieser Übung erlaubt sie nicht.</string>
     <string name="routines_prescription_commit_nothing">Es ist nichts mehr zu importieren.</string>
     <string name="routines_prescription_commit_exists">Eine Übung aus dieser Datei existiert jetzt. Lies die Datei erneut ein und prüfe sie.</string>
     <string name="routines_prescription_commit_not_importable">Diese Datei hat noch etwas zu klären, bevor sie importiert werden kann.</string>

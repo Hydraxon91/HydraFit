@@ -1,0 +1,4 @@
+<resources>
+    <string name="shortcut_train_short">Trainen</string>
+    <string name="shortcut_train_long">Trainen openen</string>
+</resources>

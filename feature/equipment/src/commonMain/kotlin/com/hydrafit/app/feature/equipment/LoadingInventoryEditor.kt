@@ -7,6 +7,7 @@ import com.hydrafit.app.core.domain.equipment.MAX_LOADING_TICKS
 import com.hydrafit.app.core.domain.equipment.OwnedPlate
 import com.hydrafit.app.core.domain.equipment.formatNativeTicks
 import com.hydrafit.app.core.domain.equipment.parseNativeTicks
+import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 
 /** The inventory's own unit. Amounts stay in this unit; nothing here converts or reinterprets them. */
 enum class LoadingUnitOption(val storageId: String) {
@@ -97,7 +98,8 @@ data class LoadingInventoryEditorState(
     val isSaving: Boolean = false,
     /** The active profile changed mid-save: reopen the editor instead of retrying into a new profile. */
     val staleContext: Boolean = false,
-    val failure: LoadingEditorFailure? = null
+    val failure: LoadingEditorFailure? = null,
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 ) {
     val isOpen: Boolean
         get() = open
@@ -153,7 +155,7 @@ data class LoadingInventoryEditorState(
         }
         val ownedPlates = ArrayList<OwnedPlate>(plates.size)
         plates.forEach { draft ->
-            val weight = draft.weightInput.nativeTicksOrNull()
+            val weight = draft.weightInput.localizedNativeTicksOrNull(numberFormat)
                 ?: return LoadingDraftResult.Invalid(LoadingEditorFailure.PLATE_VALUE)
             if (weight !in 1..MAX_LOADING_TICKS) {
                 return LoadingDraftResult.Invalid(LoadingEditorFailure.PLATE_VALUE)
@@ -182,9 +184,9 @@ data class LoadingInventoryEditorState(
             if (bars.any { it.id == id }) {
                 return LoadingDraftResult.Invalid(LoadingEditorFailure.NAME_DUPLICATE)
             }
-            val weight = draft.weightInput.nativeTicksOrNull()
+            val weight = draft.weightInput.localizedNativeTicksOrNull(numberFormat)
                 ?: return LoadingDraftResult.Invalid(LoadingEditorFailure.AMOUNT_RANGE)
-            val collar = draft.collarInput.nativeTicksOrNull()
+            val collar = draft.collarInput.localizedNativeTicksOrNull(numberFormat)
                 ?: return LoadingDraftResult.Invalid(LoadingEditorFailure.AMOUNT_RANGE)
             if (weight !in 0..MAX_LOADING_TICKS || collar !in 0..MAX_LOADING_TICKS) {
                 return LoadingDraftResult.Invalid(LoadingEditorFailure.AMOUNT_RANGE)
@@ -206,13 +208,13 @@ data class LoadingInventoryEditorState(
             }
             val resolved = when (draft.mode) {
                 DumbbellDraftMode.FIXED_VALUES ->
-                    draft.fixedInput.toFixedValueList()
+                    draft.fixedInput.toFixedValueList(numberFormat)
                         ?: return LoadingDraftResult.Invalid(
                             LoadingEditorFailure.DUMBBELL_FIXED_VALUE
                         )
 
                 DumbbellDraftMode.ADJUSTABLE_RANGE ->
-                    draft.toAdjustableRange()
+                    draft.toAdjustableRange(numberFormat)
                         ?: return LoadingDraftResult.Invalid(LoadingEditorFailure.DUMBBELL_RANGE)
             }
             dumbbells += resolved.copy(id = id, name = name)
@@ -232,35 +234,44 @@ data class LoadingInventoryEditorState(
          * Opens a draft over a stored inventory. Existing weights are copied verbatim in their own
          * unit, and a populated inventory locks the unit rather than reinterpreting anything.
          */
-        fun forInventory(inventory: LoadingInventory, token: Long): LoadingInventoryEditorState =
-            LoadingInventoryEditorState(
-                open = true,
-                token = token,
-                unit = LoadingUnitOption.fromStorage(inventory.unit),
-                unitLocked = inventory.plates.isNotEmpty() ||
-                    inventory.bars.isNotEmpty() ||
-                    inventory.dumbbells.isNotEmpty(),
-                plates = inventory.plates.map {
-                    OwnedPlateDraft(formatNativeTicks(it.weightTicks), it.count.toString())
-                },
-                bars = inventory.bars.map {
-                    LoadingBarDraft(
-                        sourceId = it.id,
-                        name = it.name,
-                        weightInput = formatNativeTicks(it.weightTicks),
-                        collarInput = formatNativeTicks(it.collarTicks)
-                    )
-                },
-                dumbbells = inventory.dumbbells.map { it.toDraft() }
-            )
+        fun forInventory(
+            inventory: LoadingInventory,
+            token: Long,
+            numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+        ): LoadingInventoryEditorState = LoadingInventoryEditorState(
+            open = true,
+            token = token,
+            numberFormat = numberFormat,
+            unit = LoadingUnitOption.fromStorage(inventory.unit),
+            unitLocked = inventory.plates.isNotEmpty() ||
+                inventory.bars.isNotEmpty() ||
+                inventory.dumbbells.isNotEmpty(),
+            plates = inventory.plates.map {
+                OwnedPlateDraft(formatNativeTicks(it.weightTicks), it.count.toString())
+            },
+            bars = inventory.bars.map {
+                LoadingBarDraft(
+                    sourceId = it.id,
+                    name = it.name,
+                    weightInput = formatNativeTicks(it.weightTicks),
+                    collarInput = formatNativeTicks(it.collarTicks)
+                )
+            },
+            dumbbells = inventory.dumbbells.map { it.toDraft() }
+        )
     }
 }
 
-/** The stored unit amount as a raw decimal, or null when the text is not an exact native amount. */
-private fun String.nativeTicksOrNull(): Int? {
+/** The stored unit amount with the active locale's decimal separator, or null when invalid. */
+internal fun String.localizedNativeTicksOrNull(format: PresentationNumberFormat): Int? {
     val text = trim()
     if (text.isEmpty()) return null
-    return runCatching { parseNativeTicks(text) }.getOrNull()
+    val normalized = if (format.decimalSeparator == '.') {
+        text
+    } else {
+        text.replace(format.decimalSeparator, '.')
+    }
+    return runCatching { parseNativeTicks(normalized) }.getOrNull()
 }
 
 private fun String.isValidLoadingName(): Boolean =
@@ -288,10 +299,12 @@ private fun LoadingDumbbell.toDraft(): LoadingDumbbellDraft = if (fixedTicks.isN
     )
 }
 
-private fun LoadingDumbbellDraft.toAdjustableRange(): LoadingDumbbell? {
-    val minimum = minimumInput.nativeTicksOrNull() ?: return null
-    val maximum = maximumInput.nativeTicksOrNull() ?: return null
-    val increment = incrementInput.nativeTicksOrNull() ?: return null
+private fun LoadingDumbbellDraft.toAdjustableRange(
+    format: PresentationNumberFormat
+): LoadingDumbbell? {
+    val minimum = minimumInput.localizedNativeTicksOrNull(format) ?: return null
+    val maximum = maximumInput.localizedNativeTicksOrNull(format) ?: return null
+    val increment = incrementInput.localizedNativeTicksOrNull(format) ?: return null
     if (minimum !in 1..MAX_LOADING_TICKS) return null
     if (maximum !in minimum..MAX_LOADING_TICKS) return null
     if (increment !in 1..MAX_LOADING_TICKS) return null
@@ -305,10 +318,10 @@ private fun LoadingDumbbellDraft.toAdjustableRange(): LoadingDumbbell? {
     )
 }
 
-private fun String.toFixedValueList(): LoadingDumbbell? {
+private fun String.toFixedValueList(format: PresentationNumberFormat): LoadingDumbbell? {
     val parts = split(',').map { it.trim() }
     if (parts.isEmpty() || parts.any { it.isEmpty() }) return null
-    val values = parts.map { it.nativeTicksOrNull() ?: return null }
+    val values = parts.map { it.localizedNativeTicksOrNull(format) ?: return null }
     if (values.any { it !in 1..MAX_LOADING_TICKS }) return null
     if (values.distinct().size != values.size) return null
     return LoadingDumbbell(id = "", name = "", fixedTicks = values)

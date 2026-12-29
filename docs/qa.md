@@ -1591,7 +1591,8 @@ existing TalkBack waivers remain unchanged. This is builder verification, not re
 - Plan slots now carry a user-set measure: SplitBuilder's per-slot measure action edits reps or
   whole seconds; a draft edit is state-only and carries into acceptance, an accepted-plan edit
   persists in place like a swap (id and acceptance time kept, frozen volume assessment and slot
-  reasons untouched), swap preserves the replaced slot's measure, and plan-to-routine conversion
+  reasons untouched), swap preserves the replaced slot's measure (superseded in 0.15.8: replacement
+  adopts the candidate's natural measure), and plan-to-routine conversion
   carries it. The engines still never invent durations, and regeneration yields a fresh rep-based
   plan.
 - `54.sqm` rebuilds `planHistoryEntry` for nullable `reps` plus `durationSeconds` (allocation-history
@@ -5892,3 +5893,121 @@ Not verified on screen:
   Decisions Made).
 - German, Czech and Dutch names are not reviewed by a speaker; the Hungarian list was approved by the
   maintainer on 2026-11-30.
+
+**Replacement adopts the candidate's natural measure (2026-12-22).** Reported by the maintainer:
+replacing a timed exercise such as plank with a non-timed exercise left the replacement timed. Cause:
+`replacementOccurrenceEntry` and `SubstituteExerciseUseCase` copied the old slot's
+`reps`/`durationSeconds`/`distanceMeters`/`forceNewtons`, and the occurrence write validation
+required the old measure to match. Decision (Option A): replacement and swap adopt the candidate's
+natural measure — a built-in timed default (plank 30 seconds, no load, no rep policy/targets), else
+counted reps in the goal's range with the candidate's own progression policy; a rep-preserving swap
+keeps its reps and policy. `PlanHistoryRepository.substituteWithProvenance` now persists the measure
+and progression policy in the same in-place update. Updated living docs: `docs/architecture.md`,
+`docs/planner-deterministic.md`, `.opencode/skills/hydrafit-mechanics/references/planning.md` and
+`features.md`.
+
+- **0.16.x implementation in progress.** Includes replacement measure adoption, cluster/timed
+  replacement protections, occurrence cluster persistence, added-load replacement validation,
+  duplicate-submit/state guards, encrypted-export fail-closed, nav stack preservation, debug-only
+  Compose tooling, localized shortcut labels, notification language application, safe links,
+  equipment editor fixes, station-grid load rounding (30/35 kg machine step), planner arm-exercise
+  caps/remainder carry/deload presence, and the three-tier searchable replacement picker (same
+  pattern, close, all). Full verification and device acceptance remain pending; see the 0.16.x plan
+  in `PLANS.md`.
+
+Automated (fresh runs, 2026-12-22, `--rerun-tasks`):
+- `:core:domain:testAndroidHostTest`, `:core:database:testAndroidHostTest` and
+  `:feature:splitbuilder:testAndroidHostTest`: 91 tasks executed, 0 inherited, passed; new
+  regressions cover timed-to-rep and rep-to-plank replacement in occurrence replacement and
+  accepted-plan swap, active-block swap state, persisted plan measure/policy substitution, and
+  occurrence write validation accepting the candidate's measure while rejecting the old one.
+- `:feature:logger:testAndroidHostTest` and `:shared:testAndroidHostTest`: 309 tasks executed,
+  0 inherited, passed.
+- `ktlintCheck` for `:core:domain`, `:core:database` and `:feature:splitbuilder`: 42 tasks
+  executed, 0 inherited, passed.
+- Final 0.16.0 verification (2026-12-29, `--rerun-tasks`): `testAndroidHostTest` plus
+  `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed; ktlintCheck across
+  domain/database/network/logger/settings/splitbuilder/routines/equipment/progress/fatigueheatmap/
+  shared/androidApp — 218 tasks executed, 0 inherited, passed; release merged manifest contains no
+  Compose `PreviewActivity` after removing tooling from library modules.
+- Feature/platform read-only review fixes committed in `63c791e6`: stale guided-write completion
+  no longer clears a newer logging context's editor/live state; the Equipment-over-Plan tab fallback
+  pops the pushed child without saving it before preserving the underlying tab; empty search results
+  use a dedicated no-matches message. Domain/planner review fixes in `c75f551f`: final-day 1-set arm
+  remainder reaches the weekly target, replacement load validation rejects crafted legacy numeric
+  loads, and backup bounds have regression coverage.
+- Additional closure in `084462d7`: slot-progression suggestions consume active machine/station
+  grids and resolve a colliding bar/dumbbell identity by the slot's equipment kind; moving a pending
+  occurrence in a cancelled block is rejected; concurrent backdated manual/draft session resolution
+  is serialized. Final fresh verification after this commit: `testAndroidHostTest` plus
+  `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed; ktlintCheck across all changed
+  modules — 218 tasks executed, 0 inherited, passed.
+- 0.16.1/0.16.2 decisions and regressions in `9749ee04`..`5fefbe76`: named-equipment progression
+  solves pound inventory grids in native ticks and converts back (`9749ee04`; previously held
+  `EQUIPMENT_UNRESOLVED`); a reconciled load type that cannot carry an imported cluster or ordered
+  targets fails closed with a slot-specific `RECONCILED_CLUSTER_LOAD`/`RECONCILED_ORDERED_TARGETS_LOAD`
+  problem naming routine, workout, exercise and slot (`489be9a2`); a later saved plan edit replacing
+  an earlier logger-side measure change is documented and covered (`4672d725`). Regression coverage
+  added for stale guided completion/cancellation and concurrent backdated session resolution
+  (`fb96dd8d`), routine save/activation guards and surfaced schedule failures (`750f880c`), encrypted
+  export fail-closed decisions (`142491ac`), failed tab-reselection fallback state (`904e8ae7`) and
+  the process-level notification language contract (`5fefbe76`). Final fresh verification after these
+  commits: `testAndroidHostTest` plus `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited,
+  passed; ktlintCheck across the six changed modules — 115 tasks executed, 0 inherited, passed.
+
+**0.16.0 release-candidate verification (2026-12-29).** Release gate passed fresh (`--rerun-tasks`,
+`release-gate-016.log`): `testAndroidHostTest`, `:core:database:verifySqlDelightMigration`,
+`ktlintCheck`, `:androidApp:assembleDebug`, `:androidApp:lintVitalRelease`,
+`:shared:compileKotlinIosSimulatorArm64` and `:core:network:compileKotlinIosSimulatorArm64` — 979
+tasks executed, 0 inherited, passed.
+
+Debug candidate installed on `emulator-5554` (`sdk_gphone16k_arm64`, Android 17, Hungarian) over the
+retained `0.15.7-dev-fddf570c-dirty` install. That tree differs from tag `v0.15.7` only in
+`PLANS.md`, `docs/qa.md` and `docs/release-notes/v0.15.7.md`; 0.16 has no schema migration
+(`PlanHistory.sq` query-only change), so this is the retained-data pinned-tag upgrade. After launch
+the existing active guided block still showed `Day 1` with `Szettek: 2 / 12`, and Manage plan still
+showed the saved four-day plan (`A terv mentve`).
+
+Seen on the emulator (read-only navigation and unsaved dialogs only; artifacts under
+`/tmp/hydrafit-016-*`, screenshots viewed):
+- **Workout replacement picker.** Workout overview on the first slot showed `Csere`; it opened
+  `Csere ehhez az edzéshez` with the `Azonos mozgásminta` group listing five alternatives and their
+  target/weight notes. Searching `zzzz` showed `Nincs a keresésnek megfelelő gyakorlat.`; `Mégse`
+  returned to the overview with the slot unchanged (`replacement-picker.png`,
+  `replacement-no-matches.png`).
+- **Manage plan swap picker.** Expanding `1. nap - Felsőtest` showed the three exercises;
+  `Módosítás a tervben` opened `Ferde fekvenyomás rúddal módosítása a tervben` with same-pattern
+  candidates. Searching `zzzz` showed the no-match message; `Mégse` returned to the plan
+  (`swap-dialog.png`, `swap-no-matches.png`).
+- **Equipment station setup.** Equipment → Inventory & stations showed the empty `Állomások` state;
+  `Állomás hozzáadása` opened the station dialog with `Mentett lépéstartomány` fields
+  `Minimum (kg)`, `Maximum (kg)` and `Lépésköz (kg)`, then `Mégse` left no station added
+  (`station-dialog.png`).
+- **Backup encryption options.** Settings → Backup & data → export options showed the encryption
+  toggle; enabling it revealed `Jelszó` and `Jelszó megerősítése`, the recovery warning and kept
+  export disabled until a matching password; `Mégse` closed it with no file written
+  (`export-encrypted-options.png`).
+- **Launcher shortcut metadata.** `cmd shortcut get-shortcuts com.hydrafit.app` listed `open_train`
+  with `shortcut_train_short`/`shortcut_train_long` resource ids and the `OPEN_TAB=LOG` intent; the
+  English device locale resolved `Train`/`Open Train`, and the localized resources exist for all five
+  languages.
+
+Not verified on screen: the actual replacement/swap write (measure adoption and cluster refusal),
+planner arm/station load output (no synthetic station created to preserve retained data), the
+encrypted-export password-loss path after Activity recreation and a full backup/restore, notification
+language in a receiver-started process, launcher long-press shortcut display and translated labels,
+and the remaining `docs/open-items.md` device checks (instruction demo links, Train shortcut launch
+behavior, weekly card, pull strength, history day headings, confirmation dialogs, five-day planner,
+live Groq plan and published-APK verification). No persisted data, file, preference or permission was
+changed; the app was left on Train with dialogs closed and the keyboard hidden. The host regressions
+cover the notification-language wiring and export fail-closed decision, but do not replace those
+device checks.
+
+Independent post-execution review closure: targeted closure at `88a19065` (base `8f21be95`) returned
+`[APPROVED]` with two minor mechanical findings — R016-01 (missing regression for the replacement
+load-kind guard) and R016-02 (stale release row in `docs/open-items.md`). Both were fixed in
+`5055737d`; a targeted closure re-check returned `[APPROVED]` with no new findings. Fresh verification
+for the closure fix: `:core:database:testAndroidHostTest` — 19 tasks executed, 0 inherited, passed;
+`:core:database:ktlintCheck` — 12 tasks executed, 0 inherited, passed; `testAndroidHostTest` plus
+`:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed. Remaining limits are the device
+items above; publication remains separately gated.

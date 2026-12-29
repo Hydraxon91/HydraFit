@@ -13,7 +13,6 @@ import com.hydrafit.app.core.domain.equipment.LoadingInventory
 import com.hydrafit.app.core.domain.equipment.MAX_LOADING_TICKS
 import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.equipment.StationLoadBasis
-import com.hydrafit.app.core.domain.equipment.parseNativeTicks
 import com.hydrafit.app.core.domain.fatigue.MuscleGroup
 import com.hydrafit.app.core.userdata.equipment.CustomExerciseException
 import com.hydrafit.app.core.userdata.equipment.CustomExerciseFailureReason
@@ -743,7 +742,7 @@ class EquipmentProfilerViewModel(
         _state.update {
             it.copy(
                 loadingEditor = LoadingInventoryEditorState
-                    .forInventory(inventory, loadingDraftToken)
+                    .forInventory(inventory, loadingDraftToken, numberFormat)
             )
         }
     }
@@ -872,7 +871,8 @@ class EquipmentProfilerViewModel(
                 calculator = it.calculator.copy(
                     selectedId = equipmentId,
                     result = null,
-                    failure = null
+                    failure = null,
+                    isRunning = false
                 )
             )
         }
@@ -883,9 +883,10 @@ class EquipmentProfilerViewModel(
         _state.update {
             it.copy(
                 calculator = it.calculator.copy(
-                    targetInput = value.filter { char -> char.isDigit() || char == '.' },
+                    targetInput = decimalEquipmentInput(value, numberFormat),
                     result = null,
-                    failure = null
+                    failure = null,
+                    isRunning = false
                 )
             )
         }
@@ -902,8 +903,8 @@ class EquipmentProfilerViewModel(
         val equipmentId = calculator.selectedId ?: return
         if (calculator.isRunning) return
         val inventory = activeProfile?.loadingInventory ?: return
-        val targetTicks = runCatching { parseNativeTicks(calculator.targetInput.trim()) }
-            .getOrNull()
+        val targetTicks = calculator.targetInput
+            .localizedNativeTicksOrNull(numberFormat)
         val failure = when {
             targetTicks == null -> LoadingCalculatorFailure.INVALID_TARGET
             targetTicks !in 0..MAX_LOADING_TICKS -> LoadingCalculatorFailure.OUT_OF_RANGE

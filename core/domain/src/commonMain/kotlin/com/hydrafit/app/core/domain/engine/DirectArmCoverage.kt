@@ -67,19 +67,35 @@ object DirectArmCoverage {
         sessionLength: SessionLength = SessionLength.DEFAULT
     ): Int {
         val pattern = armPatterns[muscle] ?: return accessorySets
-        val slotsPerDayScale = if (sessionLength == SessionLength.LONGER) 2 else 1
         val slots = focuses.sumOf { focus ->
             if (pattern !in isolationPatternsFor(focus)) {
                 0
-            } else if (focus == SplitFocus.PUSH || focus == SplitFocus.PULL) {
-                SINGLE_ARM_DAY_SLOTS * slotsPerDayScale
             } else {
-                SHARED_ARM_DAY_SLOTS * slotsPerDayScale
+                armExerciseSlotsPerFocus(focus, sessionLength)
             }
         }
         if (slots == 0) return accessorySets
         return maxOf(accessorySets, (targetSets + slots - 1) / slots)
     }
+
+    /**
+     * The maximum number of arm-isolation exercises one arm may get on a day of [focus]. An
+     * upper/full-body day holds one per arm and a push/pull day two; a Longer session doubles that
+     * room. Capping the loop here prevents paced-share remainders from adding extra exercises.
+     */
+    fun armExerciseSlotsPerFocus(
+        focus: SplitFocus,
+        sessionLength: SessionLength = SessionLength.DEFAULT
+    ): Int {
+        val longerScale = if (sessionLength == SessionLength.LONGER) 2 else 1
+        return when (focus) {
+            SplitFocus.PUSH, SplitFocus.PULL -> SINGLE_ARM_DAY_SLOTS * longerScale
+            SplitFocus.UPPER, SplitFocus.FULL_BODY -> SHARED_ARM_DAY_SLOTS * longerScale
+            SplitFocus.LEGS, SplitFocus.LOWER -> 0
+        }
+    }
+
+    const val DELOAD_TARGET_SETS_PER_MUSCLE = 2
 
     private const val SINGLE_ARM_DAY_SLOTS = 2
     private const val SHARED_ARM_DAY_SLOTS = 1
@@ -92,6 +108,14 @@ object DirectArmCoverage {
     fun qualifies(exercise: Exercise, muscle: MuscleGroup): Boolean =
         exercise.movementPattern == armPatterns[muscle] &&
             (exercise.effectiveInvolvements[muscle] ?: 0.0) > 0.0
+
+    fun appearsOnLaterArmDay(
+        muscle: MuscleGroup,
+        focuses: List<SplitFocus>,
+        dayIndex: Int
+    ): Boolean = armPatterns[muscle]?.let { pattern ->
+        focuses.drop(dayIndex + 1).any { pattern in isolationPatternsFor(it) }
+    } == true
 
     fun muscleFor(exercise: Exercise): MuscleGroup? = armPatterns.keys
         .firstOrNull { muscle -> qualifies(exercise, muscle) }

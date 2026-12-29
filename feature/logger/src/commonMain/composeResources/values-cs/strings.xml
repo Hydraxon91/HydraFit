@@ -85,10 +85,16 @@
     <string name="logger_short_rest_coaching">U cviku %1$s byly vaše poslední dva živé odpočinky kratší než zvolená doba odpočinku. Zvažte delší odpočinek, pokud se vám to hodí; jde o radu, nikoli o měření zotavení.</string>
     <string name="logger_short_rest_dismiss">Zavřít radu</string>
     <string name="logger_replace">Nahradit pro tento trénink</string>
-    <string name="logger_replace_note">Změní se jen tento naplánovaný trénink. Série a opakování zůstanou stejné; náhrada používá vlastní historii zátěže. Zvolením možnosti změnu potvrdíte.</string>
+    <string name="logger_replace_note">Změní se jen tento naplánovaný trénink. Série zůstávají stejné; náhrada použije vlastní měřítko a historii zátěže. Zvolením možnosti změnu potvrdíte.</string>
+    <string name="logger_replace_search">Hledat cviky</string>
+    <string name="logger_replace_group_same">Stejný pohybový vzorec</string>
+    <string name="logger_replace_group_close">Blízké alternativy</string>
+    <string name="logger_replace_group_all">Všechny cviky</string>
     <string name="logger_replace_loading">Načítání dostupných alternativ…</string>
     <string name="logger_replace_empty">Není k dispozici žádná vhodná alternativa. Zrušením tento cvik ponecháte, nebo použijte stávající akci tréninku Přeskočit či Dokončit částečně.</string>
+    <string name="logger_replace_no_matches">Hledání neodpovídají žádné cviky.</string>
     <string name="logger_replace_recorded">Tato položka cviku už má zaznamenané série, včetně zahřívacích. Její předpis nelze nahradit.</string>
+    <string name="logger_replace_clustered">Tato položka cviku má předpis clusteru, takže ji nelze nahradit. Zrušte ji, chcete-li cvik ponechat.</string>
     <string name="logger_replace_stale">Trénink nebo dostupné volby se změnily. Před dalším pokusem zrušte a znovu otevřete volby.</string>
     <plurals name="logger_replace_target">
         <item quantity="one">%1$s · %2$d série × %3$d opak. · %4$s</item>

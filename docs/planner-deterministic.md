@@ -154,7 +154,11 @@ arm and a push or pull day two (twice that on a Longer session), so a 4-day uppe
 sets gets 3 per arm exercise while push/pull/legs keeps 2 and adds exercises. A higher selection is never
 lowered by this rule, but each arm exercise is then sized to the day's share still owed (at least 2 sets), so
 a 4-set accessory count on a Standard upper/lower week plans one 3-set curl per upper day and on a Longer
-week a 4-set and a 2-set curl. The arm slot ranks its candidates by that arm's own
+week a 4-set and a 2-set curl. A day's arm-exercise count is capped to the documented slot model, and a
+1-set paced remainder carries to the next eligible day instead of adding a tiny extra exercise; these
+caps keep the Upper day of a 5-day AUTO week from taking four arm exercises and crowding out floors.
+A deload targets 2 direct sets per arm and still plans a reduced-set arm exercise instead of dropping arm
+isolation entirely. The arm slot ranks its candidates by that arm's own
 shortfall, then freshness and equipment, so a dip (which credits the lower chest) does not beat a pushdown
 and the triceps exercise rotates between upper days. Compound slots rank patterns by the share of each primary
 muscle's target still missing, so a hinge is not undervalued for its smaller lower-back target. The arm with fewer direct sets is fed first so neither starves, and arm work beyond the
@@ -198,12 +202,18 @@ example, the same skullcrusher on both Tuesday and Thursday.
 - **Default sets:** Balanced 3 compound and 2 accessory, Strength 4 and 3, Hypertrophy 3 and 2, Endurance 2
   and 2.
 - **Timed exercises** (a plank) carry seconds in place of reps and never a load.
+- **Replacement and swap** adopt the candidate's natural measure: a built-in timed exercise takes
+  its timed default (30 seconds, no load, no rep policy/targets), while every other candidate is
+  counted reps. A rep slot keeps its reps and policy; a timed/distance/force slot swapped to a rep
+  exercise starts at the candidate's goal-range rep target with its own progression policy.
 - **Load:** only for external-resistance exercises. The progressed estimated one-rep max for the exercise,
   capped by the recent cap, is converted at the planned reps with the NSCA reps-to-percentage table
   (`SuggestedWeightConfig`: 100% at 1 rep down to 65% at 15) discounted by a reserve buffer of 10% that
   tapers to 2% between 6 and 12 reps, and scaled by 0.8 in a deload. The result is rounded to 2.5 kg, then
-  resolved to a load actually reachable with the saved bars, plates and dumbbells (always at or below the
-  bound), and clamped to the equipment ceiling. With no usable evidence the exercise carries no number and an
+  resolved to a load actually reachable with the saved bars, plates and dumbbells, or the active
+  machine/station min/max/increment grids for the exercise's equipment (always at or below the
+  bound), and clamped to the equipment ceiling. A machine grid such as 30–35 kg step 5 snaps 32.5 to 30
+  and withholds loads below its minimum. With no usable evidence the exercise carries no number and an
   `unavailableReason`.
 - **Added load** (weighted pull-ups) is the recorded number advanced by the success and miss streak rule,
   never estimated from reps and never scaled for a deload.

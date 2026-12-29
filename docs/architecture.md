@@ -294,7 +294,10 @@ prompt and schema builder Groq uses. The
 deterministic candidate ordering (`rankCandidates`/`pickFirstNonSore`) is reused by
 `SubstituteExerciseUseCase` to swap one slot of an accepted plan; when the replaced slot is
 qualifying direct arm work, coverage-preserving replacements are ranked first while other same-pattern
-replacements remain available for explicit user choice.
+replacements remain available for explicit user choice. A swap adopts the candidate's natural
+measure: a built-in timed exercise takes the app's timed default with no load, and every other
+candidate becomes counted reps (a rep slot keeps its reps and policy; a former timed/distance/force
+slot gets the candidate's goal-range starting prescription and policy).
 
 Groq uses a user-supplied key in a separate Android Keystore-backed slot and sends requests directly
 to Groq with the pinned `openai/gpt-oss-120b` model. The legacy Gemini identity remains readable for
@@ -540,7 +543,8 @@ only the plan origin and app-verified adjustments, never model rationale.
 Logged sets and accepted plans capture the data needed to interpret them later, so catalog edits do
 not rewrite history. Domain models are `data class`es (value semantics). A `SubstituteExerciseUseCase`
 swap updates one `planHistoryEntry` in place — the plan keeps its id and acceptance time — and
-snapshots the replacement's name/movement pattern plus a preserved, equipment-clamped weight, so the
+snapshots the replacement's name/movement pattern, its natural measure, its progression policy and a
+preserved, equipment-clamped weight, so the
 swapped slot is self-describing like any other accepted entry.
 
 - **Examples:** `WorkoutSet` carries the involvement snapshot, `weekNumber`/`cycleNumber`/`dayIndex`,
@@ -717,9 +721,11 @@ fatigue is segmented by.
   transaction, the block's master slot (what Repeat copies) and that slot in every `PENDING`
   occurrence of the day with no recorded sets. Each slot changes only while it still holds the
   plan's previous exercise, so a logger-side replacement wins; entry ids, pairing and cluster stay,
-  guided targets clear, and each rewritten occurrence's revision advances. Started, resolved and
-  recorded workouts, and blocks from routines or other plans, are never rewritten. The plan save
-  and the block write are separate transactions: a failure between them leaves the block as it was.
+  guided targets clear, and each rewritten occurrence's revision advances. A later saved plan edit
+  replaces an earlier logger-side per-occurrence measure change on the same pending slot: the plan
+  edit is the newer prescription and keeps the slot's exercise match. Started, resolved and recorded
+  workouts, and blocks from routines or other plans, are never rewritten. The plan save and the
+  block write are separate transactions: a failure between them leaves the block as it was.
 - **Day attribution:** a set logged against an active block occurrence stores that workout's
   explicit zero-based `position` within the frozen activation as its `dayIndex`, so its "Day N" label
   matches the block workout rather than the weekday or the occurrence queue index. A set with no active block
@@ -1120,17 +1126,24 @@ does not reset coaching evidence.
 
 ### 1.17 Occurrence-only exercise replacement
 
-`ReplaceOccurrenceExerciseUseCase` offers eligible same-pattern alternatives for an untouched slot,
-including one in a started occurrence. Any set attributed to the slot, including a warm-up, rejects
+`ReplaceOccurrenceExerciseUseCase` offers every equipment-available, non-excluded alternative for an
+untouched slot, grouped into same-pattern, close (same work class and shared primary muscle), and all
+other exercises with a searchable picker; accepted-plan swaps use the same groups and invalidate the
+volume explanation on a cross-pattern change. Cluster-bearing slots are refused, consistent with the
+measure-change guard. Any set attributed to the slot, including a warm-up, rejects
 replacement; the entry id is the authoritative attribution, so an entry-linked set freezes its entry
 even when its occurrence id is absent or disagrees. The Logger derives the same freeze rule from the
 occurrence's performed sets and hides the replacement action for a frozen slot and for the currently
 started slot, while untouched later slots stay replaceable. The domain guard remains the authority, so
 a stale or forged request is still rejected.
 The candidate uses its own current planner load baseline and existing conversion/ceiling rules;
-missing history means no invented numeric load. Sets/reps and slot identity are preserved, while
-name, pattern, equipment, involvement, unilateral and load metadata are frozen for the replacement.
-Confirmation rechecks choices and revision; `OccurrenceReplacementRepository` checks revision,
+missing history means no invented numeric load. Sets, slot identity and the candidate's natural
+measure are frozen for the replacement: a built-in timed candidate (plank) takes the app's timed
+default with no load and no rep policy/targets, while every other candidate is counted reps (a rep
+slot keeps its reps and policy; a former timed/distance/force slot gets the candidate's goal-range
+starting reps and policy). Name, pattern, equipment, involvement, unilateral and load metadata are
+frozen for the replacement. Confirmation rechecks choices and revision;
+`OccurrenceReplacementRepository` checks revision,
 slot attribution, active context, catalog metadata, equipment and exclusions in the write transaction.
 It updates only that occurrence entry and revision, never the accepted plan, template, future
 occurrences, inventory or preferences. No-candidate choices offer Cancel and point to existing whole-

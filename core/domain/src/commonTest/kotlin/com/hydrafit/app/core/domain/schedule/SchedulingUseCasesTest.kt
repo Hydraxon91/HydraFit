@@ -16,6 +16,7 @@ import com.hydrafit.app.core.domain.engine.SlotSetTargets
 import com.hydrafit.app.core.domain.engine.SplitFocus
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.Exercise
+import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
 import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.fatigue.LoggedSet
 import com.hydrafit.app.core.domain.routine.ClusterKind
@@ -158,7 +159,7 @@ class SchedulingUseCasesTest {
         val useCase = replacementUseCase(replacementCatalog, writer)
         val inputs = replacementInputs().copy(suggestedWeightsKg = mapOf("alternative" to 200.0))
         val choices = useCase.candidates(occurrence.id, occurrence.entries.single().id, inputs)
-        val candidate = choices.alternatives.single()
+        val candidate = choices.alternatives.single { it.exerciseId == "alternative" }
         assertEquals(147.5, candidate.weightKg)
         assertEquals(occurrence.entries.single().sets, candidate.sets)
         assertEquals(occurrence.entries.single().reps, candidate.reps)
@@ -167,6 +168,104 @@ class SchedulingUseCasesTest {
         assertEquals(master, scheduleRepository.getActivation(activationId))
         assertEquals(occurrences.last(), scheduleRepository.getOccurrence(occurrences.last().id))
         assertTrue(logRepository.setsForOccurrence(occurrence.id).isEmpty())
+    }
+
+    @Test
+    fun occurrenceReplacementAdoptsTheCandidatesNaturalMeasure() = runTest {
+        val request = replacementInputs()
+        val crunch = Exercise(
+            id = "crunch",
+            name = "Crunch",
+            requiredEquipment = setOf(EquipmentTag("bodyweight")),
+            primaryMuscles = emptySet(),
+            movementPattern = MovementPattern.CORE,
+            loadCapability = ExerciseLoadCapability.BODYWEIGHT_ONLY
+        )
+        val plank = Exercise(
+            id = "plank",
+            name = "Plank",
+            requiredEquipment = setOf(EquipmentTag("bodyweight")),
+            primaryMuscles = emptySet(),
+            movementPattern = MovementPattern.CORE,
+            loadCapability = ExerciseLoadCapability.BODYWEIGHT_ONLY
+        )
+        val timedOriginal = OccurrenceEntry(
+            exerciseId = "plank",
+            exerciseName = "Plank",
+            movementPattern = MovementPattern.CORE,
+            sets = 3,
+            reps = null,
+            durationSeconds = 30
+        )
+        val repOriginal = timedOriginal.copy(
+            exerciseId = "crunch",
+            exerciseName = "Crunch",
+            reps = 10,
+            durationSeconds = null
+        )
+        val weights = com.hydrafit.app.core.domain.engine.SuggestedWeightConfig()
+
+        val fromTimed = replacementOccurrenceEntry(timedOriginal, crunch, request, 1.0, weights)
+        assertEquals("crunch", fromTimed.exerciseId)
+        assertEquals(10, fromTimed.reps)
+        assertNull(fromTimed.durationSeconds)
+        assertEquals(10, fromTimed.progressionPolicy?.minReps)
+        assertEquals(12, fromTimed.progressionPolicy?.maxReps)
+
+        val toTimed = replacementOccurrenceEntry(repOriginal, plank, request, 1.0, weights)
+        assertEquals("plank", toTimed.exerciseId)
+        assertNull(toTimed.reps)
+        assertEquals(30, toTimed.durationSeconds)
+        assertNull(toTimed.weightKg)
+        assertNull(toTimed.progressionPolicy)
+    }
+
+    @Test
+    fun replacementRefusesAClusterBearingSlot() = runTest {
+        val activationId = activateRoutine(
+            routine().let { base ->
+                base.copy(
+                    workouts = listOf(
+                        base.workouts.first().copy(
+                            entries = listOf(
+                                base.workouts.first().entries.first().copy(
+                                    cluster = ClusterPrescription(
+                                        kind = ClusterKind.DROP_SET,
+                                        segments = listOf(
+                                            ClusterSegmentTarget(8, 80.0),
+                                            ClusterSegmentTarget(6, 70.0)
+                                        ),
+                                        restSeconds = 15
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            },
+            request(replaceActive = false)
+        )
+        val occurrence = scheduleRepository.occurrences(activationId).first()
+        val alternative = catalog.all().first().copy(id = "alternative", name = "Alternative")
+        val replacementCatalog = object : ExerciseCatalog {
+            override suspend fun all() = catalog.all() + alternative
+        }
+        val useCase = replacementUseCase(
+            replacementCatalog,
+            object : OccurrenceReplacementRepository {
+                override suspend fun replaceUntouchedEntry(
+                    occurrenceId: Long,
+                    expectedRevision: Int,
+                    replacement: OccurrenceEntry,
+                    nowMillis: Long
+                ) = error("Cluster replacement must never write")
+            }
+        )
+
+        val error = assertFailsWith<OccurrenceReplacementException> {
+            useCase.candidates(occurrence.id, occurrence.entries.single().id, replacementInputs())
+        }
+        assertEquals(OccurrenceReplacementFailure.CLUSTERED_SLOT, error.reason)
     }
 
     @Test
@@ -191,7 +290,7 @@ class SchedulingUseCasesTest {
         val useCase = replacementUseCase(replacementCatalog, writer)
         val inputs = replacementInputs()
         val choices = useCase.candidates(occurrence.id, occurrence.entries.single().id, inputs)
-        assertNull(choices.alternatives.single().weightKg)
+        assertNull(choices.alternatives.single { it.exerciseId == alternative.id }.weightKg)
         assertFailsWith<OccurrenceReplacementException> {
             useCase(
                 choices,
@@ -907,6 +1006,16 @@ class SchedulingUseCasesTest {
         startOccurrence(occurrence.id)
 
         assertFailsWith<ScheduleException> { move(occurrence.id, 999L) }
+    }
+
+    @Test
+    fun movingAPendingOccurrenceInACancelledBlockIsRejected() = runTest {
+        val oldActivation = activateRoutine(routine(), request(replaceActive = false))
+        val oldOccurrence = scheduleRepository.occurrences(oldActivation).last()
+        activateRoutine(routine(), request(replaceActive = true))
+
+        val error = assertFailsWith<ScheduleException> { move(oldOccurrence.id, 999L) }
+        assertEquals(ScheduleFailure.ONLY_ACTIVE_BLOCK_CAN_RESCHEDULE, error.reason)
     }
 
     @Test

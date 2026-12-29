@@ -254,4 +254,5 @@
     <string name="equipment_station_no_grid">Nincs mentett lépéstartomány</string>
     <string name="equipment_station_none">Még nincsenek állomások. Adjon hozzá egyet, hogy az egyes súlyoszlopok terhelési előzményei külön maradjanak.</string>
     <string name="equipment_station_edit_title">Állomás</string>
+    <string name="equipment_station_save_error">Nem sikerült menteni ezt az állomást. Ellenőrizze a nevét, terhelési alapját és lépésközét.</string>
 </resources>

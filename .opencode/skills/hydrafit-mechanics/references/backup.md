@@ -202,7 +202,11 @@ gap, and never substitutes silently: a document definition whose id matches a lo
 against it (an equivalent definition reuses the row; a different one is an `IdCollision` resolvable
 only by mapping), and accepting a missing-equipment gap is a **separate** decision
 (`PrescriptionImportChoices.acceptedEquipmentGaps`), so a definition can be created *and* its gap
-accepted in one import.
+accepted in one import. A slot whose load capability reconciliation changes its load kind never
+silently drops structures that depended on the original kind: a cluster needing an external load or
+ordered targets whose load kind no longer matches fails the routine closed with a specific
+`RECONCILED_CLUSTER_LOAD` or `RECONCILED_ORDERED_TARGETS_LOAD` problem naming the routine, workout,
+exercise and slot, instead of a generic `INVALID_ROUTINE`.
 
 `ExportPrescriptionsUseCase(routines: RoutineTemplateRepository, catalog: ExerciseCatalog)` reads only
 the chosen routine ids and the catalog rows they reference, so history, records, notes, credentials,
