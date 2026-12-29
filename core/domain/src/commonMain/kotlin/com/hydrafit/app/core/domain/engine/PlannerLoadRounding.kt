@@ -249,7 +249,7 @@ fun roundOrderedTargetsToInventory(
     return SlotSetTargets.of(rebuilt, targets.recipe)
 }
 
-private fun unitFor(inventory: LoadingInventory): WeightUnit? = when (inventory.unit) {
+internal fun unitFor(inventory: LoadingInventory): WeightUnit? = when (inventory.unit) {
     WeightUnit.KG.label.uppercase() -> WeightUnit.KG
     WeightUnit.LB.label.uppercase() -> WeightUnit.LB
     else -> null

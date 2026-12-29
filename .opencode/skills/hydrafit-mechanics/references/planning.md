@@ -455,11 +455,14 @@ counting as a miss.
   `NO_REACHABLE_INCREMENT` or `LOAD_CEILING_REACHED`.
 
 A named `equipmentId` resolves the step onto that bar's or dumbbell's real grid using the
-existing `calculatePlateLoading`/`calculateDumbbellLoading` helpers, and only when the
-active inventory's unit is kilograms; the exact weight is used when loadable, otherwise
-the nearest loadable weight above it. An identity absent from the inventory holds rather
-than borrowing another grid. Without an identity the numeric step applies directly. A
-known `equipmentCeilingKg` blocks any increase the equipment cannot provide.
+existing `calculatePlateLoading`/`calculateDumbbellLoading` helpers. Inventory ticks are
+native to the active inventory's unit, so a pound inventory converts the kilogram target
+to pounds before solving and converts the reachable load back to kilograms; a kilogram is
+never compared against raw pound ticks. The exact weight is used when loadable, otherwise
+the nearest loadable weight above it. An identity absent from the inventory or an
+unsupported inventory unit holds rather than borrowing another grid. Without an identity
+the numeric step applies directly. A known `equipmentCeilingKg` blocks any increase the
+equipment cannot provide.
 
 The resolver changes nothing by itself: no frozen occurrence, activation, accepted plan or
 recorded history is rewritten, and applying a suggestion is a separate explicit edit. The

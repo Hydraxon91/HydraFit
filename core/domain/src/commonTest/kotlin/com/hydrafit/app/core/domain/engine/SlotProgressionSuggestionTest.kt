@@ -428,6 +428,44 @@ class SuggestSlotProgressionUseCaseTest {
     }
 
     @Test
+    fun advancesLoadOnAPoundInventoryGrid() = runTest {
+        val policy = POLICY.copy(equipmentId = "db")
+        val scenario = schedule(
+            entry(
+                reps = 8,
+                weightKg = 20.0,
+                policy = policy,
+                requiredEquipment = setOf(EquipmentTag.DUMBBELL)
+            )
+        )
+        val inventory = LoadingInventory(
+            unit = "LB",
+            dumbbells = listOf(
+                LoadingDumbbell(
+                    id = "db",
+                    name = "Dumbbells",
+                    fixedTicks = listOf(45_000, 50_000)
+                )
+            )
+        )
+
+        val result = assertNotNull(
+            suggest(
+                scenario,
+                scalarHistory(reps = 8, load = 20.0, policy = policy),
+                inventory = inventory,
+                maxWeights = mapOf(EquipmentTag.DUMBBELL to 100.0)
+            ).invoke(OCCURRENCE_ID, ENTRY_ID)
+        )
+
+        assertEquals(SlotProgressionAction.ADVANCE_LOAD, result.action)
+        assertEquals(5, result.suggestedReps)
+        // 22.5 kg is 49.6 lb, so the next reachable pound load is 50 lb (22.68 kg).
+        assertEquals(22.68, result.suggestedLoadKg)
+        assertTrue(result.canApply)
+    }
+
+    @Test
     fun anEquipmentCeilingBelowTheNextStepHolds() = runTest {
         val policy = POLICY.copy(equipmentId = "db")
         val scenario = schedule(
