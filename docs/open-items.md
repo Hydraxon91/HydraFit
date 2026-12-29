@@ -1,6 +1,6 @@
-# Open items after v0.15.0
+# Open items after v0.15.7
 
-State on 2026-11-17: `v0.15.0` is published (it folds 0.14.0 and 0.14.1) and `main` carries only tests, docs and cleanup since then. This lists what is still open, why, and what it needs to move. It is a working list, not a plan: nothing here is approved for implementation, and `PLANS.md` stays the place for approved scope.
+State on 2026-12-29: `v0.15.7` is published and the `0.16.0` candidate has passed the fresh release gate and the pinned-tag retained-data debug upgrade; its device-verification limits are recorded in `docs/qa.md` (0.16.0). This lists what is still open, why, and what it needs to move. It is a working list, not a plan: nothing here is approved for implementation, and `PLANS.md` stays the place for approved scope.
 
 ## 1. Checks that still need a device
 

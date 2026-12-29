@@ -5955,8 +5955,50 @@ Automated (fresh runs, 2026-12-22, `--rerun-tasks`):
   commits: `testAndroidHostTest` plus `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited,
   passed; ktlintCheck across the six changed modules — 115 tasks executed, 0 inherited, passed.
 
-Not verified on screen: the Logger replacement/guided flows, Manage plan swap, equipment station-grid
-setup/plan output, backup encryption recovery, shortcut labels, and notification language. The
-notification-language and navigation-fallback regressions cover their source/pure contracts; on-screen
-behavior still needs the device pass. Remaining for 0.16.2: device acceptance, pinned-tag
-upgrade/backup checks, independent post-execution review closure and release notes.
+**0.16.0 release-candidate verification (2026-12-29).** Release gate passed fresh (`--rerun-tasks`,
+`release-gate-016.log`): `testAndroidHostTest`, `:core:database:verifySqlDelightMigration`,
+`ktlintCheck`, `:androidApp:assembleDebug`, `:androidApp:lintVitalRelease`,
+`:shared:compileKotlinIosSimulatorArm64` and `:core:network:compileKotlinIosSimulatorArm64` — 979
+tasks executed, 0 inherited, passed.
+
+Debug candidate installed on `emulator-5554` (`sdk_gphone16k_arm64`, Android 17, Hungarian) over the
+retained `0.15.7-dev-fddf570c-dirty` install. That tree differs from tag `v0.15.7` only in
+`PLANS.md`, `docs/qa.md` and `docs/release-notes/v0.15.7.md`; 0.16 has no schema migration
+(`PlanHistory.sq` query-only change), so this is the retained-data pinned-tag upgrade. After launch
+the existing active guided block still showed `Day 1` with `Szettek: 2 / 12`, and Manage plan still
+showed the saved four-day plan (`A terv mentve`).
+
+Seen on the emulator (read-only navigation and unsaved dialogs only; artifacts under
+`/tmp/hydrafit-016-*`, screenshots viewed):
+- **Workout replacement picker.** Workout overview on the first slot showed `Csere`; it opened
+  `Csere ehhez az edzéshez` with the `Azonos mozgásminta` group listing five alternatives and their
+  target/weight notes. Searching `zzzz` showed `Nincs a keresésnek megfelelő gyakorlat.`; `Mégse`
+  returned to the overview with the slot unchanged (`replacement-picker.png`,
+  `replacement-no-matches.png`).
+- **Manage plan swap picker.** Expanding `1. nap - Felsőtest` showed the three exercises;
+  `Módosítás a tervben` opened `Ferde fekvenyomás rúddal módosítása a tervben` with same-pattern
+  candidates. Searching `zzzz` showed the no-match message; `Mégse` returned to the plan
+  (`swap-dialog.png`, `swap-no-matches.png`).
+- **Equipment station setup.** Equipment → Inventory & stations showed the empty `Állomások` state;
+  `Állomás hozzáadása` opened the station dialog with `Mentett lépéstartomány` fields
+  `Minimum (kg)`, `Maximum (kg)` and `Lépésköz (kg)`, then `Mégse` left no station added
+  (`station-dialog.png`).
+- **Backup encryption options.** Settings → Backup & data → export options showed the encryption
+  toggle; enabling it revealed `Jelszó` and `Jelszó megerősítése`, the recovery warning and kept
+  export disabled until a matching password; `Mégse` closed it with no file written
+  (`export-encrypted-options.png`).
+- **Launcher shortcut metadata.** `cmd shortcut get-shortcuts com.hydrafit.app` listed `open_train`
+  with `shortcut_train_short`/`shortcut_train_long` resource ids and the `OPEN_TAB=LOG` intent; the
+  English device locale resolved `Train`/`Open Train`, and the localized resources exist for all five
+  languages.
+
+Not verified on screen: the actual replacement/swap write (measure adoption and cluster refusal),
+planner arm/station load output (no synthetic station created to preserve retained data), the
+encrypted-export password-loss path after Activity recreation and a full backup/restore, notification
+language in a receiver-started process, launcher long-press shortcut display and translated labels,
+and the remaining `docs/open-items.md` device checks (instruction demo links, Train shortcut launch
+behavior, weekly card, pull strength, history day headings, confirmation dialogs, five-day planner,
+live Groq plan and published-APK verification). No persisted data, file, preference or permission was
+changed; the app was left on Train with dialogs closed and the keyboard hidden. The host regressions
+cover the notification-language wiring and export fail-closed decision, but do not replace those
+device checks. Still pending: independent post-execution review closure and publication approval.
