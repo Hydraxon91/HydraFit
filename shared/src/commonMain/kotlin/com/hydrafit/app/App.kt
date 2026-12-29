@@ -483,6 +483,27 @@ internal fun tabReselectionAction(
 internal fun tabReselectionAfterFailedPop(popSucceeded: Boolean): TabReselectionAction =
     if (popSucceeded) TabReselectionAction.NONE else TabReselectionAction.NAVIGATE_TO_ROOT
 
+/** What the failed-pop tab fallback removes and which underlying state it preserves. */
+internal data class TabFallbackNavigation(
+    val childToPop: String?,
+    val saveState: Boolean,
+    val restoreState: Boolean
+)
+
+/**
+ * The failed-pop fallback removes the pushed child without saving it, then navigates to the tab root
+ * while preserving the state of the tab underneath.
+ */
+internal fun tabFallbackNavigation(
+    currentRoutes: List<String?>,
+    route: String,
+    groupRoutes: Collection<String>
+): TabFallbackNavigation = TabFallbackNavigation(
+    childToPop = currentRoutes.firstOrNull { it != null && it in groupRoutes && it != route },
+    saveState = true,
+    restoreState = false
+)
+
 private fun navigateToAppTab(
     navController: NavController,
     route: String,
@@ -512,15 +533,20 @@ private fun navigateToAppTab(
                 // Equipment was pushed without a Library root beneath it. Remove the pushed child
                 // without saving it, then let the ordinary tab navigation preserve only the tab
                 // underneath so returning to it restores its state without resurrecting Equipment.
-                val currentRoutes = current?.hierarchy?.mapNotNull { it.route }.orEmpty()
-                val childRoute = currentRoutes.firstOrNull { it in groupRoutes && it != route }
-                if (childRoute != null) {
+                val fallback = tabFallbackNavigation(
+                    currentRoutes = current?.hierarchy?.mapNotNull { it.route }?.toList().orEmpty(),
+                    route = route,
+                    groupRoutes = groupRoutes
+                )
+                fallback.childToPop?.let { childRoute ->
                     navController.popBackStack(childRoute, inclusive = true, saveState = false)
                 }
                 navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = fallback.saveState
+                    }
                     launchSingleTop = true
-                    restoreState = false
+                    restoreState = fallback.restoreState
                 }
             }
         }

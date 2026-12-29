@@ -142,6 +142,28 @@ class AppColorSchemeTest {
     }
 
     @Test
+    fun failedTabReselectionPopsThePushedChildAndPreservesTheUnderlyingTabState() {
+        val fallback = tabFallbackNavigation(
+            currentRoutes = listOf("routines", "equipment"),
+            route = "routines",
+            groupRoutes = listOf("routines", "equipment")
+        )
+
+        assertEquals("equipment", fallback.childToPop)
+        assertEquals(true, fallback.saveState)
+        assertEquals(false, fallback.restoreState)
+
+        val noChild = tabFallbackNavigation(
+            currentRoutes = listOf("routines"),
+            route = "routines",
+            groupRoutes = listOf("routines", "equipment")
+        )
+        assertEquals(null, noChild.childToPop)
+        assertEquals(true, noChild.saveState)
+        assertEquals(false, noChild.restoreState)
+    }
+
+    @Test
     fun imeVisibleDropsOnlyTheBottomBarInset() {
         val inner = PaddingValues(start = 4.dp, top = 12.dp, end = 6.dp, bottom = 80.dp)
         val hidden = contentPaddingWithIme(inner, imeVisible = false, LayoutDirection.Ltr)
