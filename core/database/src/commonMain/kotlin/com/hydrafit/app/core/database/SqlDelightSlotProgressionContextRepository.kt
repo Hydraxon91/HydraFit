@@ -4,6 +4,7 @@ import com.hydrafit.app.core.domain.engine.ProgressionHistory
 import com.hydrafit.app.core.domain.engine.SlotProgressionContext
 import com.hydrafit.app.core.domain.engine.SlotProgressionContextRepository
 import com.hydrafit.app.core.domain.engine.SlotProgressionInputs
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -48,7 +49,14 @@ class SqlDelightSlotProgressionContextRepository(private val database: HydraFitD
             SlotProgressionInputs(
                 contexts = contexts,
                 loadingInventory = equipment.loadingInventory,
-                equipmentMaxWeights = equipment.maxWeightsKg
+                equipmentMaxWeights = equipment.maxWeightsKg,
+                stationGrids = equipment.stations
+                    .filter { !it.retired }
+                    .mapNotNull { station ->
+                        EquipmentStationGrid.fromStation(station)
+                            ?.let { station.equipmentId to it }
+                    }
+                    .groupBy({ it.first }, { it.second })
             )
         }
 

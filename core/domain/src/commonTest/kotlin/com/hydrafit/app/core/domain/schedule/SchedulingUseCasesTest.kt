@@ -1009,6 +1009,16 @@ class SchedulingUseCasesTest {
     }
 
     @Test
+    fun movingAPendingOccurrenceInACancelledBlockIsRejected() = runTest {
+        val oldActivation = activateRoutine(routine(), request(replaceActive = false))
+        val oldOccurrence = scheduleRepository.occurrences(oldActivation).last()
+        activateRoutine(routine(), request(replaceActive = true))
+
+        val error = assertFailsWith<ScheduleException> { move(oldOccurrence.id, 999L) }
+        assertEquals(ScheduleFailure.ONLY_ACTIVE_BLOCK_CAN_RESCHEDULE, error.reason)
+    }
+
+    @Test
     fun switchingModeLeavesStartedOccurrencesUntouchedAndClearsPendingOnes() = runTest {
         val activationId = activateRoutine(routine(), request(replaceActive = false))
         val occurrences = scheduleRepository.occurrences(activationId)

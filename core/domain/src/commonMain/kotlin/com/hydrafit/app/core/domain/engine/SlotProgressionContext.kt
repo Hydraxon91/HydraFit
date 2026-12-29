@@ -1,5 +1,6 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
 
@@ -24,7 +25,8 @@ data class SlotProgressionContext(val trackKey: String?, val history: Progressio
 data class SlotProgressionInputs(
     val contexts: Map<Long, SlotProgressionContext>,
     val loadingInventory: LoadingInventory? = null,
-    val equipmentMaxWeights: Map<EquipmentTag, Double> = emptyMap()
+    val equipmentMaxWeights: Map<EquipmentTag, Double> = emptyMap(),
+    val stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap()
 )
 
 /** Reads one occurrence's slot identities, histories and equipment bounds in one coherent pass. */

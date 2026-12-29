@@ -81,6 +81,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private data class GuidedSetIntent(val entryId: Long, val isWarmup: Boolean)
@@ -183,6 +185,7 @@ class WorkoutLoggerViewModel(
      * session. Cleared whenever the chosen time or the force-new toggle changes.
      */
     private var resolvedBackdatedSessionId: String? = null
+    private val backdatedSessionResolution = Mutex()
     private var resolvedBackdatedSessionKey: Pair<Long, Boolean>? = null
     private var draftSubmissionInProgress = false
 
@@ -1459,17 +1462,21 @@ class WorkoutLoggerViewModel(
             }
         }
         val cacheKey = set.performedAtMillis to current.forceNewSession
-        val cached = resolvedBackdatedSessionId.takeIf { resolvedBackdatedSessionKey == cacheKey }
-        if (cached != null) {
-            logMutations.logInto(set, cached)
-            return cached
+        return backdatedSessionResolution.withLock {
+            val cached = resolvedBackdatedSessionId.takeIf {
+                resolvedBackdatedSessionKey == cacheKey
+            }
+            if (cached != null) {
+                logMutations.logInto(set, cached)
+                return@withLock cached
+            }
+            val session = logMutations.logBackdated(set, utcOffsetMillis, current.forceNewSession)
+            if (session.id != current.activeSession?.id) {
+                resolvedBackdatedSessionId = session.id
+                resolvedBackdatedSessionKey = cacheKey
+            }
+            session.id
         }
-        val session = logMutations.logBackdated(set, utcOffsetMillis, current.forceNewSession)
-        if (session.id != current.activeSession?.id) {
-            resolvedBackdatedSessionId = session.id
-            resolvedBackdatedSessionKey = cacheKey
-        }
-        return session.id
     }
 
     /**
@@ -1489,22 +1496,26 @@ class WorkoutLoggerViewModel(
             return if (returnSessionId) logWorkoutSet.observeOpenSession().first()?.id else null
         }
         val cacheKey = set.performedAtMillis to current.forceNewSession
-        val cached = resolvedBackdatedSessionId.takeIf { resolvedBackdatedSessionKey == cacheKey }
-        if (cached != null) {
-            logWorkoutSet.logIntoCluster(set, cluster, cached)
-            return cached
+        return backdatedSessionResolution.withLock {
+            val cached = resolvedBackdatedSessionId.takeIf {
+                resolvedBackdatedSessionKey == cacheKey
+            }
+            if (cached != null) {
+                logWorkoutSet.logIntoCluster(set, cluster, cached)
+                return@withLock cached
+            }
+            val session = logWorkoutSet.logBackdatedCluster(
+                set,
+                cluster,
+                utcOffsetMillis,
+                current.forceNewSession
+            )
+            if (session.id != current.activeSession?.id) {
+                resolvedBackdatedSessionId = session.id
+                resolvedBackdatedSessionKey = cacheKey
+            }
+            session.id
         }
-        val session = logWorkoutSet.logBackdatedCluster(
-            set,
-            cluster,
-            utcOffsetMillis,
-            current.forceNewSession
-        )
-        if (session.id != current.activeSession?.id) {
-            resolvedBackdatedSessionId = session.id
-            resolvedBackdatedSessionKey = cacheKey
-        }
-        return session.id
     }
 
     /**

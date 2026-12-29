@@ -1,5 +1,6 @@
 package com.hydrafit.app.core.domain.engine
 
+import com.hydrafit.app.core.domain.equipment.EquipmentStationGrid
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.LoadingDumbbell
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
@@ -216,13 +217,15 @@ private fun suggest(
     trackKey: String? = "T7:0:0",
     inventory: LoadingInventory? = null,
     maxWeights: Map<EquipmentTag, Double> = emptyMap(),
+    stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap(),
     periodization: PeriodizationConfig = PeriodizationConfig()
 ) = SuggestSlotProgressionUseCase(
     schedule = schedule,
     contexts = FakeContexts(
         contexts = mapOf(ENTRY_ID to SlotProgressionContext(trackKey, history)),
         inventory = inventory,
-        maxWeights = maxWeights
+        maxWeights = maxWeights,
+        stationGrids = stationGrids
     ),
     timeProvider = TimeProvider { NOW },
     resolver = ResolveSlotProgressionUseCase(),
@@ -357,6 +360,35 @@ class SuggestSlotProgressionUseCaseTest {
         assertEquals(80.0, result.suggestedLoadKg)
         assertEquals(3, result.comparableSuccesses)
         assertTrue(result.canApply)
+    }
+
+    @Test
+    fun advancesMachineLoadOnItsStationGrid() = runTest {
+        val policy = POLICY.copy(equipmentId = null, incrementKg = 2.5)
+        val scenario = schedule(
+            entry(
+                reps = 8,
+                weightKg = 30.0,
+                policy = policy,
+                requiredEquipment = setOf(EquipmentTag.CABLE_MACHINE)
+            )
+        )
+        val grids = mapOf(
+            EquipmentTag.CABLE_MACHINE to listOf(
+                EquipmentStationGrid(minWeightKg = 30.0, maxWeightKg = 35.0, incrementKg = 5.0)
+            )
+        )
+
+        val result = assertNotNull(
+            suggest(
+                scenario,
+                scalarHistory(reps = 8, load = 30.0, policy = policy),
+                stationGrids = grids
+            ).invoke(OCCURRENCE_ID, ENTRY_ID)
+        )
+
+        assertEquals(SlotProgressionAction.ADVANCE_LOAD, result.action)
+        assertEquals(35.0, result.suggestedLoadKg)
     }
 
     @Test
@@ -693,14 +725,15 @@ private class FakeSchedule(
 private class FakeContexts(
     private val contexts: Map<Long, SlotProgressionContext>,
     private val inventory: LoadingInventory? = null,
-    private val maxWeights: Map<EquipmentTag, Double> = emptyMap()
+    private val maxWeights: Map<EquipmentTag, Double> = emptyMap(),
+    private val stationGrids: Map<EquipmentTag, List<EquipmentStationGrid>> = emptyMap()
 ) : SlotProgressionContextRepository {
     var reads: Int = 0
         private set
 
     override suspend fun inputsFor(occurrenceId: Long): SlotProgressionInputs {
         reads++
-        return SlotProgressionInputs(contexts, inventory, maxWeights)
+        return SlotProgressionInputs(contexts, inventory, maxWeights, stationGrids)
     }
 }
 
