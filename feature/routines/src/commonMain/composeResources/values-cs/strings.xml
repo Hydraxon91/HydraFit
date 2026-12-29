@@ -274,6 +274,8 @@
     <string name="routines_prescription_import_problem_equipment">Tento cvik vyžaduje vybavení, které jste nevybrali.</string>
     <string name="routines_prescription_import_problem_invalid_choice">Tato volba už není k dispozici.</string>
     <string name="routines_prescription_import_problem_invalid_routine">Jednu z těchto rutin nelze znovu sestavit. Zkontrolujte soubor.</string>
+    <string name="routines_prescription_import_problem_reconciled_cluster">%1$s · %2$s · %3$s (slot %4$d) si nemůže ponechat předpis clusteru: aktuální typ zátěže tohoto cviku ho neumožňuje.</string>
+    <string name="routines_prescription_import_problem_reconciled_ordered">%1$s · %2$s · %3$s (slot %4$d) si nemůže ponechat cíle jednotlivých sérií: aktuální typ zátěže tohoto cviku je neumožňuje.</string>
     <string name="routines_prescription_commit_nothing">Nezbývá nic k importu.</string>
     <string name="routines_prescription_commit_exists">Cvik z tohoto souboru nyní existuje. Načtěte soubor znovu a zkontrolujte ho.</string>
     <string name="routines_prescription_commit_not_importable">Tento soubor má ještě něco k vyřešení, než ho bude možné importovat.</string>

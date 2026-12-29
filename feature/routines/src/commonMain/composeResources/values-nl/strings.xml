@@ -272,6 +272,8 @@
     <string name="routines_prescription_import_problem_equipment">Deze oefening heeft apparatuur nodig die je niet hebt geselecteerd.</string>
     <string name="routines_prescription_import_problem_invalid_choice">Die keuze is niet meer beschikbaar.</string>
     <string name="routines_prescription_import_problem_invalid_routine">Een van deze routines kan niet worden opgebouwd. Controleer het bestand.</string>
+    <string name="routines_prescription_import_problem_reconciled_cluster">%1$s · %2$s · %3$s (slot %4$d) kan de clusterschrijving niet behouden: het huidige belastingstype van deze oefening staat dit niet toe.</string>
+    <string name="routines_prescription_import_problem_reconciled_ordered">%1$s · %2$s · %3$s (slot %4$d) kan de doelen per set niet behouden: het huidige belastingstype van deze oefening staat dit niet toe.</string>
     <string name="routines_prescription_commit_nothing">Er is niets meer te importeren.</string>
     <string name="routines_prescription_commit_exists">Een oefening in dit bestand bestaat nu al. Lees het bestand opnieuw in en controleer het.</string>
     <string name="routines_prescription_commit_not_importable">In dit bestand moet nog iets worden opgelost voordat het kan worden geïmporteerd.</string>

@@ -272,6 +272,8 @@
     <string name="routines_prescription_import_problem_equipment">Ehhez a gyakorlathoz olyan felszerelés kell, amelyet nem választott ki.</string>
     <string name="routines_prescription_import_problem_invalid_choice">Ez a lehetőség már nem érhető el.</string>
     <string name="routines_prescription_import_problem_invalid_routine">Az egyik rutint nem lehet újraépíteni. Ellenőrizze a fájlt.</string>
+    <string name="routines_prescription_import_problem_reconciled_cluster">%1$s · %2$s · %3$s (%4$d. hely) nem tarthatja meg a klaszter előírását: a gyakorlat jelenlegi terheléstípusa nem engedi.</string>
+    <string name="routines_prescription_import_problem_reconciled_ordered">%1$s · %2$s · %3$s (%4$d. hely) nem tarthatja meg a soronkénti célokat: a gyakorlat jelenlegi terheléstípusa nem engedi őket.</string>
     <string name="routines_prescription_commit_nothing">Nincs több importálnivaló.</string>
     <string name="routines_prescription_commit_exists">A fájl egy gyakorlata időközben létrejött. Olvassa be újra a fájlt, és nézze át.</string>
     <string name="routines_prescription_commit_not_importable">A fájlban még van tisztázandó, mielőtt importálható lenne.</string>

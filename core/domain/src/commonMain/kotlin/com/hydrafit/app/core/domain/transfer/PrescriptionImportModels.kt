@@ -73,12 +73,30 @@ enum class PrescriptionImportIssue {
     IDENTITY_CONFLICT,
 
     /** A routine could not be turned into a valid local routine (a dropped workout or slot). */
-    INVALID_ROUTINE
+    INVALID_ROUTINE,
+
+    /**
+     * The local exercise's load capability was reconciled to a kind that cannot carry the slot's
+     * cluster prescription, so the routine is refused instead of silently dropping it.
+     */
+    RECONCILED_CLUSTER_LOAD,
+
+    /**
+     * The local exercise's load capability was reconciled to a kind that cannot carry the slot's
+     * ordered per-set targets, so the routine is refused instead of silently dropping them.
+     */
+    RECONCILED_ORDERED_TARGETS_LOAD
 }
 
 data class PrescriptionImportProblem(
     val issue: PrescriptionImportIssue,
-    val exerciseId: String? = null
+    val exerciseId: String? = null,
+    /** The routine whose slot could not be reconciled, when the issue names one. */
+    val routineName: String? = null,
+    val workoutName: String? = null,
+    val exerciseName: String? = null,
+    /** One-based slot position within [workoutName]. */
+    val slotNumber: Int? = null
 )
 
 /** One referenced identity with the catalog state the user is deciding about. */

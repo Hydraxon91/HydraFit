@@ -176,6 +176,8 @@ import hydrafit.feature.routines.generated.resources.routines_prescription_impor
 import hydrafit.feature.routines.generated.resources.routines_prescription_import_problem_invalid_routine
 import hydrafit.feature.routines.generated.resources.routines_prescription_import_problem_name_collision
 import hydrafit.feature.routines.generated.resources.routines_prescription_import_problem_no_routines
+import hydrafit.feature.routines.generated.resources.routines_prescription_import_problem_reconciled_cluster
+import hydrafit.feature.routines.generated.resources.routines_prescription_import_problem_reconciled_ordered
 import hydrafit.feature.routines.generated.resources.routines_prescription_import_problem_undecided
 import hydrafit.feature.routines.generated.resources.routines_prescription_import_problem_unknown
 import hydrafit.feature.routines.generated.resources.routines_prescription_import_problems_title
@@ -2376,6 +2378,24 @@ private fun PrescriptionImportProblem.messageResource(): String = when (issue) {
 
     PrescriptionImportIssue.INVALID_ROUTINE ->
         stringResource(Res.string.routines_prescription_import_problem_invalid_routine)
+
+    PrescriptionImportIssue.RECONCILED_CLUSTER_LOAD ->
+        stringResource(
+            Res.string.routines_prescription_import_problem_reconciled_cluster,
+            routineName.orEmpty(),
+            workoutName.orEmpty(),
+            exerciseName.orEmpty(),
+            slotNumber ?: 0
+        )
+
+    PrescriptionImportIssue.RECONCILED_ORDERED_TARGETS_LOAD ->
+        stringResource(
+            Res.string.routines_prescription_import_problem_reconciled_ordered,
+            routineName.orEmpty(),
+            workoutName.orEmpty(),
+            exerciseName.orEmpty(),
+            slotNumber ?: 0
+        )
 }
 
 @Composable
