@@ -6001,4 +6001,13 @@ behavior, weekly card, pull strength, history day headings, confirmation dialogs
 live Groq plan and published-APK verification). No persisted data, file, preference or permission was
 changed; the app was left on Train with dialogs closed and the keyboard hidden. The host regressions
 cover the notification-language wiring and export fail-closed decision, but do not replace those
-device checks. Still pending: independent post-execution review closure and publication approval.
+device checks.
+
+Independent post-execution review closure: targeted closure at `88a19065` (base `8f21be95`) returned
+`[APPROVED]` with two minor mechanical findings — R016-01 (missing regression for the replacement
+load-kind guard) and R016-02 (stale release row in `docs/open-items.md`). Both were fixed in
+`5055737d`; a targeted closure re-check returned `[APPROVED]` with no new findings. Fresh verification
+for the closure fix: `:core:database:testAndroidHostTest` — 19 tasks executed, 0 inherited, passed;
+`:core:database:ktlintCheck` — 12 tasks executed, 0 inherited, passed; `testAndroidHostTest` plus
+`:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed. Remaining limits are the device
+items above; publication remains separately gated.
