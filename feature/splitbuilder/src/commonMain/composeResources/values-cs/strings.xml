@@ -219,7 +219,7 @@
     <string name="weekday_sunday">Ne</string>
 
     <string name="split_load_inventory_rounded">Hmotnosti se zaokrouhlují dolů na zátěže, které dokážou vytvořit vaše uložené osy a jednoruční činky.</string>
-    <string name="split_load_inventory_estimate">Některé hmotnosti používají standardní odhad: uložte odpovídající osu nebo jednoruční činku do profilu vybavení, aby se zaokrouhlily na skutečné zátěže.</string>
+    <string name="split_load_inventory_estimate">Některé hmotnosti používají standardní odhad: uložte odpovídající osu nebo jednoruční činku, případně krok a maximum stanice stroje do profilu vybavení, aby se zaokrouhlily na skutečné zátěže.</string>
     <string name="split_load_inventory_unreachable">Některé hmotnosti zůstaly prázdné, protože vaše uložené osy a jednoruční činky nedokážou vytvořit zátěž rovnou cíli nebo nižší.</string>
     <string name="split_load_inventory_insufficient">Některé hmotnosti zůstaly prázdné, protože zatím není dost nedávné historie tréninků.</string>
     <string name="split_plan_export">Exportovat plán</string>

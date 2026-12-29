@@ -217,7 +217,7 @@
     <string name="weekday_sunday">Zo</string>
 
     <string name="split_load_inventory_rounded">Gewichten worden naar beneden afgerond op belastingen die je opgeslagen stangen en dumbbells kunnen vormen.</string>
-    <string name="split_load_inventory_estimate">Sommige gewichten gebruiken een standaardschatting: sla een passende stang of dumbbell op in je apparatuurprofiel om ze op echte belastingen af te ronden.</string>
+    <string name="split_load_inventory_estimate">Sommige gewichten gebruiken een standaardschatting: sla een passende stang of dumbbell, of het stapgebied en maximum van een machinestation op in je apparatuurprofiel om ze op echte belastingen af te ronden.</string>
     <string name="split_load_inventory_unreachable">Sommige gewichten blijven leeg omdat je opgeslagen stangen en dumbbells geen belasting op of onder het doel kunnen vormen.</string>
     <string name="split_load_inventory_insufficient">Sommige gewichten blijven leeg omdat er nog niet genoeg recente trainingsgeschiedenis is.</string>
     <string name="split_plan_export">Plan exporteren</string>

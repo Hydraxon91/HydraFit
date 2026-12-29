@@ -217,7 +217,7 @@
     <string name="weekday_sunday">V</string>
 
     <string name="split_load_inventory_rounded">A súlyok lefelé kerekítve olyan terhekre, amelyeket a mentett rudak és súlyzók ki tudnak adni.</string>
-    <string name="split_load_inventory_estimate">Egyes súlyok szabványos becslést használnak: mentsen egy megfelelő rudat vagy súlyzót a felszerelési profiljába, hogy valós terhekre kerekíthetők legyenek.</string>
+    <string name="split_load_inventory_estimate">Egyes súlyok szabványos becslést használnak: mentsen egy megfelelő rudat vagy súlyzót, illetve egy gépállomás lépésközét és maximumát a felszerelési profiljába, hogy valós terhekre kerekíthetők legyenek.</string>
     <string name="split_load_inventory_unreachable">Egyes súlyok üresen maradtak, mert a mentett rudak és súlyzók nem tudnak a célnál kisebb vagy azzal egyenlő terhet kiadni.</string>
     <string name="split_load_inventory_insufficient">Egyes súlyok üresen maradtak, mert még nincs elég friss edzéselőzmény.</string>
     <string name="split_plan_export">Terv exportálása</string>

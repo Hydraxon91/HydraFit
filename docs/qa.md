@@ -5925,5 +5925,20 @@ Automated (fresh runs, 2026-12-22, `--rerun-tasks`):
   0 inherited, passed.
 - `ktlintCheck` for `:core:domain`, `:core:database` and `:feature:splitbuilder`: 42 tasks
   executed, 0 inherited, passed.
+- Final 0.16.0 verification (2026-12-29, `--rerun-tasks`): `testAndroidHostTest` plus
+  `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed; ktlintCheck across
+  domain/database/network/logger/settings/splitbuilder/routines/equipment/progress/fatigueheatmap/
+  shared/androidApp — 218 tasks executed, 0 inherited, passed; release merged manifest contains no
+  Compose `PreviewActivity` after removing tooling from library modules.
+- Feature/platform read-only review fixes committed in `63c791e6`: stale guided-write completion
+  no longer clears a newer logging context's editor/live state; the Equipment-over-Plan tab fallback
+  pops the pushed child without saving it before preserving the underlying tab; empty search results
+  use a dedicated no-matches message. Domain/planner review fixes in `c75f551f`: final-day 1-set arm
+  remainder reaches the weekly target, replacement load validation rejects crafted legacy numeric
+  loads, and backup bounds have regression coverage.
 
-Not verified on screen: the Logger replacement dialog and Manage plan swap on an emulator.
+Not verified on screen: the Logger replacement/guided flows, Manage plan swap, equipment station-grid
+setup/plan output, backup encryption recovery, shortcut labels, and notification language. Still
+open for 0.16.1/0.16.2: station-grid slot progression wiring, remaining EQ-06/07, DOM-06/07, AUD-03
+and theorized LOG-08 items, device acceptance, pinned-tag upgrade/backup checks, and independent
+post-execution review closure.

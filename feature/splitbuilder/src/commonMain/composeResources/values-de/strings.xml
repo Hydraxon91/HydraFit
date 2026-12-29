@@ -217,7 +217,7 @@
     <string name="weekday_sunday">So</string>
 
     <string name="split_load_inventory_rounded">Die Gewichte werden auf Lasten abgerundet, die deine gespeicherten Stangen und Kurzhanteln ergeben können.</string>
-    <string name="split_load_inventory_estimate">Einige Gewichte verwenden eine Standardschätzung: Speichere eine passende Stange oder Kurzhantel in deinem Ausrüstungsprofil, um sie auf echte Lasten zu runden.</string>
+    <string name="split_load_inventory_estimate">Einige Gewichte verwenden eine Standardschätzung: Speichere eine passende Stange oder Kurzhantel oder Schrittweite und Maximum einer Maschinenstation in deinem Ausrüstungsprofil, um sie auf echte Lasten zu runden.</string>
     <string name="split_load_inventory_unreachable">Einige Gewichte bleiben leer, weil deine gespeicherten Stangen und Kurzhanteln keine Last auf oder unter dem Ziel ergeben können.</string>
     <string name="split_load_inventory_insufficient">Einige Gewichte bleiben leer, weil noch nicht genug aktueller Trainingsverlauf vorliegt.</string>
     <string name="split_plan_export">Plan exportieren</string>
