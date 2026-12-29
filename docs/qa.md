@@ -5936,9 +5936,16 @@ Automated (fresh runs, 2026-12-22, `--rerun-tasks`):
   use a dedicated no-matches message. Domain/planner review fixes in `c75f551f`: final-day 1-set arm
   remainder reaches the weekly target, replacement load validation rejects crafted legacy numeric
   loads, and backup bounds have regression coverage.
+- Additional closure in `084462d7`: slot-progression suggestions consume active machine/station
+  grids and resolve a colliding bar/dumbbell identity by the slot's equipment kind; moving a pending
+  occurrence in a cancelled block is rejected; concurrent backdated manual/draft session resolution
+  is serialized. Final fresh verification after this commit: `testAndroidHostTest` plus
+  `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed; ktlintCheck across all changed
+  modules — 218 tasks executed, 0 inherited, passed.
 
 Not verified on screen: the Logger replacement/guided flows, Manage plan swap, equipment station-grid
 setup/plan output, backup encryption recovery, shortcut labels, and notification language. Still
-open for 0.16.1/0.16.2: station-grid slot progression wiring, remaining EQ-06/07, DOM-06/07, AUD-03
-and theorized LOG-08 items, device acceptance, pinned-tag upgrade/backup checks, and independent
-post-execution review closure.
+open for 0.16.1/0.16.2: EQ-07 pound progression and DOM-06 import reconciliation decisions, AUD-03
+measure-edit precedence, regression tests for logger context-change/routines guards/backup fail-closed/
+notification language/nav fallback, device acceptance, pinned-tag upgrade/backup checks, and
+independent post-execution review closure.
