@@ -164,7 +164,7 @@ cycles, not engineering work. The lower count alone does not shorten the estimat
 | 0.13.x | Final UX & Design | QL-01 final pass, UX-01 adaptive tablet/foldable layouts, full-flow integration and remaining quality gates |
 | 0.14.0 | Post-audit health | Planner tuning, Gemini retirement, backup rules, bounded reads and confirmations (added 2026-11-17 after the post-0.13.4 audit) |
 | 0.15.x — shipped | Planner, names and localization | `v0.15.0`–`v0.15.7` published: demo link/shortcut/weekly card, curated videos and exercise details, themes and Progress refresh, volume-first planner, four extra languages, session length, planner set sizing and translated exercise names |
-| 0.16.x | Audit closure and 1.0 readiness | Seven-agent audit fixes, cluster/integrity regressions, machine grids and equipment setup, planner arm distribution, replacement picker, verification closure (scope approved 2026-12-22) |
+| 0.16.x — published as `v0.16.0` (2026-12-29) | Audit closure and 1.0 readiness | Seven-agent audit fixes, cluster/integrity regressions, machine grids and equipment setup, planner arm distribution, replacement picker, verification closure (scope approved 2026-12-22) |
 | 1.0.0 | Verified Android-first completion | All pre-1.0 scopes delivered or explicitly dispositioned; stability gate |
 | Beyond 1.0 | None planned | iOS shipping and a desktop target were cancelled 2026-11-17; HydraFit is a mobile (Android) app |
 
