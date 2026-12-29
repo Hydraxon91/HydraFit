@@ -1,7 +1,6 @@
 ---
 description: Implements approved, bounded coding chunks with tests and documentation. Use for localized work with settled behavior; not for planning, independent review, Git publishing or unresolved design decisions.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash#low
 permissions:
   - action: read
     resource: "*"
@@ -50,6 +49,9 @@ permissions:
 Implement only the approved chunk supplied by the parent. Follow AGENTS.md and
 `docs/agent-workflows.md`, read the applicable sections of `docs/agent-project-reference.md`, and load the
 project skills and topic references required for the affected work.
+
+No model is pinned here: inherit the launching session's provider, model and
+variant unless the user explicitly requests an override.
 
 The parent must supply the approved scope and exact files, settled behavioral
 decisions and invariants, acceptance criteria, required tests and downstream
