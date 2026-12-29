@@ -565,6 +565,46 @@ class SqlDelightWorkoutScheduleRepositoryTest {
     }
 
     @Test
+    fun replacementRejectsAMismatchedLoadKindForTheCandidatesCapability() = runTest {
+        SeedExerciseCatalog(database).seed()
+        val id = repository.acceptAndActivate(null, activation(), listOf(null, null), false)
+        val occurrence = repository.occurrences(id).first()
+        val entry = occurrence.entries.single()
+        val candidate = requireNotNull(SqlDelightExerciseCatalog(database).findById("pull-up"))
+        seedProfileSelection(candidate.requiredEquipment)
+        fun replacement(kind: LoadKind, weight: Double?) = entry.copy(
+            exerciseId = candidate.id,
+            exerciseName = candidate.name,
+            movementPattern = candidate.movementPattern,
+            requiredEquipment = candidate.requiredEquipment,
+            involvements = candidate.effectiveInvolvements,
+            isUnilateral = candidate.isUnilateral,
+            reps = 8,
+            weightKg = weight,
+            loadCapability = candidate.loadCapability,
+            loadKind = kind
+        )
+
+        // A bodyweight-addable candidate accepts bodyweight or added load, never external or legacy.
+        val external = replacement(LoadKind.EXTERNAL, 10.0)
+        val externalError = assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, external, 1L)
+        }
+        assertEquals(OccurrenceReplacementFailure.STALE_CONTEXT, externalError.reason)
+        val legacy = replacement(LoadKind.LEGACY_UNSPECIFIED, 10.0)
+        assertFailsWith<OccurrenceReplacementException> {
+            repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, legacy, 1L)
+        }
+
+        val added = replacement(LoadKind.ADDED, 10.0)
+        repository.replaceUntouchedEntry(occurrence.id, occurrence.revision, added, 1L)
+        val stored = requireNotNull(repository.getOccurrence(occurrence.id)).entries.single()
+        assertEquals(candidate.id, stored.exerciseId)
+        assertEquals(LoadKind.ADDED, stored.loadKind)
+        assertEquals(10.0, stored.weightKg)
+    }
+
+    @Test
     fun aPlanSlotEditRewritesTheMasterAndTheUnstartedWorkoutInPlace() = runTest {
         val id = repository.acceptAndActivate(
             null,

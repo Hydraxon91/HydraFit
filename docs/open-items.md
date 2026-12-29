@@ -17,7 +17,7 @@ None of the following has been seen on a phone or emulator. The automated checks
 | Planner | Five-day plan order (Upper, Lower, Push, Pull, Legs), the lighter loads at 8 to 15 reps, and a deload week. |
 | Backup rules | A real backup and restore (or device transfer) leaves out the Groq key, the legacy key slot, the backup-encryption key and the automatic-backup folder setting, and keeps everything else. |
 | Groq | One live cloud plan with a real key. |
-| Release | The published `v0.15.0` APK was never downloaded: check `apksigner verify` and the manifest `versionName` and `versionCode` (`150000`). Never install a release build on the development emulator. |
+| Release | The published `v0.15.7` APK: verify `apksigner verify` and the manifest `versionName` and `versionCode` (`150700`); the release asset is recorded as `androidApp-release.apk`, 4,747,957 bytes, SHA-256 `eeb2237f…` and was not downloaded or verified offline in this pass. Never install a release build on the development emulator. |
 
 ## 2. Features not built
 
