@@ -85,7 +85,7 @@ Use debug builds on a development emulator, not signed or minified release APKs.
 
 ## Where it's heading
 
-HydraFit is a pre-1.0 project. The series through 0.15 has shipped: workout context, progress and recovery, equipment and data, progression, other training metrics, optional AI and a visual polish pass. What is left before 1.0 is mostly checking things on real phones, smaller improvements, and a verified release.
+HydraFit is a pre-1.0 project. The series through 0.16 has shipped (latest: `v0.16.0`, 2026-12-29): workout context, progress and recovery, equipment and data, progression, other training metrics, optional AI, a visual polish pass and the audit-closure release. What is left before 1.0 is mostly checking things on real phones, smaller improvements, and a verified release.
 
 iOS and desktop versions are not planned. HydraFit is a mobile app for Android; the iOS build target only stays to keep shared code honest.
 

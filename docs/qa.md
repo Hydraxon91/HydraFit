@@ -6011,3 +6011,15 @@ for the closure fix: `:core:database:testAndroidHostTest` — 19 tasks executed,
 `:core:database:ktlintCheck` — 12 tasks executed, 0 inherited, passed; `testAndroidHostTest` plus
 `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed. Remaining limits are the device
 items above; publication remains separately gated.
+
+Publication (2026-12-29): PR #81 merged into `main` as `f34f6b173851cb297ed7840265eeef647642e8d8`;
+post-merge Build and Test run `52505762664` succeeded (Lint, Agent tooling checks, Unit Tests,
+Assemble Debug APK). Annotated tag `v0.16.0` was pushed at that merge commit; Release run
+`52506520360` succeeded (Unit Tests, Lint, Build Signed Release APK). GitHub Release `v0.16.0` is
+published, non-draft, non-prerelease and latest; its body matches `docs/release-notes/v0.16.0.md`.
+Asset `androidApp-release.apk`: 4,766,790 bytes, SHA-256
+`3834a19e039fc4893230bdd5fec25291fb991b4d4f741e54b40f8281ab749403`; `apksigner verify` passed with
+certificate SHA-256 `af9cd73b3cc6842c7ab3c2f3cd572245826089aee863e9168a761a893c35a7e1`;
+`aapt2 dump badging` reports `com.hydrafit.app`, `versionName=0.16.0`, `versionCode=160000`. The
+artifact was verified offline only and was not installed on the emulator; signed-release upgrade and
+on-device runtime behavior remain unverified.
