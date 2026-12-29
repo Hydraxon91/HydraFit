@@ -5942,10 +5942,21 @@ Automated (fresh runs, 2026-12-22, `--rerun-tasks`):
   is serialized. Final fresh verification after this commit: `testAndroidHostTest` plus
   `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed; ktlintCheck across all changed
   modules — 218 tasks executed, 0 inherited, passed.
+- 0.16.1/0.16.2 decisions and regressions in `9749ee04`..`5fefbe76`: named-equipment progression
+  solves pound inventory grids in native ticks and converts back (`9749ee04`; previously held
+  `EQUIPMENT_UNRESOLVED`); a reconciled load type that cannot carry an imported cluster or ordered
+  targets fails closed with a slot-specific `RECONCILED_CLUSTER_LOAD`/`RECONCILED_ORDERED_TARGETS_LOAD`
+  problem naming routine, workout, exercise and slot (`489be9a2`); a later saved plan edit replacing
+  an earlier logger-side measure change is documented and covered (`4672d725`). Regression coverage
+  added for stale guided completion/cancellation and concurrent backdated session resolution
+  (`fb96dd8d`), routine save/activation guards and surfaced schedule failures (`750f880c`), encrypted
+  export fail-closed decisions (`142491ac`), failed tab-reselection fallback state (`904e8ae7`) and
+  the process-level notification language contract (`5fefbe76`). Final fresh verification after these
+  commits: `testAndroidHostTest` plus `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited,
+  passed; ktlintCheck across the six changed modules — 115 tasks executed, 0 inherited, passed.
 
 Not verified on screen: the Logger replacement/guided flows, Manage plan swap, equipment station-grid
-setup/plan output, backup encryption recovery, shortcut labels, and notification language. Still
-open for 0.16.1/0.16.2: EQ-07 pound progression and DOM-06 import reconciliation decisions, AUD-03
-measure-edit precedence, regression tests for logger context-change/routines guards/backup fail-closed/
-notification language/nav fallback, device acceptance, pinned-tag upgrade/backup checks, and
-independent post-execution review closure.
+setup/plan output, backup encryption recovery, shortcut labels, and notification language. The
+notification-language and navigation-fallback regressions cover their source/pure contracts; on-screen
+behavior still needs the device pass. Remaining for 0.16.2: device acceptance, pinned-tag
+upgrade/backup checks, independent post-execution review closure and release notes.
