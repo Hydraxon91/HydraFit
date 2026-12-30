@@ -41,20 +41,19 @@ class CardioViewModel(
      * Supplies the number format for human-facing decimals. Koin's explicit constructor call uses
      * the default; tests pass a fixed format to exercise a comma locale.
      */
-    numberFormatProvider: () -> PresentationNumberFormat = { currentPresentationNumberFormat() }
+    private val numberFormatProvider: () -> PresentationNumberFormat = {
+        currentPresentationNumberFormat()
+    }
 ) : ViewModel() {
 
     private val addActivity = AddCardioActivityUseCase(repository)
     private val editActivity = EditCardioActivityUseCase(repository)
     private val deleteActivity = DeleteCardioActivityUseCase(repository)
 
-    private val numberFormat: PresentationNumberFormat = numberFormatProvider()
-
     private val _state = MutableStateFlow(
         CardioUiState(
             utcOffsetMillis = timeProvider.utcOffsetMillis(),
-            todayLocalEpochDay = today(timeProvider.utcOffsetMillis()),
-            numberFormat = numberFormat
+            todayLocalEpochDay = today(timeProvider.utcOffsetMillis())
         )
     )
     val state: StateFlow<CardioUiState> = _state.asStateFlow()
@@ -90,6 +89,7 @@ class CardioViewModel(
     // ── Editor ────────────────────────────────────────────────────────────
 
     fun onAddActivity() {
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 editor = CardioEditorState(
@@ -98,7 +98,8 @@ class CardioViewModel(
                         _state.value.utcOffsetMillis
                     ),
                     startUtcOffsetMillis = _state.value.utcOffsetMillis,
-                    type = CardioActivityType.WALKING
+                    type = CardioActivityType.WALKING,
+                    numberFormat = format
                 )
             )
         }
@@ -107,6 +108,7 @@ class CardioViewModel(
     fun onEditActivity(id: Long) {
         val current = _state.value
         val activity = current.activities.firstOrNull { it.id == id } ?: return
+        val format = numberFormatProvider()
         val distanceText = activity.distanceMeters
             ?.let { current.distanceUnit.displayWhole(it).toString() }
             ?: ""
@@ -126,7 +128,8 @@ class CardioViewModel(
                     minutesText = minutes.toString(),
                     secondsText = seconds.toString(),
                     initialDistanceText = distanceText,
-                    noteText = activity.note.orEmpty()
+                    noteText = activity.note.orEmpty(),
+                    numberFormat = format
                 )
             )
         }
@@ -304,7 +307,7 @@ class CardioViewModel(
     private fun parsedDistanceMeters(editor: CardioEditorState, state: CardioUiState): Int? {
         val text = editor.distanceText.trim()
         if (text.isEmpty()) return null
-        val display = parseLocalizedDecimal(text, state.numberFormat)
+        val display = parseLocalizedDecimal(text, editor.numberFormat)
         if (display == null || !display.isFinite() || display <= 0.0) return null
         val previousId = editor.previousId
         val stored = if (previousId != null && editor.distanceText == editor.initialDistanceText) {

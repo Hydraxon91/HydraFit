@@ -9,7 +9,6 @@ import com.hydrafit.app.core.domain.setup.SetupStepInput
 import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.navigation.AppTab
 import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
-import com.hydrafit.app.core.userdata.presentation.currentPresentationNumberFormat
 
 enum class OnboardingFailure { LOAD, SAVE, INVALID_INPUT, STALE_CONTEXT }
 
@@ -39,8 +38,6 @@ data class OnboardingUiState(
     val step: SetupStep = SetupStep.WELCOME,
     val input: SetupStepInput? = null,
     val entryUnit: WeightUnit = WeightUnit.KG,
-    /** The number format this screen parses and renders weights with. */
-    val numberFormat: PresentationNumberFormat = currentPresentationNumberFormat(),
     val equipment: List<Equipment> = emptyList(),
     val equipmentProfileName: String? = null,
     val eligibleExercises: List<Exercise> = emptyList(),

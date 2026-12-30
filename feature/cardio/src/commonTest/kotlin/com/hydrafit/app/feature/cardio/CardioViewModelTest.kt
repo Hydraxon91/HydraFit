@@ -292,6 +292,33 @@ class CardioViewModelTest {
     }
 
     @Test
+    fun anOpenEditorKeepsItsFormatWhileANewEditorUsesTheLiveFormat() = runTest(dispatcher) {
+        val repository = FakeCardioRepository()
+        var format = PresentationNumberFormat('.')
+        val viewModel = viewModel(
+            repository = repository,
+            formatProvider = { format }
+        )
+        advanceUntilIdle()
+
+        viewModel.onAddActivity()
+        viewModel.onEditorMinutesChanged("10")
+        format = PresentationNumberFormat(',')
+        viewModel.onEditorDistanceChanged("100.6")
+        viewModel.onEditorSubmit()
+        advanceUntilIdle()
+        assertEquals(101, repository.addCalls.single().distanceMeters)
+
+        viewModel.onAddActivity()
+        viewModel.onEditorMinutesChanged("10")
+        viewModel.onEditorDistanceChanged("100,6")
+        viewModel.onEditorSubmit()
+        advanceUntilIdle()
+        assertEquals(2, repository.addCalls.size)
+        assertEquals(101, repository.addCalls.last().distanceMeters)
+    }
+
+    @Test
     fun aFeetDistanceIsStoredAsWholeMetres() = runTest(dispatcher) {
         val repository = FakeCardioRepository()
         val viewModel = viewModel(
@@ -421,12 +448,13 @@ class CardioViewModelTest {
         repository: FakeCardioRepository = FakeCardioRepository(),
         unitRepository: FakeDistanceUnitRepository =
             FakeDistanceUnitRepository(DistanceUnit.METERS),
-        format: PresentationNumberFormat = PresentationNumberFormat('.')
+        format: PresentationNumberFormat = PresentationNumberFormat('.'),
+        formatProvider: () -> PresentationNumberFormat = { format }
     ): CardioViewModel = CardioViewModel(
         repository = repository,
         distanceUnitRepository = unitRepository,
         timeProvider = timeProvider,
-        numberFormatProvider = { format }
+        numberFormatProvider = formatProvider
     )
 
     private fun activity(

@@ -12,6 +12,7 @@ import com.hydrafit.app.core.domain.setup.SetupStepInput
 import com.hydrafit.app.core.domain.time.DayOfWeek
 import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.navigation.AppTab
+import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -410,6 +411,41 @@ class OnboardingViewModelTest {
         assertEquals(SetupStepInput.Weekdays(null), fixture.attempts.single().input)
         assertEquals(SetupStep.PERSONAL_RECORDS, fixture.committed.value.step)
     }
+
+    @Test
+    fun anOpenPersonalRecordEntryKeepsItsFormatWhileANewEntryUsesTheLiveFormat() =
+        runTest(dispatcher) {
+            val fixture = OnboardingFixture().withPrShortlist()
+            fixture.savedRecords["back-squat"] = PersonalRecord("back-squat", 72.5, 5)
+            fixture.committed.value = SetupState(step = SetupStep.PERSONAL_RECORDS)
+            var format = PresentationNumberFormat('.')
+            val viewModel = fixture.viewModel(
+                dispatcher,
+                numberFormatProvider = { format }
+            )
+            viewModel.open()
+            runCurrent()
+            viewModel.openPersonalRecordEntry("back-squat")
+            assertEquals(
+                "72.5",
+                assertNotNull(viewModel.state.value.personalRecordEntry).weightText
+            )
+
+            format = PresentationNumberFormat(',')
+            viewModel.editPersonalRecordEntry("73.5", "5")
+            viewModel.savePersonalRecordEntry()
+            val staged = (
+                viewModel.state.value.input as SetupStepInput.PersonalRecords
+                ).edits.single()
+            assertEquals(73.5, staged.weightKg)
+
+            viewModel.dismissPersonalRecordEntry()
+            viewModel.openPersonalRecordEntry("back-squat")
+            assertEquals(
+                "73,5",
+                assertNotNull(viewModel.state.value.personalRecordEntry).weightText
+            )
+        }
 
     @Test
     fun typingAnEntryThenNextRecordsCanonicalKilogramsAndAdvances() = runTest(dispatcher) {

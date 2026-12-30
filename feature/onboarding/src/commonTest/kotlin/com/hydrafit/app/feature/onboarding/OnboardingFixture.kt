@@ -25,6 +25,7 @@ import com.hydrafit.app.core.userdata.equipment.EquipmentProfileRepository
 import com.hydrafit.app.core.userdata.equipment.EquipmentProfileState
 import com.hydrafit.app.core.userdata.equipment.EquipmentRepository
 import com.hydrafit.app.core.userdata.equipment.PersonalRecordRepository
+import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import com.hydrafit.app.core.userdata.settings.PreferredWeekdaysRepository
 import com.hydrafit.app.core.userdata.settings.SetupRepository
 import com.hydrafit.app.core.userdata.settings.TrainingGoalRepository
@@ -175,7 +176,12 @@ internal class OnboardingFixture {
         exercises = exercises + Exercise(id, name, emptySet(), emptySet())
     }
 
-    fun viewModel(dispatcher: CoroutineDispatcher) = OnboardingViewModel(
+    fun viewModel(
+        dispatcher: CoroutineDispatcher,
+        numberFormatProvider: () -> PresentationNumberFormat = {
+            PresentationNumberFormat('.')
+        }
+    ) = OnboardingViewModel(
         setup = setup,
         saveStep = SaveSetupStepUseCase(writer, dispatcher),
         skipSetup = SkipSetupUseCase(writer, dispatcher),
@@ -187,6 +193,7 @@ internal class OnboardingFixture {
         records = records,
         catalog = catalog,
         readiness = readiness,
-        dispatcher = dispatcher
+        dispatcher = dispatcher,
+        numberFormatProvider = numberFormatProvider
     )
 }

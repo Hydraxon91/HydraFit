@@ -51,7 +51,9 @@ data class CardioEditorState(
     val distanceText: String = initialDistanceText,
     val noteText: String = "",
     val error: CardioEditorError? = null,
-    val pendingDelete: Boolean = false
+    val pendingDelete: Boolean = false,
+    /** The number format frozen when the editor opened. */
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 )
 
 /**
@@ -65,8 +67,6 @@ data class CardioEditorState(
 data class CardioUiState(
     val utcOffsetMillis: Long = 0L,
     val distanceUnit: DistanceUnit = DistanceUnit.METERS,
-    /** The number format this screen parses distance entry with. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
     val range: CardioRange = CardioRange.DAYS_28,
     val todayLocalEpochDay: Long = 0L,
     val loading: Boolean = true,

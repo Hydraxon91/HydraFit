@@ -45,13 +45,14 @@ class BodyWeightViewModel(
      * Supplies the number format for weights. Koin's explicit constructor call uses the default, so
      * no binding is added; tests pass a fixed format to exercise a comma locale.
      */
-    numberFormatProvider: () -> PresentationNumberFormat = { currentPresentationNumberFormat() }
+    private val numberFormatProvider: () -> PresentationNumberFormat = {
+        currentPresentationNumberFormat()
+    }
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
         BodyWeightUiState(
-            todayLocalEpochDay = today(),
-            numberFormat = numberFormatProvider()
+            todayLocalEpochDay = today()
         )
     )
     val state: StateFlow<BodyWeightUiState> = _state.asStateFlow()
@@ -94,6 +95,7 @@ class BodyWeightViewModel(
 
     fun onAddMeasurement() {
         val day = today()
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 todayLocalEpochDay = day,
@@ -101,7 +103,7 @@ class BodyWeightViewModel(
                     previousLocalEpochDay = null,
                     initialDateText = progressDayLabel(day),
                     initialWeightText = "",
-                    numberFormat = it.numberFormat
+                    numberFormat = format
                 ),
                 pendingDuplicate = null,
                 pendingDeleteDay = null
@@ -113,9 +115,10 @@ class BodyWeightViewModel(
         val current = _state.value
         val measurement =
             current.measurements.firstOrNull { it.localEpochDay == localEpochDay } ?: return
+        val format = numberFormatProvider()
         val weightText = exactLocalizedDecimalText(
             current.weightUnit.kilogramsToDisplay(measurement.weightKg),
-            current.numberFormat
+            format
         )
         _state.update {
             it.copy(
@@ -123,7 +126,7 @@ class BodyWeightViewModel(
                     previousLocalEpochDay = localEpochDay,
                     initialDateText = progressDayLabel(localEpochDay),
                     initialWeightText = weightText,
-                    numberFormat = it.numberFormat
+                    numberFormat = format
                 ),
                 pendingDuplicate = null,
                 pendingDeleteDay = null
@@ -262,12 +265,20 @@ class BodyWeightViewModel(
     // ── Goal ──────────────────────────────────────────────────────────────
 
     fun onGoalInputChanged(value: String) {
-        _state.update { it.copy(goalInput = value, goalError = false) }
+        val current = _state.value
+        val format = if (current.goalInput.isEmpty() && value.isNotEmpty()) {
+            numberFormatProvider()
+        } else {
+            current.goalNumberFormat
+        }
+        _state.update {
+            it.copy(goalInput = value, goalNumberFormat = format, goalError = false)
+        }
     }
 
     fun onSaveGoal() {
         val current = _state.value
-        val display = parseLocalizedDecimal(current.goalInput, current.numberFormat)
+        val display = parseLocalizedDecimal(current.goalInput, current.goalNumberFormat)
         if (display == null || !display.isFinite() || display <= 0.0) {
             _state.update { it.copy(goalError = true) }
             return

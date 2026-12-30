@@ -52,11 +52,10 @@ class EquipmentProfilerViewModel(
      * Supplies the number format for human-facing decimals. Koin's explicit constructor call uses
      * the default; tests pass a fixed format to exercise a comma locale.
      */
-    numberFormatProvider: () -> PresentationNumberFormat = { currentPresentationNumberFormat() }
+    private val numberFormatProvider: () -> PresentationNumberFormat = {
+        currentPresentationNumberFormat()
+    }
 ) : ViewModel() {
-
-    /** Frozen for the ViewModel's lifetime; editor text is parsed and rendered with it. */
-    private val numberFormat: PresentationNumberFormat = numberFormatProvider()
 
     private val _state = MutableStateFlow(EquipmentProfilerUiState())
     val state: StateFlow<EquipmentProfilerUiState> = _state.asStateFlow()
@@ -120,7 +119,15 @@ class EquipmentProfilerViewModel(
     }
 
     fun onNewPersonalRecord() {
-        _state.update { it.copy(personalRecordEditor = PersonalRecordEditorState(open = true)) }
+        val format = numberFormatProvider()
+        _state.update {
+            it.copy(
+                personalRecordEditor = PersonalRecordEditorState(
+                    open = true,
+                    numberFormat = format
+                )
+            )
+        }
     }
 
     fun onOpenInstructions(exerciseId: String) {
@@ -139,16 +146,17 @@ class EquipmentProfilerViewModel(
 
     fun onPersonalRecordExerciseSelected(exerciseId: String) {
         val existing = personalRecords.firstOrNull { it.exerciseId == exerciseId }
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 personalRecordEditor = PersonalRecordEditorState(
                     open = true,
                     exerciseId = exerciseId,
                     weightInput = existing?.weightKg
-                        ?.let { kg -> exactLocalizedDecimalText(kg, numberFormat) }
+                        ?.let { kg -> exactLocalizedDecimalText(kg, format) }
                         .orEmpty(),
                     repsInput = existing?.reps?.toString().orEmpty(),
-                    numberFormat = numberFormat
+                    numberFormat = format
                 )
             )
         }
@@ -156,9 +164,10 @@ class EquipmentProfilerViewModel(
 
     fun onPersonalRecordWeightChanged(value: String) {
         _state.update {
+            val format = it.personalRecordEditor.numberFormat
             it.copy(
                 personalRecordEditor = it.personalRecordEditor.copy(
-                    weightInput = decimalEquipmentInput(value, numberFormat),
+                    weightInput = decimalEquipmentInput(value, format),
                     error = null
                 )
             )
@@ -179,7 +188,7 @@ class EquipmentProfilerViewModel(
     fun onSavePersonalRecord() {
         val editor = _state.value.personalRecordEditor
         val exerciseId = editor.exerciseId ?: return
-        val weightKg = parseLocalizedDecimal(editor.weightInput, numberFormat) ?: return
+        val weightKg = parseLocalizedDecimal(editor.weightInput, editor.numberFormat) ?: return
         val reps = editor.repsInput.toIntOrNull() ?: return
         if (weightKg <= 0.0 || reps <= 0) return
         // Personal records feed the external-load baseline only; a bodyweight exercise cannot hold one.
@@ -271,6 +280,7 @@ class EquipmentProfilerViewModel(
 
     fun onManageEquipment(tag: EquipmentTag) {
         val equipment = _state.value.equipment.firstOrNull { it.id == tag } ?: return
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 equipmentEditor = EquipmentEditorState(
@@ -278,9 +288,9 @@ class EquipmentProfilerViewModel(
                     name = equipment.name,
                     isBuiltIn = equipment.isBuiltIn,
                     maxWeightInput = equipment.maxWeightKg
-                        ?.let { kg -> exactLocalizedDecimalText(kg, numberFormat) }
+                        ?.let { kg -> exactLocalizedDecimalText(kg, format) }
                         .orEmpty(),
-                    numberFormat = numberFormat
+                    numberFormat = format
                 )
             )
         }
@@ -294,9 +304,10 @@ class EquipmentProfilerViewModel(
 
     fun onMaxWeightChanged(value: String) {
         _state.update {
+            val format = it.equipmentEditor.numberFormat
             it.copy(
                 equipmentEditor = it.equipmentEditor.copy(
-                    maxWeightInput = decimalEquipmentInput(value, numberFormat),
+                    maxWeightInput = decimalEquipmentInput(value, format),
                     error = null
                 )
             )
@@ -307,9 +318,10 @@ class EquipmentProfilerViewModel(
         val editor = _state.value.equipmentEditor
         val tag = editor.tag ?: return
         val rawMax = editor.maxWeightInput.trim()
-        if (rawMax.isNotEmpty() && parseLocalizedDecimal(rawMax, numberFormat) == null) return
+        val format = editor.numberFormat
+        if (rawMax.isNotEmpty() && parseLocalizedDecimal(rawMax, format) == null) return
         val maxWeight = rawMax.takeIf { it.isNotEmpty() }
-            ?.let { parseLocalizedDecimal(it, numberFormat) }
+            ?.let { parseLocalizedDecimal(it, format) }
         val name = editor.name.trim()
         if (!editor.isBuiltIn && name.isEmpty()) return
         val context = profileContext ?: return
@@ -364,17 +376,19 @@ class EquipmentProfilerViewModel(
             ?: _state.value.selectedTags.firstOrNull()
             ?: _state.value.equipment.firstOrNull()?.id
             ?: return
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 stationEditor = StationEditorState(
                     equipmentId = equipment,
-                    numberFormat = numberFormat
+                    numberFormat = format
                 )
             )
         }
     }
 
     fun onEditStation(station: EquipmentStation) {
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 stationEditor = StationEditorState(
@@ -383,15 +397,15 @@ class EquipmentProfilerViewModel(
                     name = station.name,
                     loadBasis = station.loadBasis,
                     minInput = station.minWeightKg
-                        ?.let { exactLocalizedDecimalText(it, numberFormat) }
+                        ?.let { exactLocalizedDecimalText(it, format) }
                         .orEmpty(),
                     maxInput = station.maxWeightKg
-                        ?.let { exactLocalizedDecimalText(it, numberFormat) }
+                        ?.let { exactLocalizedDecimalText(it, format) }
                         .orEmpty(),
                     incrementInput = station.incrementKg
-                        ?.let { exactLocalizedDecimalText(it, numberFormat) }
+                        ?.let { exactLocalizedDecimalText(it, format) }
                         .orEmpty(),
-                    numberFormat = numberFormat
+                    numberFormat = format
                 )
             )
         }
@@ -439,12 +453,13 @@ class EquipmentProfilerViewModel(
         if (!editor.canSave) return
         val context = profileContext ?: return
         val profileId = context.profileId
+        val format = editor.numberFormat
         val minimum = editor.minInput.takeIf(String::isNotBlank)
-            ?.let { parseLocalizedDecimal(it, numberFormat) }
+            ?.let { parseLocalizedDecimal(it, format) }
         val maximum = editor.maxInput.takeIf(String::isNotBlank)
-            ?.let { parseLocalizedDecimal(it, numberFormat) }
+            ?.let { parseLocalizedDecimal(it, format) }
         val increment = editor.incrementInput.takeIf(String::isNotBlank)
-            ?.let { parseLocalizedDecimal(it, numberFormat) }
+            ?.let { parseLocalizedDecimal(it, format) }
         _state.update {
             it.copy(stationEditor = it.stationEditor.copy(saving = true, error = null))
         }
@@ -738,11 +753,12 @@ class EquipmentProfilerViewModel(
     fun onOpenLoadingEditor() {
         if (_state.value.loadingEditor.isSaving) return
         val inventory = activeProfile?.loadingInventory ?: return
+        val format = numberFormatProvider()
         loadingDraftToken++
         _state.update {
             it.copy(
                 loadingEditor = LoadingInventoryEditorState
-                    .forInventory(inventory, loadingDraftToken, numberFormat)
+                    .forInventory(inventory, loadingDraftToken, format)
             )
         }
     }
@@ -845,7 +861,10 @@ class EquipmentProfilerViewModel(
 
     fun onOpenLoadingCalculator() {
         calculatorRequestRevision++
-        _state.update { it.copy(calculator = LoadingCalculatorState(open = true)) }
+        val format = numberFormatProvider()
+        _state.update {
+            it.copy(calculator = LoadingCalculatorState(open = true, numberFormat = format))
+        }
     }
 
     fun onCalculatorKindChanged(kind: LoadingCalculatorKind) {
@@ -883,7 +902,7 @@ class EquipmentProfilerViewModel(
         _state.update {
             it.copy(
                 calculator = it.calculator.copy(
-                    targetInput = decimalEquipmentInput(value, numberFormat),
+                    targetInput = decimalEquipmentInput(value, it.calculator.numberFormat),
                     result = null,
                     failure = null,
                     isRunning = false
@@ -904,7 +923,7 @@ class EquipmentProfilerViewModel(
         if (calculator.isRunning) return
         val inventory = activeProfile?.loadingInventory ?: return
         val targetTicks = calculator.targetInput
-            .localizedNativeTicksOrNull(numberFormat)
+            .localizedNativeTicksOrNull(calculator.numberFormat)
         val failure = when {
             targetTicks == null -> LoadingCalculatorFailure.INVALID_TARGET
             targetTicks !in 0..MAX_LOADING_TICKS -> LoadingCalculatorFailure.OUT_OF_RANGE
@@ -1160,6 +1179,7 @@ class EquipmentProfilerViewModel(
 
     /** Opens the per-muscle numeric editor seeded with that muscle's current weight. */
     fun onEditMuscleInvolvement(muscle: MuscleGroup) {
+        val format = numberFormatProvider()
         _state.update { current ->
             val editor = current.exerciseEditor
             current.copy(
@@ -1167,7 +1187,7 @@ class EquipmentProfilerViewModel(
                     involvementEditor = InvolvementEditorState.forMuscle(
                         muscle,
                         editor.involvements[muscle],
-                        numberFormat
+                        format
                     )
                 )
             )

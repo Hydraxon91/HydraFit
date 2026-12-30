@@ -18,6 +18,7 @@ import com.hydrafit.app.core.userdata.equipment.CustomExerciseRepository
 import com.hydrafit.app.core.userdata.equipment.EquipmentRepository
 import com.hydrafit.app.core.userdata.equipment.ExerciseOverrideRepository
 import com.hydrafit.app.core.userdata.equipment.PersonalRecordRepository
+import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -539,6 +540,74 @@ class EquipmentProfilerViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.personalRecords.isEmpty())
+    }
+
+    @Test
+    fun personalRecordEditorFreezesItsFormatWhileANewEditorUsesTheLiveFormat() =
+        runTest(dispatcher) {
+            val records = FakePersonalRecordRepository()
+            var format = PresentationNumberFormat('.')
+            val viewModel = viewModel(records = records, numberFormatProvider = { format })
+            advanceUntilIdle()
+
+            viewModel.onNewPersonalRecord()
+            viewModel.onPersonalRecordExerciseSelected("back-squat")
+            format = PresentationNumberFormat(',')
+            viewModel.onPersonalRecordWeightChanged("72.5")
+            viewModel.onPersonalRecordRepsChanged("5")
+            viewModel.onSavePersonalRecord()
+            advanceUntilIdle()
+            assertEquals(72.5, viewModel.state.value.personalRecords.single().weightKg)
+
+            viewModel.onPersonalRecordExerciseSelected("back-squat")
+            val reopened = viewModel.state.value.personalRecordEditor
+            assertEquals(',', reopened.numberFormat.decimalSeparator)
+            assertEquals("72,5", reopened.weightInput)
+        }
+
+    @Test
+    fun equipmentAndInvolvementEditorsUseTheirOwnCapturedFormat() = runTest(dispatcher) {
+        val equipment = FakeEquipmentRepository()
+        var format = PresentationNumberFormat('.')
+        val viewModel = viewModel(
+            equipment = equipment,
+            numberFormatProvider = { format }
+        )
+        advanceUntilIdle()
+
+        viewModel.onManageEquipment(EquipmentTag.DUMBBELL)
+        format = PresentationNumberFormat(',')
+        viewModel.onMaxWeightChanged("100.5")
+        viewModel.onSaveEquipmentRenamed()
+        advanceUntilIdle()
+        assertEquals(
+            100.5,
+            equipment.all().first { it.id == EquipmentTag.DUMBBELL }.maxWeightKg
+        )
+
+        viewModel.onManageEquipment(EquipmentTag.DUMBBELL)
+        assertEquals(',', viewModel.state.value.equipmentEditor.numberFormat.decimalSeparator)
+        assertEquals("100,5", viewModel.state.value.equipmentEditor.maxWeightInput)
+        format = PresentationNumberFormat('.')
+        viewModel.onMaxWeightChanged("110,5")
+        viewModel.onSaveEquipmentRenamed()
+        advanceUntilIdle()
+        assertEquals(
+            110.5,
+            equipment.all().first { it.id == EquipmentTag.DUMBBELL }.maxWeightKg
+        )
+
+        viewModel.onEditExercise("back-squat")
+        format = PresentationNumberFormat(',')
+        viewModel.onEditMuscleInvolvement(MuscleGroup.QUADS)
+        val involvement = assertNotNull(viewModel.state.value.exerciseEditor.involvementEditor)
+        assertEquals(',', involvement.numberFormat.decimalSeparator)
+        viewModel.onInvolvementInputChanged("0,8")
+        viewModel.onApplyInvolvement()
+        assertEquals(
+            0.8,
+            viewModel.state.value.exerciseEditor.involvements[MuscleGroup.QUADS]
+        )
     }
 
     @Test
@@ -1117,14 +1186,18 @@ class EquipmentProfilerViewModelTest {
         overrides: FakeExerciseOverrideRepository = FakeExerciseOverrideRepository(),
         custom: FakeCustomExerciseRepository = FakeCustomExerciseRepository(),
         records: FakePersonalRecordRepository = FakePersonalRecordRepository(),
-        catalog: ExerciseCatalog? = null
+        catalog: ExerciseCatalog? = null,
+        numberFormatProvider: () -> PresentationNumberFormat = {
+            PresentationNumberFormat('.')
+        }
     ) = EquipmentProfilerViewModel(
         equipmentRepository = equipment,
         profileRepository = profiles,
         exerciseCatalog = catalog ?: FakeExerciseCatalog(overrides, custom),
         exerciseOverrideRepository = overrides,
         customExerciseRepository = custom,
-        personalRecordRepository = records
+        personalRecordRepository = records,
+        numberFormatProvider = numberFormatProvider
     )
 
     private class FakePersonalRecordRepository(private val setFailure: String? = null) :

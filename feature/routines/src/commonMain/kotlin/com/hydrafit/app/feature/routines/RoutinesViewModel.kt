@@ -71,11 +71,10 @@ class RoutinesViewModel(
      * Supplies the number format for human-facing decimals. Koin's explicit constructor call uses
      * the default; tests pass a fixed format to exercise a comma locale.
      */
-    numberFormatProvider: () -> PresentationNumberFormat = { currentPresentationNumberFormat() }
+    private val numberFormatProvider: () -> PresentationNumberFormat = {
+        currentPresentationNumberFormat()
+    }
 ) : ViewModel() {
-
-    /** Frozen for the ViewModel's lifetime; editor text is parsed and rendered with it. */
-    private val numberFormat: PresentationNumberFormat = numberFormatProvider()
 
     private val _state = MutableStateFlow(RoutinesUiState())
     val state: StateFlow<RoutinesUiState> = _state.asStateFlow()
@@ -251,6 +250,7 @@ class RoutinesViewModel(
     // --- Editor ---
 
     fun onNewRoutine() {
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 editor = RoutineEditorState(
@@ -260,7 +260,8 @@ class RoutinesViewModel(
                     name = "",
                     unit = weightUnit,
                     distanceUnit = distanceUnit,
-                    workouts = emptyList()
+                    workouts = emptyList(),
+                    numberFormat = format
                 )
             )
         }
@@ -268,9 +269,10 @@ class RoutinesViewModel(
 
     fun onEditRoutine(template: RoutineTemplate) {
         val names = _state.value.exercises.associate { it.id to it.name }
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
-                editor = template.toEditor(weightUnit, distanceUnit, names, numberFormat)
+                editor = template.toEditor(weightUnit, distanceUnit, names, format)
             )
         }
     }
@@ -425,6 +427,7 @@ class RoutinesViewModel(
             ?.entries?.getOrNull(entryIndex)
             ?: return
         val policy = entry.progressionPolicy
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 progressionPolicyEditor = ProgressionPolicyEditorState(
@@ -432,9 +435,11 @@ class RoutinesViewModel(
                     entryIndex = entryIndex,
                     minReps = policy?.minReps?.toString() ?: "",
                     maxReps = policy?.maxReps?.toString() ?: "",
-                    incrementKg = policy?.let { stored -> kilogramStepText(stored.incrementKg) }
-                        ?: "",
-                    equipmentId = policy?.equipmentId ?: ""
+                    incrementKg = policy?.let { stored ->
+                        kilogramStepText(stored.incrementKg, format)
+                    } ?: "",
+                    equipmentId = policy?.equipmentId ?: "",
+                    numberFormat = format
                 )
             )
         }
@@ -456,7 +461,7 @@ class RoutinesViewModel(
         val editor = _state.value.progressionPolicyEditor ?: return
         val minReps = editor.minReps.trim().toIntOrNull()
         val maxReps = editor.maxReps.trim().toIntOrNull()
-        val incrementKg = parseLocalizedDecimal(editor.incrementKg, numberFormat)
+        val incrementKg = parseLocalizedDecimal(editor.incrementKg, editor.numberFormat)
         if (minReps == null || maxReps == null) {
             rejectProgressionPolicy(editor, ProgressionPolicyError.REPS_RANGE)
             return
@@ -502,8 +507,8 @@ class RoutinesViewModel(
      * the stored value itself, so a lossy display would rewrite the user's policy on a plain reopen
      * and save; [formatLocalizedDecimal] stays for display-only surfaces.
      */
-    private fun kilogramStepText(value: Double): String =
-        exactLocalizedDecimalText(value, numberFormat)
+    private fun kilogramStepText(value: Double, format: PresentationNumberFormat): String =
+        exactLocalizedDecimalText(value, format)
 
     // --- Per-set targets ---
 
@@ -517,7 +522,13 @@ class RoutinesViewModel(
             ?.workouts?.getOrNull(workoutIndex)
             ?.entries?.getOrNull(entryIndex)
             ?: return
-        val editor = seedSetTargetsEditor(workoutIndex, entryIndex, entry.setTargets)
+        val format = numberFormatProvider()
+        val editor = seedSetTargetsEditor(
+            workoutIndex,
+            entryIndex,
+            entry.setTargets,
+            format
+        )
         _state.update {
             it.copy(setTargetsEditor = editor.copy(preview = buildSetTargetsPreview(editor)))
         }
@@ -550,7 +561,7 @@ class RoutinesViewModel(
     /** Stores the built targets on the slot, or keeps the dialog open with the offending field. */
     fun onSetTargetsApply() {
         val editor = _state.value.setTargetsEditor ?: return
-        val request = when (val parsed = parseSetTargetsRequest(editor, numberFormat)) {
+        val request = when (val parsed = parseSetTargetsRequest(editor, editor.numberFormat)) {
             is SetTargetsParseResult.Invalid -> {
                 rejectSetTargets(parsed.error)
                 return
@@ -588,7 +599,8 @@ class RoutinesViewModel(
     private fun seedSetTargetsEditor(
         workoutIndex: Int,
         entryIndex: Int,
-        targets: SlotSetTargets?
+        targets: SlotSetTargets?,
+        format: PresentationNumberFormat
     ): SetTargetsEditorState {
         val recipe = targets?.recipe
         if (recipe == null) {
@@ -601,12 +613,13 @@ class RoutinesViewModel(
                 startLoadKg = "",
                 endLoadKg = "",
                 roundToKg = if (targets == null) {
-                    kilogramStepText(DEFAULT_SET_PRESCRIPTION_ROUND_TO_KG)
+                    kilogramStepText(DEFAULT_SET_PRESCRIPTION_ROUND_TO_KG, format)
                 } else {
                     ""
                 },
                 targetRir = "",
-                storedTargets = targets
+                storedTargets = targets,
+                numberFormat = format
             )
         }
         return SetTargetsEditorState(
@@ -616,11 +629,12 @@ class RoutinesViewModel(
             sets = recipe.sets.toString(),
             startReps = recipe.startReps.toString(),
             endReps = recipe.endReps.toString(),
-            startLoadKg = recipe.startLoadKg?.let(::kilogramStepText) ?: "",
-            endLoadKg = recipe.endLoadKg?.let(::kilogramStepText) ?: "",
-            roundToKg = kilogramStepText(recipe.roundToKg),
+            startLoadKg = recipe.startLoadKg?.let { kilogramStepText(it, format) } ?: "",
+            endLoadKg = recipe.endLoadKg?.let { kilogramStepText(it, format) } ?: "",
+            roundToKg = kilogramStepText(recipe.roundToKg, format),
             targetRir = recipe.targetRir?.toString() ?: "",
-            storedTargets = targets
+            storedTargets = targets,
+            numberFormat = format
         )
     }
 
@@ -639,7 +653,7 @@ class RoutinesViewModel(
 
     /** The ordered targets the current inputs would build, or null while they are not yet valid. */
     private fun buildSetTargetsPreview(editor: SetTargetsEditorState): SlotSetTargets? {
-        val request = when (val parsed = parseSetTargetsRequest(editor, numberFormat)) {
+        val request = when (val parsed = parseSetTargetsRequest(editor, editor.numberFormat)) {
             is SetTargetsParseResult.Invalid -> return null
             is SetTargetsParseResult.Valid -> parsed.request
         }
@@ -832,8 +846,13 @@ class RoutinesViewModel(
             ?: return
         if (!entry.canCarryCluster) return
         val stored = entry.cluster
+        val format = numberFormatProvider()
         val editor = if (stored == null) {
-            ClusterEditorState(workoutIndex = workoutIndex, entryIndex = entryIndex)
+            ClusterEditorState(
+                workoutIndex = workoutIndex,
+                entryIndex = entryIndex,
+                numberFormat = format
+            )
         } else {
             ClusterEditorState(
                 workoutIndex = workoutIndex,
@@ -842,11 +861,12 @@ class RoutinesViewModel(
                 segments = stored.segments.map { segment ->
                     ClusterSegmentEditorState(
                         reps = segment.reps.toString(),
-                        loadKg = kilogramStepText(segment.weightKg),
+                        loadKg = kilogramStepText(segment.weightKg, format),
                         rir = segment.rir?.toString() ?: ""
                     )
                 },
-                restSeconds = stored.restSeconds?.toString() ?: ""
+                restSeconds = stored.restSeconds?.toString() ?: "",
+                numberFormat = format
             )
         }
         _state.update { it.copy(clusterEditor = editor) }
@@ -886,7 +906,7 @@ class RoutinesViewModel(
     /** Stores the built prescription on the slot, or keeps the dialog open on the failing rule. */
     fun onClusterApply() {
         val editor = _state.value.clusterEditor ?: return
-        when (val parsed = parseClusterEditor(editor, numberFormat)) {
+        when (val parsed = parseClusterEditor(editor, editor.numberFormat)) {
             is ClusterParseResult.Invalid -> {
                 _state.update { it.copy(clusterEditor = editor.copy(error = parsed.error)) }
             }
@@ -936,7 +956,7 @@ class RoutinesViewModel(
         savingEditor = true
         viewModelScope.launch {
             try {
-                routineActions.save(editor.toDraft(numberFormat))
+                routineActions.save(editor.toDraft())
                 _state.update { it.copy(editor = null, picker = null) }
             } catch (error: RoutineTemplateException) {
                 _state.update { it.copy(message = error.toFailure()) }
@@ -1307,6 +1327,7 @@ private fun RoutineTemplate.toEditor(
     name = name,
     unit = unit,
     distanceUnit = distanceUnit,
+    numberFormat = numberFormat,
     workouts = workouts.sortedBy { it.position }.map { workout ->
         EditorWorkout(
             id = workout.id,
@@ -1351,62 +1372,61 @@ private fun RoutineTemplate.toEditor(
     }
 )
 
-private fun RoutineEditorState.toDraft(numberFormat: PresentationNumberFormat): RoutineTemplate =
-    RoutineTemplate(
-        id = id,
-        revision = revision,
-        sourcePlanId = sourcePlanId,
-        name = name,
-        workouts = workouts.mapIndexed { workoutIndex, workout ->
-            RoutineWorkout(
-                id = workout.id,
-                position = workoutIndex,
-                name = workout.name,
-                focus = workout.focus,
-                entries = workout.entries.mapIndexed { entryIndex, entry ->
-                    RoutineEntry(
-                        id = entry.id,
-                        position = entryIndex,
-                        exerciseId = entry.exerciseId,
-                        sets = entry.sets.toIntOrNull() ?: 0,
-                        reps = entry.repsValue,
-                        durationSeconds = entry.durationValue,
-                        distanceMeters = if (entry.metric == EntryMetric.DISTANCE) {
-                            parseDisplayedDistance(entry.distance, distanceUnit, numberFormat)
-                        } else {
-                            null
-                        },
-                        forceNewtons = if (entry.metric == EntryMetric.FORCE) {
-                            parseDisplayedForce(entry.forceNewtons, numberFormat)
-                        } else {
-                            null
-                        },
-                        // A force slot is load-free, so a typed weight is dropped exactly as the other
-                        // measures are; the slot's load identity itself is preserved.
-                        weightKg = if (entry.loadKind == LoadKind.BODYWEIGHT ||
-                            entry.metric == EntryMetric.FORCE
-                        ) {
-                            null
-                        } else {
-                            parseDisplayedWeight(entry.weight, unit, numberFormat)
-                        },
-                        loadKind = entry.loadKind,
-                        progressionPolicy = entry.progressionPolicy,
-                        // Ordered per-set targets describe rep work; a slot measured another way cannot
-                        // perform them, so they are dropped rather than saved against a force or timed
-                        // measure that would silently ignore them.
-                        setTargets = entry.setTargets.takeIf {
-                            entry.metric == EntryMetric.REPETITIONS
-                        },
-                        superset = entry.superset,
-                        // A cluster is rep-based external-load work, so a slot switched to another
-                        // measure or load kind cannot keep one.
-                        cluster = entry.cluster.takeIf { entry.canCarryCluster }
-                    )
-                }
-            )
-        }
-    )
+private fun RoutineEditorState.toDraft(): RoutineTemplate = RoutineTemplate(
+    id = id,
+    revision = revision,
+    sourcePlanId = sourcePlanId,
+    name = name,
+    workouts = workouts.mapIndexed { workoutIndex, workout ->
+        RoutineWorkout(
+            id = workout.id,
+            position = workoutIndex,
+            name = workout.name,
+            focus = workout.focus,
+            entries = workout.entries.mapIndexed { entryIndex, entry ->
+                RoutineEntry(
+                    id = entry.id,
+                    position = entryIndex,
+                    exerciseId = entry.exerciseId,
+                    sets = entry.sets.toIntOrNull() ?: 0,
+                    reps = entry.repsValue,
+                    durationSeconds = entry.durationValue,
+                    distanceMeters = if (entry.metric == EntryMetric.DISTANCE) {
+                        parseDisplayedDistance(entry.distance, distanceUnit, numberFormat)
+                    } else {
+                        null
+                    },
+                    forceNewtons = if (entry.metric == EntryMetric.FORCE) {
+                        parseDisplayedForce(entry.forceNewtons, numberFormat)
+                    } else {
+                        null
+                    },
+                    // A force slot is load-free, so a typed weight is dropped exactly as the other
+                    // measures are; the slot's load identity itself is preserved.
+                    weightKg = if (entry.loadKind == LoadKind.BODYWEIGHT ||
+                        entry.metric == EntryMetric.FORCE
+                    ) {
+                        null
+                    } else {
+                        parseDisplayedWeight(entry.weight, unit, numberFormat)
+                    },
+                    loadKind = entry.loadKind,
+                    progressionPolicy = entry.progressionPolicy,
+                    // Ordered per-set targets describe rep work; a slot measured another way cannot
+                    // perform them, so they are dropped rather than saved against a force or timed
+                    // measure that would silently ignore them.
+                    setTargets = entry.setTargets.takeIf {
+                        entry.metric == EntryMetric.REPETITIONS
+                    },
+                    superset = entry.superset,
+                    // A cluster is rep-based external-load work, so a slot switched to another
+                    // measure or load kind cannot keep one.
+                    cluster = entry.cluster.takeIf { entry.canCarryCluster }
+                )
+            }
+        )
+    }
+)
 
 /** Drops the pair identified by [key] from every slot, leaving the rest of each slot untouched. */
 private fun EditorWorkout.withoutSuperset(key: String): EditorWorkout =

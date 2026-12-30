@@ -126,14 +126,16 @@ enum class MeasureError {
 /**
  * The open measure dialog for one slot of the shown plan. [value] is the raw field text in
  * [SplitBuilderUiState.distanceUnit] for a distance slot; a non-null [error] means the last Confirm
- * was rejected, so nothing was written.
+ * was rejected, so nothing was written. [numberFormat] is frozen when the dialog opens, so a locale
+ * change mid-edit cannot reinterpret typed force text.
  */
 data class MeasureDialogState(
     val dayIndex: Int,
     val position: Int,
     val metric: MeasureMetric,
     val value: String,
-    val error: MeasureError? = null
+    val error: MeasureError? = null,
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 )
 
 /** Which automatic-prescription input is invalid; the dialog shows the matching localized message. */

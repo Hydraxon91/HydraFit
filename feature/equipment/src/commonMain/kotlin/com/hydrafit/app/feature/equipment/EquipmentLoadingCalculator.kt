@@ -6,6 +6,7 @@ import com.hydrafit.app.core.domain.equipment.MAX_LOADING_TICKS
 import com.hydrafit.app.core.domain.equipment.PlateLoadingResult
 import com.hydrafit.app.core.domain.equipment.calculateDumbbellLoading
 import com.hydrafit.app.core.domain.equipment.calculatePlateLoading
+import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 
 /** Which saved loading configuration a manual calculation targets. */
 enum class LoadingCalculatorKind { PLATE, DUMBBELL }
@@ -57,7 +58,9 @@ data class LoadingCalculatorState(
     val targetInput: String = "",
     val isRunning: Boolean = false,
     val failure: LoadingCalculatorFailure? = null,
-    val result: LoadingCalculatorResultView? = null
+    val result: LoadingCalculatorResultView? = null,
+    /** The number format frozen when the calculator opened. */
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 ) {
     val isOpen: Boolean
         get() = open

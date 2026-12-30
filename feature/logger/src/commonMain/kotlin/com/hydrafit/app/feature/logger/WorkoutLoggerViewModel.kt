@@ -141,13 +141,14 @@ class WorkoutLoggerViewModel(
      * Supplies the number format for human-facing decimals. Koin's explicit constructor call uses
      * the default, so no binding is added; tests pass a fixed format to exercise a comma locale.
      */
-    numberFormatProvider: () -> PresentationNumberFormat = { currentPresentationNumberFormat() }
+    private val numberFormatProvider: () -> PresentationNumberFormat = {
+        currentPresentationNumberFormat()
+    }
 ) : ViewModel() {
 
-    /** Frozen for the ViewModel's lifetime; open editors each carry the same copy. */
-    private val numberFormat: PresentationNumberFormat = numberFormatProvider()
-
-    private val _state = MutableStateFlow(WorkoutLoggerUiState(numberFormat = numberFormat))
+    private val _state = MutableStateFlow(
+        WorkoutLoggerUiState(numberFormat = numberFormatProvider())
+    )
     val state: StateFlow<WorkoutLoggerUiState> = _state.asStateFlow()
 
     private var exercises: List<Exercise> = emptyList()
@@ -574,12 +575,14 @@ class WorkoutLoggerViewModel(
         // against the exercise it started with. The write is short-lived, so this is not noticeable.
         if (noteSaving) return
         val unit = _state.value.weightUnit
-        val planWeight = suggestedInputFor(exerciseId, unit)
+        val format = numberFormatProvider()
+        val planWeight = suggestedInputFor(exerciseId, unit, format)
         val planReps = suggestedRepsFor(exerciseId)
         manualInputGeneration++
         _state.update {
             it.copy(
                 selectedExerciseId = exerciseId,
+                numberFormat = format,
                 selectedStationId = null,
                 exerciseInstructions = null,
                 weightInput = planWeight,
@@ -656,6 +659,7 @@ class WorkoutLoggerViewModel(
         val stationId = _state.value.selectedStationId
         val last = getWorkoutLog.lastWorkingSet(exerciseId, stationId) ?: return
         if (_state.value.selectedExerciseId != exerciseId) return
+        val format = numberFormatProvider()
         // This read can suspend, so the prefill may land after a manual submission was started. It is
         // then a newer input that replaces the form the user had: invalidate the older submission's
         // form identity and drop failure feedback that described the replaced entries.
@@ -664,10 +668,11 @@ class WorkoutLoggerViewModel(
             if (current.selectedExerciseId != exerciseId) return@update current
             val option = current.exercises.firstOrNull { it.id == exerciseId }
             current.copy(
+                numberFormat = format,
                 weightInput = last.weightKg?.let {
                     exactLocalizedDecimalText(
                         current.weightUnit.kilogramsToDisplay(it),
-                        current.numberFormat
+                        format
                     )
                 }.orEmpty(),
                 manualWeightKg = last.weightKg,
@@ -685,11 +690,11 @@ class WorkoutLoggerViewModel(
                     .orEmpty(),
                 manualDistanceMetres = last.distanceMeters,
                 forceNewtons = last.forceNewtons
-                    ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                    ?.let { exactLocalizedDecimalText(it, format) }
                     .orEmpty(),
                 deviceName = last.device?.name.orEmpty(),
                 deviceRatingKg = last.device?.ratingKg
-                    ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                    ?.let { exactLocalizedDecimalText(it, format) }
                     .orEmpty(),
                 // An added-load history reveals the field on an addable bodyweight exercise.
                 weightRevealed = current.weightRevealed ||
@@ -707,11 +712,12 @@ class WorkoutLoggerViewModel(
     fun onRecentSetSelected(row: LoggedSetRow) {
         if (noteSaving) return
         val unit = _state.value.weightUnit
-        val format = _state.value.numberFormat
+        val format = numberFormatProvider()
         manualInputGeneration++
         _state.update {
             it.copy(
                 selectedExerciseId = row.exerciseId,
+                numberFormat = format,
                 exerciseInstructions = null,
                 weightInput = row.weightKg?.let {
                     exactLocalizedDecimalText(unit.kilogramsToDisplay(it), format)
@@ -754,7 +760,7 @@ class WorkoutLoggerViewModel(
     private fun weightInputFor(
         weightKg: Double?,
         unit: WeightUnit,
-        format: PresentationNumberFormat = numberFormat
+        format: PresentationNumberFormat
     ): String = weightKg
         ?.let { formatLocalizedDecimal(unit.kilogramsToDisplay(it), format) }
         .orEmpty()
@@ -849,7 +855,7 @@ class WorkoutLoggerViewModel(
     ): LoggedSetEdit {
         val unit = _state.value.weightUnit
         val distanceUnit = _state.value.distanceUnit
-        val format = _state.value.numberFormat
+        val format = numberFormatProvider()
         val weight = weightInputFor(row.weightKg, unit, format)
         return LoggedSetEdit(
             row = row,
@@ -1140,10 +1146,12 @@ class WorkoutLoggerViewModel(
     /** Distance is entered in the user's display unit and converted to whole metres on submit. */
     fun onDistanceChanged(value: String) {
         manualInputGeneration++
+        val format = manualInputFormat(_state.value, value)
         _state.update {
             val text = value
-            val parsed = parseLocalizedDecimal(text, it.numberFormat)
+            val parsed = parseLocalizedDecimal(text, format)
             it.copy(
+                numberFormat = format,
                 distanceMeters = text,
                 manualDistanceMetres = parsed?.takeIf { number -> number.isFinite() }
                     ?.let(it.distanceUnit::displayToMetres)
@@ -1154,8 +1162,12 @@ class WorkoutLoggerViewModel(
     /** Force is entered in canonical newtons and submitted unchanged. */
     fun onForceChanged(value: String) {
         manualInputGeneration++
+        val format = manualInputFormat(_state.value, value)
         _state.update {
-            it.copy(forceNewtons = decimalEntryText(value, it.numberFormat))
+            it.copy(
+                numberFormat = format,
+                forceNewtons = decimalEntryText(value, format)
+            )
         }
     }
 
@@ -1167,8 +1179,12 @@ class WorkoutLoggerViewModel(
     /** The rating is descriptive; it is never converted into measured force or lifted mass. */
     fun onDeviceRatingChanged(value: String) {
         manualInputGeneration++
+        val format = manualInputFormat(_state.value, value)
         _state.update {
-            it.copy(deviceRatingKg = decimalEntryText(value, it.numberFormat))
+            it.copy(
+                numberFormat = format,
+                deviceRatingKg = decimalEntryText(value, format)
+            )
         }
     }
 
@@ -1219,15 +1235,36 @@ class WorkoutLoggerViewModel(
 
     fun onWeightChanged(value: String) {
         manualInputGeneration++
+        val format = manualInputFormat(_state.value, value)
         _state.update {
             val text = value
-            val parsed = parseLocalizedDecimal(text, it.numberFormat)
+            val parsed = parseLocalizedDecimal(text, format)
             it.copy(
+                numberFormat = format,
                 weightInput = text,
                 manualWeightKg = parsed?.takeIf { number -> number.isFinite() && number >= 0.0 }
                     ?.let(it.weightUnit::displayToKilograms)
             )
         }
+    }
+
+    /**
+     * The manual form's frozen format, unless the form was empty and a locale change is about to
+     * receive its first digits; then the newly typed value uses the live format.
+     */
+    private fun manualInputFormat(
+        current: WorkoutLoggerUiState,
+        value: String
+    ): PresentationNumberFormat = if (
+        value.isNotEmpty() &&
+        current.weightInput.isEmpty() &&
+        current.distanceMeters.isEmpty() &&
+        current.forceNewtons.isEmpty() &&
+        current.deviceRatingKg.isEmpty()
+    ) {
+        numberFormatProvider()
+    } else {
+        current.numberFormat
     }
 
     /** RIR is optional; non-digits are dropped and values above the maximum are ignored outright. */
@@ -1532,7 +1569,8 @@ class WorkoutLoggerViewModel(
             val outcome = laterClusterSegments(
                 prescription = prescription,
                 inputs = edit?.laterSegments,
-                weightUnit = edit?.weightUnit ?: _state.value.weightUnit
+                weightUnit = edit?.weightUnit ?: _state.value.weightUnit,
+                numberFormat = edit?.numberFormat ?: numberFormatProvider()
             )
         ) {
             is ClusterSegments.Refused -> error("A refused cluster draft cannot be logged")
@@ -1601,6 +1639,7 @@ class WorkoutLoggerViewModel(
             localEpochDay(nowMillis, utcOffsetMillis)
         )
         val rebuildDrafts = draftsKey != lastDraftsKey
+        val format = if (rebuildDrafts) numberFormatProvider() else _state.value.numberFormat
         if (rebuildDrafts) {
             draftContextRevision++
             cancelSetTimer()
@@ -1653,10 +1692,11 @@ class WorkoutLoggerViewModel(
                 manualLogFailed = if (rebuildDrafts) false else current.manualLogFailed,
                 manualLogRefreshFailed =
                 if (rebuildDrafts) false else current.manualLogRefreshFailed,
+                numberFormat = if (rebuildDrafts) format else current.numberFormat,
                 reps = current.reps,
                 weightInput = if (rebuildDrafts) {
                     current.selectedExerciseId
-                        ?.let { suggestedInputFor(it, current.weightUnit) }
+                        ?.let { suggestedInputFor(it, current.weightUnit, format) }
                         ?: current.weightInput
                 } else {
                     current.weightInput
@@ -1714,7 +1754,7 @@ class WorkoutLoggerViewModel(
                 val position = parent?.cluster?.performedSegments ?: 0
                 val target = prescription.segments.getOrNull(position) ?: return@launch
                 val unit = _state.value.weightUnit
-                val format = _state.value.numberFormat
+                val format = numberFormatProvider()
                 _state.update {
                     it.copy(
                         clusterLog = ClusterLogState(
@@ -1886,6 +1926,7 @@ class WorkoutLoggerViewModel(
 
     fun editDraft(draft: DraftSet) {
         val current = _state.value
+        val format = numberFormatProvider()
         val retry = retryFor(draft)
         val applied = draft.occurrenceEntryId
             ?.let { current.appliedGuidedEdits[it] }
@@ -1910,18 +1951,18 @@ class WorkoutLoggerViewModel(
                         ?.toString()
                         .orEmpty(),
                     forceNewtons = base.forceNewtons
-                        ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                        ?.let { exactLocalizedDecimalText(it, format) }
                         .orEmpty(),
                     deviceName = inherited?.deviceName ?: base.device?.name.orEmpty(),
                     deviceRatingKg = inherited?.deviceRatingKg
                         ?: base.device?.ratingKg
-                            ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                            ?.let { exactLocalizedDecimalText(it, format) }
                             .orEmpty(),
                     distanceUnit = current.distanceUnit,
                     weightInput = weightInputFor(
                         base.weightKg,
                         current.weightUnit,
-                        current.numberFormat
+                        format
                     ),
                     weightUnit = current.weightUnit,
                     canonicalWeightKg = base.weightKg,
@@ -1936,19 +1977,19 @@ class WorkoutLoggerViewModel(
                     },
                     performedAtExplicit = inherited?.performedAtExplicit ?: false,
                     // A reopened editor keeps the segment values it already holds, unless the display
-                    // unit changed since: that text would be re-read in the new unit, so the
+                    // unit or format changed since: that text would be re-read differently, so the
                     // prescribed values are seeded again instead.
                     laterSegments = inherited
                         ?.takeIf {
                             it.weightUnit == current.weightUnit &&
-                                it.numberFormat == current.numberFormat
+                                it.numberFormat == format
                         }
                         ?.laterSegments
                         ?: base.cluster?.laterSegmentInputs(
                             current.weightUnit,
-                            current.numberFormat
+                            format
                         ).orEmpty(),
-                    numberFormat = current.numberFormat
+                    numberFormat = format
                 ),
                 clusterDraftError = null
             )
@@ -2002,12 +2043,14 @@ class WorkoutLoggerViewModel(
     }
 
     /** Edits one later cluster segment's load, entered in the editor's frozen display unit. */
-    fun onDraftSegmentWeightChanged(index: Int, value: String) =
+    fun onDraftSegmentWeightChanged(index: Int, value: String) {
+        val format = _state.value.draftEdit?.numberFormat ?: return
         updateLaterSegment(index) { input ->
             input.copy(
-                weightInput = decimalEntryText(value, _state.value.numberFormat)
+                weightInput = decimalEntryText(value, format)
             )
         }
+    }
 
     private fun updateLaterSegment(
         index: Int,
@@ -2056,6 +2099,7 @@ class WorkoutLoggerViewModel(
         // The completion sheet records what was performed; resetting it to the prescription is
         // not a staged target change, so it is not offered.
         if (edit.logsLiveSet) return
+        val format = edit.numberFormat
         if (isGuidedActive && edit.draft.occurrenceEntryId != null) {
             val base = originalDraftFor(edit.draft)
             _state.update { current ->
@@ -2069,16 +2113,16 @@ class WorkoutLoggerViewModel(
                             ?.toString()
                             .orEmpty(),
                         forceNewtons = base.forceNewtons
-                            ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                            ?.let { exactLocalizedDecimalText(it, format) }
                             .orEmpty(),
                         deviceName = base.device?.name.orEmpty(),
                         deviceRatingKg = base.device?.ratingKg
-                            ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                            ?.let { exactLocalizedDecimalText(it, format) }
                             .orEmpty(),
                         weightInput = weightInputFor(
                             base.weightKg,
                             current.weightUnit,
-                            current.numberFormat
+                            format
                         ),
                         weightUnit = current.weightUnit,
                         canonicalWeightKg = base.weightKg,
@@ -2086,7 +2130,7 @@ class WorkoutLoggerViewModel(
                         weightRevealed = base.loadKind == LoadKind.ADDED,
                         laterSegments = base.cluster?.laterSegmentInputs(
                             current.weightUnit,
-                            current.numberFormat
+                            format
                         ).orEmpty(),
                         resetGuidedTargets = true,
                         performedAtMillis = current.performedAtMillis,
@@ -2109,17 +2153,17 @@ class WorkoutLoggerViewModel(
                         ?.toString()
                         .orEmpty(),
                     forceNewtons = base.forceNewtons
-                        ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                        ?.let { exactLocalizedDecimalText(it, format) }
                         .orEmpty(),
                     deviceName = base.device?.name.orEmpty(),
                     deviceRatingKg = base.device?.ratingKg
-                        ?.let { exactLocalizedDecimalText(it, current.numberFormat) }
+                        ?.let { exactLocalizedDecimalText(it, format) }
                         .orEmpty(),
                     distanceUnit = current.distanceUnit,
                     weightInput = weightInputFor(
                         base.weightKg,
                         current.weightUnit,
-                        current.numberFormat
+                        format
                     ),
                     weightUnit = current.weightUnit,
                     canonicalWeightKg = base.weightKg,
@@ -2129,9 +2173,9 @@ class WorkoutLoggerViewModel(
                     performedAtExplicit = false,
                     laterSegments = base.cluster?.laterSegmentInputs(
                         current.weightUnit,
-                        current.numberFormat
+                        format
                     ).orEmpty(),
-                    numberFormat = current.numberFormat
+                    numberFormat = format
                 )
             )
         }
@@ -2795,7 +2839,7 @@ class WorkoutLoggerViewModel(
             // An edit without its own frozen unit cannot happen; the current preference is only a
             // fallback so the refusal never depends on a null unit.
             weightUnit = edit?.weightUnit ?: _state.value.weightUnit,
-            numberFormat = edit?.numberFormat ?: _state.value.numberFormat
+            numberFormat = edit?.numberFormat ?: numberFormatProvider()
         )
     }
 
@@ -2986,6 +3030,7 @@ class WorkoutLoggerViewModel(
         val occurrence = currentOccurrence ?: return
         if (entryId !in _state.value.measureChangeEntryIds) return
         val entry = occurrence.entries.firstOrNull { it.id == entryId } ?: return
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 measureChange = MeasureChangeDialog(
@@ -2993,8 +3038,8 @@ class WorkoutLoggerViewModel(
                     exerciseId = entry.exerciseId,
                     exerciseName = entry.exerciseName,
                     metric = entry.measureMetric(),
-                    value = entry.measureInput(),
-                    numberFormat = it.numberFormat
+                    value = entry.measureInput(format),
+                    numberFormat = format
                 )
             )
         }
@@ -3088,12 +3133,12 @@ class WorkoutLoggerViewModel(
         else -> SetMetric.REPETITIONS
     }
 
-    private fun OccurrenceEntry.measureInput(): String = when {
+    private fun OccurrenceEntry.measureInput(format: PresentationNumberFormat): String = when {
         durationSeconds != null -> durationSeconds.toString()
         distanceMeters != null -> distanceMeters.toString()
         forceNewtons != null -> exactLocalizedDecimalText(
             requireNotNull(forceNewtons),
-            numberFormat
+            format
         )
         else -> reps?.toString().orEmpty()
     }
@@ -3364,10 +3409,13 @@ class WorkoutLoggerViewModel(
     }
 
     /** Prefills the weight field with the accepted plan's suggestion, in the display unit. */
-    private fun suggestedInputFor(exerciseId: String, unit: WeightUnit): String =
-        suggestedWeightKgByExercise[exerciseId]
-            ?.let { exactLocalizedDecimalText(unit.kilogramsToDisplay(it), numberFormat) }
-            .orEmpty()
+    private fun suggestedInputFor(
+        exerciseId: String,
+        unit: WeightUnit,
+        format: PresentationNumberFormat
+    ): String = suggestedWeightKgByExercise[exerciseId]
+        ?.let { exactLocalizedDecimalText(unit.kilogramsToDisplay(it), format) }
+        .orEmpty()
 
     private fun suggestedRepsFor(exerciseId: String): String? = acceptedToday?.exercises
         ?.firstOrNull { it.exerciseId == exerciseId }
@@ -4882,6 +4930,7 @@ class WorkoutLoggerViewModel(
         val row = _state.value.visibleWarmupView?.preparation
             ?.firstOrNull { it.action == action }
             ?: return
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 warmupEditor = WarmupGuidanceEditor(
@@ -4895,7 +4944,7 @@ class WorkoutLoggerViewModel(
                     timed = row.durationSeconds != null,
                     hasWeight = false,
                     weightUnit = it.weightUnit,
-                    numberFormat = it.numberFormat
+                    numberFormat = format
                 )
             )
         }
@@ -4908,10 +4957,11 @@ class WorkoutLoggerViewModel(
             ?.firstOrNull { it.occurrenceEntryId == occurrenceEntryId }
             ?.rows?.firstOrNull { it.key.rampIndex == rampIndex }
             ?: return
+        val format = numberFormatProvider()
         _state.update {
             val shownWeight = formatLocalizedDecimal(
                 it.weightUnit.kilogramsToDisplay(row.weightKg),
-                it.numberFormat
+                format
             )
             it.copy(
                 warmupEditor = WarmupGuidanceEditor(
@@ -4924,7 +4974,7 @@ class WorkoutLoggerViewModel(
                     timed = false,
                     hasWeight = true,
                     weightUnit = it.weightUnit,
-                    numberFormat = it.numberFormat,
+                    numberFormat = format,
                     ceilingKg = rampCeilingKg(occurrenceEntryId)
                 )
             )

@@ -17,6 +17,7 @@ import com.hydrafit.app.core.userdata.equipment.EquipmentRepository
 import com.hydrafit.app.core.userdata.equipment.ExerciseOverrideRepository
 import com.hydrafit.app.core.userdata.equipment.PersonalRecordRepository
 import com.hydrafit.app.core.userdata.equipment.StaleEquipmentProfileException
+import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -571,6 +572,37 @@ class EquipmentProfilesViewModelTest {
     }
 
     @Test
+    fun loadingEditorAndCalculatorFreezeTheirFormatAtOpen() = runTest(dispatcher) {
+        val profiles = EquipmentProfileTestRepository(
+            listOf(
+                testProfile(1L, "Default", loadingInventory = plateAndDumbbellInventory)
+            )
+        )
+        var format = PresentationNumberFormat('.')
+        val viewModel = viewModel(profiles, numberFormatProvider = { format })
+        advanceUntilIdle()
+
+        format = PresentationNumberFormat(',')
+        viewModel.onOpenLoadingCalculator()
+        assertEquals(',', viewModel.state.value.calculator.numberFormat.decimalSeparator)
+        viewModel.onCalculatorEquipmentSelected("bar")
+        viewModel.onCalculatorTargetChanged("42,5")
+        viewModel.onRunLoadingCalculator()
+        advanceUntilIdle()
+        assertTrue(assertNotNull(viewModel.state.value.calculator.result).isExact)
+
+        format = PresentationNumberFormat('.')
+        viewModel.onCalculatorTargetChanged("30,5")
+        assertEquals("30,5", viewModel.state.value.calculator.targetInput)
+
+        viewModel.onOpenLoadingEditor()
+        assertEquals(
+            '.',
+            viewModel.state.value.loadingEditor.numberFormat.decimalSeparator
+        )
+    }
+
+    @Test
     fun theSolverRunsOnTheInjectedCalculationDispatcher() = runTest(dispatcher) {
         val dispatches = RecordingDispatcher(dispatcher)
         val viewModel = calculatorViewModel(calculationDispatcher = dispatches)
@@ -657,7 +689,10 @@ class EquipmentProfilesViewModelTest {
 
     private fun viewModel(
         profiles: EquipmentProfileTestRepository,
-        calculationDispatcher: CoroutineDispatcher = dispatcher
+        calculationDispatcher: CoroutineDispatcher = dispatcher,
+        numberFormatProvider: () -> PresentationNumberFormat = {
+            PresentationNumberFormat('.')
+        }
     ) = EquipmentProfilerViewModel(
         equipmentRepository = TestEquipmentRepository,
         profileRepository = profiles,
@@ -665,7 +700,8 @@ class EquipmentProfilesViewModelTest {
         exerciseOverrideRepository = NoopExerciseOverrideRepository,
         customExerciseRepository = NoopCustomExerciseRepository,
         personalRecordRepository = NoopPersonalRecordRepository,
-        calculationDispatcher = calculationDispatcher
+        calculationDispatcher = calculationDispatcher,
+        numberFormatProvider = numberFormatProvider
     )
 
     /** Counts dispatches so a test can prove the solver left the calling (UI) dispatcher. */

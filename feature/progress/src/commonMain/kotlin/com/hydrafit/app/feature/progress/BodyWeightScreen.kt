@@ -34,7 +34,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.domain.workout.BodyweightPullEvidence
 import com.hydrafit.app.core.ui.ScreenHeader
-import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import hydrafit.feature.progress.generated.resources.Res
 import hydrafit.feature.progress.generated.resources.bodyweight_add
 import hydrafit.feature.progress.generated.resources.bodyweight_cancel
@@ -211,8 +210,7 @@ fun BodyWeightScreen(
         state.pullEvidence?.let { evidence ->
             PullEvidenceSection(
                 evidence = evidence,
-                weightUnit = state.weightUnit,
-                numberFormat = state.numberFormat
+                weightUnit = state.weightUnit
             )
         }
     }
@@ -294,11 +292,7 @@ fun BodyWeightScreen(
  * are estimated one-rep maxima from the person's own sets, and nothing here changes a plan.
  */
 @Composable
-private fun PullEvidenceSection(
-    evidence: BodyweightPullEvidence,
-    weightUnit: WeightUnit,
-    numberFormat: PresentationNumberFormat
-) {
+private fun PullEvidenceSection(evidence: BodyweightPullEvidence, weightUnit: WeightUnit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = stringResource(Res.string.bodyweight_pull_title),
@@ -307,14 +301,14 @@ private fun PullEvidenceSection(
         Text(
             text = stringResource(
                 Res.string.bodyweight_pull_bodyweight_line,
-                displayWeight(evidence.bodyweightPullOneRepMaxKg, weightUnit, numberFormat)
+                displayWeight(evidence.bodyweightPullOneRepMaxKg, weightUnit)
             ),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
             text = stringResource(
                 Res.string.bodyweight_pull_external_line,
-                displayWeight(evidence.externalPullOneRepMaxKg, weightUnit, numberFormat)
+                displayWeight(evidence.externalPullOneRepMaxKg, weightUnit)
             ),
             style = MaterialTheme.typography.bodyMedium
         )

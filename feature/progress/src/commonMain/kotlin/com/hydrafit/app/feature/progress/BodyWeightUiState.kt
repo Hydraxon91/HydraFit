@@ -70,11 +70,11 @@ data class BodyWeightUiState(
     val pendingDeleteDay: Long? = null,
     val goalInput: String = "",
     val goalError: Boolean = false,
+    /** The number format frozen when text was first entered in the goal field. */
+    val goalNumberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
     val submitting: Boolean = false,
     /** The chin-up versus pulldown comparison, or null when there is not enough recent evidence. */
-    val pullEvidence: BodyweightPullEvidence? = null,
-    /** The number format used for every weight this state renders or parses. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val pullEvidence: BodyweightPullEvidence? = null
 ) {
     /** The inclusive last day of the chart window: today in the re-sampled local offset. */
     val chartDayTo: Long

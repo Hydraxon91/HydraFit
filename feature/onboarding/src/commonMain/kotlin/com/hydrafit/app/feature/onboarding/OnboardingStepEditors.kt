@@ -40,6 +40,7 @@ import com.hydrafit.app.core.exercisecontent.LocalExerciseNames
 import com.hydrafit.app.core.exercisecontent.equipmentDisplayName
 import com.hydrafit.app.core.navigation.AppTab
 import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
+import com.hydrafit.app.core.userdata.presentation.currentPresentationNumberFormat
 import com.hydrafit.app.core.userdata.presentation.formatLocalizedDecimal
 import hydrafit.feature.onboarding.generated.resources.Res
 import hydrafit.feature.onboarding.generated.resources.onboarding_build_routine
@@ -372,7 +373,11 @@ private fun PersonalRecordsEditor(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = personalRecordLabel(state.entryUnit, record, state.numberFormat),
+                        text = personalRecordLabel(
+                            state.entryUnit,
+                            record,
+                            currentPresentationNumberFormat()
+                        ),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

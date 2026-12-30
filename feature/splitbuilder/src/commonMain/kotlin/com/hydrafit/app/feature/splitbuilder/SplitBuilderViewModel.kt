@@ -75,11 +75,10 @@ class SplitBuilderViewModel(
      * Supplies the number format for human-facing decimals. Koin's explicit constructor call uses
      * the default; tests pass a fixed format to exercise a comma locale.
      */
-    numberFormatProvider: () -> PresentationNumberFormat = { currentPresentationNumberFormat() }
+    private val numberFormatProvider: () -> PresentationNumberFormat = {
+        currentPresentationNumberFormat()
+    }
 ) : ViewModel() {
-
-    /** Frozen for the ViewModel's lifetime; editor text is parsed and rendered with it. */
-    private val numberFormat: PresentationNumberFormat = numberFormatProvider()
 
     private val _state = MutableStateFlow(SplitBuilderUiState())
     val state: StateFlow<SplitBuilderUiState> = _state.asStateFlow()
@@ -810,6 +809,7 @@ class SplitBuilderViewModel(
             ?.firstOrNull { it.dayIndex == dayIndex }
             ?.exercises
             ?.getOrNull(position) ?: return
+        val format = numberFormatProvider()
         val metric = when {
             slot.forceNewtons != null -> MeasureMetric.FORCE
             slot.durationSeconds != null -> MeasureMetric.SECONDS
@@ -823,7 +823,7 @@ class SplitBuilderViewModel(
             MeasureMetric.DISTANCE -> slot.distanceMeters?.let(current.distanceUnit::displayWhole)
             MeasureMetric.FORCE ->
                 slot.forceNewtons
-                    ?.let { exactLocalizedDecimalText(it, numberFormat) }
+                    ?.let { exactLocalizedDecimalText(it, format) }
         }
         _state.update {
             it.copy(
@@ -831,7 +831,8 @@ class SplitBuilderViewModel(
                     dayIndex = dayIndex,
                     position = position,
                     metric = metric,
-                    value = value?.toString().orEmpty()
+                    value = value?.toString().orEmpty(),
+                    numberFormat = format
                 )
             )
         }
@@ -854,7 +855,7 @@ class SplitBuilderViewModel(
         _state.update { current ->
             val dialog = current.measureDialog ?: return@update current
             val filtered = if (dialog.metric == MeasureMetric.FORCE) {
-                forceInput(value)
+                forceInput(value, dialog.numberFormat)
             } else {
                 value.filter(Char::isDigit)
             }
@@ -863,13 +864,13 @@ class SplitBuilderViewModel(
     }
 
     /** Keeps digits and at most one decimal separator, so the field can never carry a sign. */
-    private fun forceInput(value: String): String {
+    private fun forceInput(value: String, format: PresentationNumberFormat): String {
         val filtered = StringBuilder()
         var seenDecimal = false
         value.forEach { character ->
             when {
                 character.isDigit() -> filtered.append(character)
-                (character == '.' || character == numberFormat.decimalSeparator) &&
+                (character == '.' || character == format.decimalSeparator) &&
                     !seenDecimal -> {
                     seenDecimal = true
                     filtered.append(character)
@@ -905,7 +906,7 @@ class SplitBuilderViewModel(
         }
         // Force is unitless canonical newtons, so the typed value is the stored value.
         val forceNewtons = if (dialog.metric == MeasureMetric.FORCE) {
-            parseLocalizedDecimal(dialog.value, numberFormat)
+            parseLocalizedDecimal(dialog.value, dialog.numberFormat)
         } else {
             null
         }

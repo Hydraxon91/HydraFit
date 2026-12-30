@@ -68,13 +68,12 @@ class OnboardingViewModel(
      * Supplies the number format for human-facing decimals. Koin's explicit constructor call uses
      * the default; tests pass a fixed format to exercise a comma locale.
      */
-    numberFormatProvider: () -> PresentationNumberFormat = { currentPresentationNumberFormat() }
+    private val numberFormatProvider: () -> PresentationNumberFormat = {
+        currentPresentationNumberFormat()
+    }
 ) : ViewModel() {
 
-    /** Frozen for the ViewModel's lifetime; open entries carry the same copy. */
-    private val numberFormat: PresentationNumberFormat = numberFormatProvider()
-
-    private val _state = MutableStateFlow(OnboardingUiState(numberFormat = numberFormat))
+    private val _state = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
     private var contextRevision = 0L
     private var revisit = false
@@ -85,7 +84,7 @@ class OnboardingViewModel(
     fun open(revisit: Boolean = false) {
         val context = ++contextRevision
         this.revisit = revisit
-        _state.value = OnboardingUiState(loading = true, numberFormat = numberFormat)
+        _state.value = OnboardingUiState(loading = true)
         viewModelScope.launch {
             try {
                 writeJob?.join()
@@ -148,6 +147,7 @@ class OnboardingViewModel(
         val staged = foldPersonalRecordEntry(draft, current.personalRecordEntry, current.entryUnit)
         val edits = (staged as? SetupStepInput.PersonalRecords)?.edits ?: draft.edits
         val shown = displayedRecord(exerciseId, edits, current.existingRecords)
+        val format = numberFormatProvider()
         _state.update {
             it.copy(
                 input = staged,
@@ -155,7 +155,7 @@ class OnboardingViewModel(
                     exerciseId,
                     it.entryUnit,
                     shown,
-                    it.numberFormat
+                    format
                 )
             )
         }

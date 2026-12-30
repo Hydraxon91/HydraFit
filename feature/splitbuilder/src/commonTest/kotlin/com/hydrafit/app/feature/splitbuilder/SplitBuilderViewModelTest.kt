@@ -1599,6 +1599,41 @@ class SplitBuilderViewModelTest {
     }
 
     @Test
+    fun aNewMeasureDialogUsesTheLiveFormatWhileAnOpenDialogKeepsItsCapturedFormat() =
+        runTest(dispatcher) {
+            val history = FakePlanHistoryRepository()
+            history.accept(forceAcceptedPlan().copy(id = 1L))
+            var format = PresentationNumberFormat('.')
+            val viewModel = viewModel(
+                availableEquipment = setOf(EquipmentTag.DUMBBELL),
+                planHistory = history,
+                numberFormatProvider = { format }
+            )
+            advanceUntilIdle()
+
+            viewModel.onMeasureRequested(dayIndex = 0, position = 0)
+            format = PresentationNumberFormat(',')
+            viewModel.onMeasureValueChanged("312.5")
+            assertEquals("312.5", viewModel.state.value.measureDialog?.value)
+            viewModel.onMeasureConfirmed()
+            advanceUntilIdle()
+            assertEquals(
+                312.5,
+                history.latest()!!.days.single().exercises.single().forceNewtons
+            )
+
+            viewModel.onMeasureRequested(dayIndex = 0, position = 0)
+            assertEquals("312,5", viewModel.state.value.measureDialog?.value)
+            viewModel.onMeasureValueChanged("313,5")
+            viewModel.onMeasureConfirmed()
+            advanceUntilIdle()
+            assertEquals(
+                313.5,
+                history.latest()!!.days.single().exercises.single().forceNewtons
+            )
+        }
+
+    @Test
     fun switchingAWeightedSlotToForceClearsTheShownLoadAndOrderedTargets() = runTest(dispatcher) {
         val history = FakePlanHistoryRepository()
         val targets = SlotSetTargets.of(listOf(SetTarget(reps = 8, weightKg = 30.0)))
@@ -2494,6 +2529,7 @@ class SplitBuilderViewModelTest {
         timeProvider: TimeProvider = TimeProvider { 0L },
         distanceUnitRepository: DistanceUnitRepository? = null,
         numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+        numberFormatProvider: () -> PresentationNumberFormat = { numberFormat },
         planParameterPreferences: PlanParameterPreferenceRepository? = null,
         onActivation: () -> Unit = {},
         blockEdits: PlanSlotBlockRepository = RecordingPlanSlotBlockRepository(),
@@ -2525,7 +2561,7 @@ class SplitBuilderViewModelTest {
             enginePreference = preference,
             distanceUnitRepository = distanceUnitRepository,
             planParameterPreferences = planParameterPreferences,
-            numberFormatProvider = { numberFormat }
+            numberFormatProvider = numberFormatProvider
         )
     }
 

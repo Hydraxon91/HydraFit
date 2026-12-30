@@ -94,7 +94,9 @@ data class RoutineEditorState(
     val unit: WeightUnit,
     /** The distance unit frozen at open time, so a mid-edit preference change cannot rewrite rows. */
     val distanceUnit: DistanceUnit = DistanceUnit.METERS,
-    val workouts: List<EditorWorkout> = emptyList()
+    val workouts: List<EditorWorkout> = emptyList(),
+    /** The number format frozen at open time, so a locale change cannot reinterpret typed values. */
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 )
 
 /** Which progression-policy field is invalid; the dialog shows the matching localized message. */
@@ -108,7 +110,9 @@ data class ProgressionPolicyEditorState(
     val maxReps: String,
     val incrementKg: String,
     val equipmentId: String,
-    val error: ProgressionPolicyError? = null
+    val error: ProgressionPolicyError? = null,
+    /** The number format frozen when the dialog opened. */
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 )
 
 /** Which per-set-prescription input is invalid; the dialog shows the matching localized message. */
@@ -133,7 +137,9 @@ data class SetTargetsEditorState(
     val error: SetTargetsError? = null,
     val preview: SlotSetTargets? = null,
     /** The slot's current prescription, shown when the inputs do not yet build a valid one. */
-    val storedTargets: SlotSetTargets? = null
+    val storedTargets: SlotSetTargets? = null,
+    /** The number format frozen when the dialog opened. */
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 )
 
 /** Which pair input is invalid; the dialog shows the matching localized message. */
@@ -183,7 +189,9 @@ data class ClusterEditorState(
     val segments: List<ClusterSegmentEditorState> =
         List(ClusterPrescription.MIN_SEGMENTS) { ClusterSegmentEditorState() },
     val restSeconds: String = "",
-    val error: ClusterError? = null
+    val error: ClusterError? = null,
+    /** The number format frozen when the dialog opened. */
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
 )
 
 /** Which workout/entry the exercise picker is filling; [replaceEntryIndex] null means "add". */

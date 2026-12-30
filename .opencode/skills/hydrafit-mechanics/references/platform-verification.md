@@ -19,9 +19,12 @@ interchange encodings keep their existing non-localized form, and canonical valu
 rounded through a display string. Every human-facing decimal editor now uses this contract: body
 weight, the Logger's manual/correction/cluster/warm-up fields, the routine editor and its cluster
 and set-target dialogs, the split-builder measure dialog, the equipment profiler and onboarding
-personal records. Loading-inventory native tick amounts stay a fixed technical encoding rather than
-a locale-formatted field. A grouped entry such as `1.234,5` under a comma locale is rejected, never
-guessed.
+personal records. Each editor or dialog captures the live `numberFormatProvider()` result when it
+opens and carries that format in its open state; display text, prefills and newly opened editors
+use the live format, so a retained ViewModel after a language-change recreation does not freeze
+the old separator. Loading-inventory native tick amounts stay a fixed technical encoding rather
+than a locale-formatted field. A grouped entry such as `1.234,5` under a comma locale is rejected,
+never guessed.
 
 The Logger's manual form retains canonical kilograms beside its display text. A preference change
 reformats valid input from the retained value with `exactLocalizedDecimalText`; it does not round the value at

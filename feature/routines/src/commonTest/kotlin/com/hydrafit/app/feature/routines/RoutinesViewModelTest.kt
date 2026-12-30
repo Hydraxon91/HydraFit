@@ -132,6 +132,68 @@ class RoutinesViewModelTest {
     }
 
     @Test
+    fun aNewProgressionDialogUsesTheLiveFormatWhileTheOpenRoutineKeepsItsOwn() =
+        runTest(dispatcher) {
+            routines.seed(templateWithProgressionPolicy())
+            var format = PresentationNumberFormat('.')
+            val viewModel = viewModel(numberFormatProvider = { format })
+            advanceUntilIdle()
+            viewModel.onEditRoutine(viewModel.state.value.templates.single())
+            viewModel.onEntryWeightChanged(0, 0, "72.5")
+
+            format = PresentationNumberFormat(',')
+            viewModel.onEditProgressionPolicy(0, 0)
+            val dialog = assertNotNull(viewModel.state.value.progressionPolicyEditor)
+            assertEquals(',', dialog.numberFormat.decimalSeparator)
+            assertEquals("2,5", dialog.incrementKg)
+            viewModel.onProgressionPolicyIncrementChanged("3,5")
+            viewModel.onProgressionPolicySave()
+            assertEquals(3.5, assertNotNull(editorEntry(viewModel).progressionPolicy).incrementKg)
+
+            viewModel.onSaveEditor()
+            advanceUntilIdle()
+            val saved = viewModel.state.value.templates.single().workouts.single().entries.single()
+            assertEquals(72.5, saved.weightKg)
+        }
+
+    @Test
+    fun setTargetsAndClusterDialogsCaptureTheLiveFormatWhenOpened() = runTest(dispatcher) {
+        routines.seed(templateWithProgressionPolicy())
+        var format = PresentationNumberFormat('.')
+        val viewModel = viewModel(numberFormatProvider = { format })
+        advanceUntilIdle()
+        viewModel.onEditRoutine(viewModel.state.value.templates.single())
+
+        format = PresentationNumberFormat(',')
+        viewModel.onEditSetTargets(0, 0)
+        val setTargets = assertNotNull(viewModel.state.value.setTargetsEditor)
+        assertEquals(',', setTargets.numberFormat.decimalSeparator)
+        assertEquals("2,5", setTargets.roundToKg)
+        viewModel.onSetTargetsSetsChanged("2")
+        viewModel.onSetTargetsStartRepsChanged("8")
+        viewModel.onSetTargetsEndRepsChanged("8")
+        viewModel.onSetTargetsStartLoadChanged("12,5")
+        viewModel.onSetTargetsEndLoadChanged("12,5")
+        viewModel.onSetTargetsApply()
+        assertEquals(
+            12.5,
+            assertNotNull(editorEntry(viewModel).setTargets).targets.first().weightKg
+        )
+
+        viewModel.onEditCluster(0, 0)
+        val cluster = assertNotNull(viewModel.state.value.clusterEditor)
+        assertEquals(',', cluster.numberFormat.decimalSeparator)
+        viewModel.onClusterSegmentRepsChanged(0, "5")
+        viewModel.onClusterSegmentRepsChanged(1, "5")
+        viewModel.onClusterSegmentLoadChanged(0, "20,5")
+        viewModel.onClusterSegmentLoadChanged(1, "15,5")
+        viewModel.onClusterRestChanged("60")
+        viewModel.onClusterApply()
+        val prescription = assertNotNull(editorEntry(viewModel).cluster)
+        assertEquals(20.5, prescription.segments.first().weightKg)
+    }
+
+    @Test
     fun savingANewRoutinePersistsItAndClosesTheEditor() = runTest(dispatcher) {
         val viewModel = viewModel()
         advanceUntilIdle()
@@ -1867,7 +1929,8 @@ class RoutinesViewModelTest {
             FakePreferredWeekdaysRepository(),
         timeProvider: TimeProvider = this.timeProvider,
         distanceUnitRepository: DistanceUnitRepository? = null,
-        numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+        numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+        numberFormatProvider: () -> PresentationNumberFormat = { numberFormat }
     ): RoutinesViewModel {
         val preview = PreviewWorkoutScheduleUseCase()
         val createActivation = CreateTrainingActivationUseCase(schedule, preview, timeProvider)
@@ -1903,7 +1966,7 @@ class RoutinesViewModelTest {
             exclusionRepository = exclusionRepository,
             preferredWeekdaysRepository = preferredWeekdaysRepository,
             distanceUnitRepository = distanceUnitRepository,
-            numberFormatProvider = { numberFormat }
+            numberFormatProvider = numberFormatProvider
         )
     }
 

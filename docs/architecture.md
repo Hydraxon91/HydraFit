@@ -1692,9 +1692,11 @@ platform actual: Android reads `DecimalFormatSymbols` for the app locale, iOS a 
 
 Every human-facing decimal editor uses the contract: body weight, the Logger's manual, correction,
 cluster and warm-up fields, the routine editor and its cluster and set-target dialogs, the
-split-builder measure dialog, the equipment profiler and onboarding personal records. Each open
-editor freezes its format, so a locale change mid-edit cannot reinterpret typed text; display text
-uses the live format. Grouping is never emitted or interpreted. Parsers do not convert units:
+split-builder measure dialog, the equipment profiler and onboarding personal records. Long-lived
+ViewModels consult the live provider when an editor opens and carry that captured format inside the
+open editor/dialog state; display text and newly opened editors or prefills use the live format,
+while an already-open editor retains its format, so a locale change mid-edit cannot reinterpret
+typed text. Grouping is never emitted or interpreted. Parsers do not convert units:
 callers keep their existing range validation and convert through `WeightUnit`, `DistanceUnit` or
 plain newtons, so stored kilograms, whole metres and newtons are unchanged.
 

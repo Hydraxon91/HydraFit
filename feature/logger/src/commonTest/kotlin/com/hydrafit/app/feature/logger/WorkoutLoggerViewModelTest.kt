@@ -4366,6 +4366,63 @@ class WorkoutLoggerViewModelTest {
     }
 
     @Test
+    fun newManualPrefillsUseTheLiveFormatWhileTypedManualTextKeepsItsOwn() = runTest(dispatcher) {
+        var format = PresentationNumberFormat('.')
+        val viewModel = viewModel(
+            timeMillis = MONDAY,
+            acceptedPlan = acceptedPlan(listOf("back-squat"), suggestedWeightKg = 72.5),
+            numberFormatProvider = { format }
+        )
+        advanceUntilIdle()
+
+        viewModel.onExerciseSelected("back-squat")
+        assertEquals("72.5", viewModel.state.value.weightInput)
+
+        viewModel.onWeightChanged("72.5")
+        format = PresentationNumberFormat(',')
+        viewModel.onWeightChanged("73.5")
+        assertEquals(73.5, viewModel.state.value.manualWeightKg)
+
+        viewModel.onExerciseSelected("back-squat")
+        assertEquals("72,5", viewModel.state.value.weightInput)
+    }
+
+    @Test
+    fun aNewLoggedSetEditorUsesTheLiveFormatAndKeepsItAfterTheProviderChanges() =
+        runTest(dispatcher) {
+            val repository = FakeWorkoutLogRepository(
+                initial = listOf(
+                    WorkoutSet(
+                        id = 1L,
+                        sessionId = "recent-fixture",
+                        exerciseId = "back-squat",
+                        reps = 5,
+                        weightKg = 72.5,
+                        performedAtMillis = 1L
+                    )
+                )
+            )
+            var format = PresentationNumberFormat('.')
+            val viewModel = viewModel(
+                repository = repository,
+                numberFormatProvider = { format }
+            )
+            advanceUntilIdle()
+
+            format = PresentationNumberFormat(',')
+            viewModel.editLoggedSet(viewModel.state.value.recentSets.single())
+            val edit = assertNotNull(viewModel.state.value.loggedSetEdit)
+            assertEquals(',', edit.numberFormat.decimalSeparator)
+            assertEquals("72,5", edit.weightInput)
+
+            format = PresentationNumberFormat('.')
+            viewModel.onLoggedSetWeightChanged("73,5")
+            viewModel.saveLoggedSetEdit()
+            advanceUntilIdle()
+            assertEquals(73.5, repository.all().single().weightKg)
+        }
+
+    @Test
     fun commaForceEntryIsStoredUnchangedAndPrefillsExactly() = runTest(dispatcher) {
         val repository = FakeWorkoutLogRepository()
         val viewModel = viewModel(
@@ -7415,7 +7472,8 @@ class WorkoutLoggerViewModelTest {
             FakeWorkoutScheduleRepository(),
             repository
         ),
-        numberFormat: PresentationNumberFormat = DEFAULT_PRESENTATION_FORMAT
+        numberFormat: PresentationNumberFormat = DEFAULT_PRESENTATION_FORMAT,
+        numberFormatProvider: () -> PresentationNumberFormat = { numberFormat }
     ): WorkoutLoggerViewModel = WorkoutLoggerViewModel(
         logMutations = logMutations(repository, sessionRepository),
         logWorkoutSet = logWorkoutSet(repository, sessionRepository),
@@ -7445,7 +7503,7 @@ class WorkoutLoggerViewModelTest {
         changeEntryMeasure = changeMeasureUseCase(repository),
         suggestSlotProgression = progression.suggest,
         applySlotProgressionSuggestion = progression.apply,
-        numberFormatProvider = { numberFormat }
+        numberFormatProvider = numberFormatProvider
     )
 
     private fun sessionViewModel(
@@ -12300,6 +12358,7 @@ class WorkoutLoggerViewModelTest {
         progressionContexts: SlotProgressionContextRepository =
             FakeSlotProgressionContextRepository(),
         numberFormat: PresentationNumberFormat = DEFAULT_PRESENTATION_FORMAT,
+        numberFormatProvider: () -> PresentationNumberFormat = { numberFormat },
         progression: ProgressionUseCases = progressionUseCases(
             schedule,
             repository,
@@ -12339,7 +12398,7 @@ class WorkoutLoggerViewModelTest {
         changeEntryMeasure = changeMeasureUseCase(repository, schedule, guidedTargets),
         suggestSlotProgression = progression.suggest,
         applySlotProgressionSuggestion = progression.apply,
-        numberFormatProvider = { numberFormat }
+        numberFormatProvider = numberFormatProvider
     ).also { timerViewModels.add(it) }
 
     private fun blockActivation() = TrainingActivation(

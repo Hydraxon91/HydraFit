@@ -695,8 +695,8 @@ data class WorkoutLoggerUiState(
     val deviceRatingKg: String = "",
     val distanceUnit: DistanceUnit = DistanceUnit.METERS,
     /**
-     * The presentation number format this screen parses and renders numbers with. Open editors carry
-     * their own copy, frozen when they opened.
+     * The manual form's number format, re-seeded from the live provider when a selection or prefill
+     * opens the form. Open editors carry their own copy captured when they opened.
      */
     val numberFormat: PresentationNumberFormat = DEFAULT_PRESENTATION_FORMAT,
     val weightInput: String = "",

@@ -551,6 +551,54 @@ class BodyWeightViewModelTest {
         assertTrue(repository.addCalls.isEmpty())
     }
 
+    @Test
+    fun anOpenMeasurementEditorKeepsItsFormatWhileANewEditorUsesTheLiveFormat() =
+        runTest(dispatcher) {
+            val repository = FakeBodyWeightRepository()
+            var format = PresentationNumberFormat('.')
+            val viewModel = viewModel(
+                repository = repository,
+                numberFormatProvider = { format }
+            )
+            advanceUntilIdle()
+            val day = localEpochDay(nowMillis, offsetMillis)
+
+            viewModel.onAddMeasurement()
+            format = PresentationNumberFormat(',')
+            viewModel.onEditorWeightChanged("72.5")
+            viewModel.onEditorSubmit()
+            advanceUntilIdle()
+            assertEquals(72.5, repository.addCalls.single().weightKg)
+
+            viewModel.onEditMeasurement(day)
+            val reopened = assertNotNull(viewModel.state.value.editor)
+            assertEquals(',', reopened.numberFormat.decimalSeparator)
+            assertEquals("72,5", reopened.initialWeightText)
+        }
+
+    @Test
+    fun goalInputCapturesTheFormatAtFirstDigitAndAgainAfterClearing() = runTest(dispatcher) {
+        val repository = FakeBodyWeightRepository()
+        var format = PresentationNumberFormat('.')
+        val viewModel = viewModel(
+            repository = repository,
+            numberFormatProvider = { format }
+        )
+        advanceUntilIdle()
+
+        viewModel.onGoalInputChanged("75")
+        format = PresentationNumberFormat(',')
+        viewModel.onGoalInputChanged("75.5")
+        viewModel.onSaveGoal()
+        advanceUntilIdle()
+        assertEquals(75.5, repository.goalCalls.single())
+
+        viewModel.onGoalInputChanged("76,5")
+        viewModel.onSaveGoal()
+        advanceUntilIdle()
+        assertEquals(listOf<Double?>(75.5, 76.5), repository.goalCalls)
+    }
+
     // ── Pull strength comparison ──────────────────────────────────────────
 
     @Test
@@ -677,13 +725,14 @@ class BodyWeightViewModelTest {
         unitRepository: FakeWeightUnitRepository = FakeWeightUnitRepository(),
         clock: TimeProvider = FakeTimeProvider(nowMillis, offsetMillis),
         numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+        numberFormatProvider: () -> PresentationNumberFormat = { numberFormat },
         pullEvidence: BuildBodyweightPullEvidenceUseCase? = null
     ) = BodyWeightViewModel(
         bodyWeightRepository = repository,
         weightUnitRepository = unitRepository,
         timeProvider = clock,
         pullEvidence = pullEvidence,
-        numberFormatProvider = { numberFormat }
+        numberFormatProvider = numberFormatProvider
     )
 }
 
