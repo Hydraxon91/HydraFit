@@ -6011,3 +6011,23 @@ for the closure fix: `:core:database:testAndroidHostTest` — 19 tasks executed,
 `:core:database:ktlintCheck` — 12 tasks executed, 0 inherited, passed; `testAndroidHostTest` plus
 `:androidApp:assembleDebug` — 533 tasks executed, 0 inherited, passed. Remaining limits are the device
 items above; publication remains separately gated.
+
+## Integration audit fixes — automated verification (2026-12-30)
+
+Implemented F-01, F-03, F-05, F-06, F-02/D1-A, F-04/D2-A, F-07/D3-A and D4-A on branch
+`fix/integration-audit-2026-12-30` from `main` at `f34f6b17`. Living behavior docs updated:
+`docs/architecture.md`, `docs/integration-audit-2026-12-30.md`, `docs/plan-integration-audit-2026-12-30.md`
+and the `hydrafit-mechanics` references.
+
+Automated fresh runs (`--rerun-tasks`, 0 inherited/up-to-date tasks):
+- `testAndroidHostTest` — 444 tasks executed, passed.
+- `:core:database:verifySqlDelightMigration` plus root `ktlintCheck` — 319 tasks executed, passed.
+- `:androidApp:assembleDebug`, `:shared:compileKotlinIosSimulatorArm64` and
+  `:core:network:compileKotlinIosSimulatorArm64` — 428 tasks executed, passed.
+- Per-chunk fresh module host tests, scoped ktlint, `TranslationParityTest` and
+  `KoinModulesVerificationTest` passed; evidence is in the integration audit fix plan.
+
+Not verified on a device or emulator in this pass: live UI navigation through the full-reset setup
+handoff and fresh-shell tab reset, on-screen unit-label/weight conversion flows, catalog edits while
+SplitBuilder is open, exercise-details refresh after a logged set, and the remaining existing
+`docs/open-items.md` device checks. No persisted app data, permissions or device settings were changed.
