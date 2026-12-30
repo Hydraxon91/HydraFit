@@ -134,6 +134,13 @@ only: no selection, measurement, goal or paging behavior changes.
 
 ## Manage plan screen structure (0.13.0)
 
+`SplitBuilderViewModel` observes `ExerciseCatalog.observeAll()` for its lifetime. Catalog edits
+refresh the displayed exercise names and dumbbell load bases and re-enable Regenerate for a
+deterministic draft without replacing the shown draft or accepted plan. Its regeneration
+fingerprint includes each exercise's name, raw involvement weights and unilateral flag alongside
+equipment, muscle tags, pattern, custom flag and load capability, so a pure rename or an in-band
+involvement edit is a planning change.
+
 `SplitBuilderScreen` leads with the plan itself when one exists: week/cycle, deload and engine
 provenance, the volume/target explanation, then the primary action block, then the day and
 exercise rows, and only then the collapsed **Plan configuration** group. That group holds

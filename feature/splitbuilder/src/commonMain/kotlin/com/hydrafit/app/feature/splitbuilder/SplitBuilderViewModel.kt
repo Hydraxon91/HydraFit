@@ -125,6 +125,32 @@ class SplitBuilderViewModel(
             }
         }
         viewModelScope.launch {
+            exerciseCatalog.observeAll().collect { catalog ->
+                val names = catalog.associate { it.id to it.name }
+                val bases = catalog.loadBases()
+                _state.update { current ->
+                    val request = lastRequest
+                    val generated = lastGeneratedFingerprint
+                    val canRegenerate = when {
+                        current.isPlanAccepted -> true
+                        current.plan == null ||
+                            current.requestedEngine != PlannerEngineId.DETERMINISTIC ->
+                            current.canRegenerate
+
+                        request != null && generated != null ->
+                            fingerprintOf(request, catalog) != generated
+
+                        else -> current.canRegenerate
+                    }
+                    current.copy(
+                        exerciseNames = current.exerciseNames + names,
+                        exerciseLoadBasis = bases,
+                        canRegenerate = canRegenerate
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
             // The saved parameters are loaded before the first request is built, so a plan is
             // never generated with the defaults and then again with the saved values.
             planParameterPreferences?.current()?.let { saved ->
@@ -1308,8 +1334,9 @@ class SplitBuilderViewModel(
     /**
      * Fingerprint of the inputs that shape a deterministic plan. `nowMillis` is excluded because the
      * engine never reads it directly, and fatigue is quantized because it decays with wall-clock time
-     * — a raw comparison would report "changed" on every tap. The catalog is folded in so editing an
-     * exercise (equipment/muscles/pattern/custom) re-enables Regenerate even though the plan sources
+     * — a raw comparison would report "changed" on every tap. The catalog is observed and folded in
+     * with its name, equipment, muscles, involvement weights, pattern, custom flag, unilateral flag
+     * and load capability so editing an exercise re-enables Regenerate even though the plan sources
      * do not observe the catalog.
      */
     private fun fingerprintOf(request: PlanRequest, catalog: List<Exercise>): Int {
@@ -1320,12 +1347,17 @@ class SplitBuilderViewModel(
             .map { exercise ->
                 listOf(
                     exercise.id,
+                    exercise.name,
                     exercise.requiredEquipment.map { it.id }.sorted().joinToString(","),
                     exercise.primaryMuscles.map { it.name }.sorted().joinToString(","),
                     exercise.secondaryMuscles.map { it.name }.sorted().joinToString(","),
                     exercise.movementPattern.name,
                     exercise.isCustom.toString(),
-                    exercise.loadCapability.name
+                    exercise.isUnilateral.toString(),
+                    exercise.loadCapability.name,
+                    exercise.involvements.entries
+                        .sortedBy { it.key.name }
+                        .joinToString(",") { entry -> "${entry.key.name}:${entry.value}" }
                 ).joinToString("|")
             }
             .sorted()

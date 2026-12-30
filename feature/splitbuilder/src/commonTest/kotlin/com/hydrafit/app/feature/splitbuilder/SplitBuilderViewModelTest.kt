@@ -1150,6 +1150,144 @@ class SplitBuilderViewModelTest {
     }
 
     @Test
+    fun catalogInvolvementWeightEditUnlocksRegenerateWithoutChangingMuscleTags() =
+        runTest(dispatcher) {
+            val catalog = FakeExerciseCatalog()
+            val viewModel = viewModel(
+                availableEquipment = setOf(EquipmentTag.DUMBBELL),
+                engine = DeterministicWorkoutPlannerEngine(catalog),
+                catalog = catalog
+            )
+            advanceUntilIdle()
+            assertFalse(viewModel.state.value.canRegenerate)
+            val displayed = assertNotNull(viewModel.state.value.plan)
+
+            catalog.edit("goblet-squat") {
+                it.copy(involvements = mapOf(MuscleGroup.QUADS to 0.8))
+            }
+            advanceUntilIdle()
+
+            assertEquals(displayed, viewModel.state.value.plan)
+            assertTrue(viewModel.state.value.canRegenerate)
+
+            catalog.edit("goblet-squat") { it.copy(involvements = emptyMap()) }
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.canRegenerate)
+        }
+
+    @Test
+    fun catalogUnilateralEditRefreshesLoadBasisAndUnlocksRegenerate() = runTest(dispatcher) {
+        val catalog = FakeExerciseCatalog()
+        val viewModel = viewModel(
+            availableEquipment = setOf(EquipmentTag.DUMBBELL),
+            engine = DeterministicWorkoutPlannerEngine(catalog),
+            catalog = catalog
+        )
+        advanceUntilIdle()
+        assertEquals(
+            LoadBasis.PER_DUMBBELL,
+            viewModel.state.value.exerciseLoadBasis["goblet-squat"]
+        )
+        assertFalse(viewModel.state.value.canRegenerate)
+
+        catalog.edit("goblet-squat") { it.copy(isUnilateral = true) }
+        advanceUntilIdle()
+
+        assertEquals(
+            LoadBasis.PER_HAND,
+            viewModel.state.value.exerciseLoadBasis["goblet-squat"]
+        )
+        assertTrue(viewModel.state.value.canRegenerate)
+    }
+
+    @Test
+    fun catalogCustomExerciseEditUnlocksRegenerate() = runTest(dispatcher) {
+        val catalog = FakeExerciseCatalog()
+        val viewModel = viewModel(
+            availableEquipment = setOf(EquipmentTag.DUMBBELL),
+            engine = DeterministicWorkoutPlannerEngine(catalog),
+            catalog = catalog
+        )
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.canRegenerate)
+
+        catalog.add(
+            Exercise(
+                id = "custom-squat",
+                name = "Custom Squat",
+                requiredEquipment = setOf(EquipmentTag.DUMBBELL),
+                primaryMuscles = setOf(MuscleGroup.QUADS),
+                movementPattern = MovementPattern.SQUAT,
+                isCustom = true
+            )
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.canRegenerate)
+        assertEquals("Custom Squat", viewModel.state.value.exerciseNames["custom-squat"])
+    }
+
+    @Test
+    fun catalogRenameRefreshesDisplayAndUnlocksRegenerateWithoutRegenerating() =
+        runTest(dispatcher) {
+            val catalog = FakeExerciseCatalog()
+            var calls = 0
+            val planner = DeterministicWorkoutPlannerEngine(catalog)
+            val engine = object : WorkoutPlannerEngine {
+                override val id: PlannerEngineId = PlannerEngineId.DETERMINISTIC
+
+                override suspend fun generatePlan(request: PlanRequest): WeeklyPlan {
+                    calls++
+                    return planner.generatePlan(request)
+                }
+            }
+            val viewModel = viewModel(
+                availableEquipment = setOf(EquipmentTag.DUMBBELL),
+                engine = engine,
+                catalog = catalog
+            )
+            advanceUntilIdle()
+            val displayed = assertNotNull(viewModel.state.value.plan)
+            assertEquals(1, calls)
+            assertFalse(viewModel.state.value.canRegenerate)
+
+            catalog.edit("goblet-squat") { it.copy(name = "Renamed Goblet Squat") }
+            advanceUntilIdle()
+
+            assertEquals(
+                "Renamed Goblet Squat",
+                viewModel.state.value.exerciseNames["goblet-squat"]
+            )
+            assertEquals(displayed, viewModel.state.value.plan)
+            assertEquals(1, calls)
+            assertTrue(viewModel.state.value.canRegenerate)
+        }
+
+    @Test
+    fun catalogEditDoesNotReplaceAnAcceptedPlan() = runTest(dispatcher) {
+        val history = FakePlanHistoryRepository()
+        history.accept(acceptedPlan().copy(id = 1L))
+        val catalog = FakeExerciseCatalog()
+        val viewModel = viewModel(
+            availableEquipment = setOf(EquipmentTag.DUMBBELL),
+            planHistory = history,
+            catalog = catalog
+        )
+        advanceUntilIdle()
+        val displayed = assertNotNull(viewModel.state.value.plan)
+        assertTrue(viewModel.state.value.isPlanAccepted)
+
+        catalog.edit("goblet-squat") { it.copy(name = "Renamed Goblet Squat") }
+        advanceUntilIdle()
+
+        assertEquals(displayed, viewModel.state.value.plan)
+        assertTrue(viewModel.state.value.isPlanAccepted)
+        assertTrue(viewModel.state.value.canRegenerate)
+        assertEquals("Renamed Goblet Squat", viewModel.state.value.exerciseNames["goblet-squat"])
+    }
+
+    @Test
     fun deletesAPlanFromHistory() = runTest(dispatcher) {
         val history = FakePlanHistoryRepository()
         val viewModel = viewModel(availableEquipment = emptySet(), planHistory = history)
@@ -2358,9 +2496,9 @@ class SplitBuilderViewModelTest {
         numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
         planParameterPreferences: PlanParameterPreferenceRepository? = null,
         onActivation: () -> Unit = {},
-        blockEdits: PlanSlotBlockRepository = RecordingPlanSlotBlockRepository()
+        blockEdits: PlanSlotBlockRepository = RecordingPlanSlotBlockRepository(),
+        catalog: FakeExerciseCatalog = FakeExerciseCatalog()
     ): SplitBuilderViewModel {
-        val catalog = FakeExerciseCatalog()
         val sources = sourcesRepository ?: FakeWorkoutPlanSourcesRepository(
             equipment = equipmentRepository,
             preference = preference,
@@ -2740,38 +2878,50 @@ class SplitBuilderViewModelTest {
     }
 
     private class FakeExerciseCatalog : ExerciseCatalog {
-        private val exercises = listOf(
-            Exercise(
-                id = "goblet-squat",
-                name = "Goblet Squat",
-                requiredEquipment = setOf(EquipmentTag.DUMBBELL),
-                primaryMuscles = setOf(MuscleGroup.QUADS),
-                movementPattern = MovementPattern.SQUAT
-            ),
-            Exercise(
-                id = "back-squat",
-                name = "Back Squat",
-                requiredEquipment = setOf(EquipmentTag.BARBELL),
-                primaryMuscles = setOf(MuscleGroup.QUADS),
-                movementPattern = MovementPattern.SQUAT
-            ),
-            Exercise(
-                id = "dumbbell-press",
-                name = "Dumbbell Press",
-                requiredEquipment = setOf(EquipmentTag.DUMBBELL),
-                primaryMuscles = setOf(MuscleGroup.CHEST_UPPER),
-                movementPattern = MovementPattern.HORIZONTAL_PUSH
-            ),
-            Exercise(
-                id = "dumbbell-row",
-                name = "Dumbbell Row",
-                requiredEquipment = setOf(EquipmentTag.DUMBBELL),
-                primaryMuscles = setOf(MuscleGroup.LATS),
-                movementPattern = MovementPattern.HORIZONTAL_PULL
+        private val state = MutableStateFlow(
+            listOf(
+                Exercise(
+                    id = "goblet-squat",
+                    name = "Goblet Squat",
+                    requiredEquipment = setOf(EquipmentTag.DUMBBELL),
+                    primaryMuscles = setOf(MuscleGroup.QUADS),
+                    movementPattern = MovementPattern.SQUAT
+                ),
+                Exercise(
+                    id = "back-squat",
+                    name = "Back Squat",
+                    requiredEquipment = setOf(EquipmentTag.BARBELL),
+                    primaryMuscles = setOf(MuscleGroup.QUADS),
+                    movementPattern = MovementPattern.SQUAT
+                ),
+                Exercise(
+                    id = "dumbbell-press",
+                    name = "Dumbbell Press",
+                    requiredEquipment = setOf(EquipmentTag.DUMBBELL),
+                    primaryMuscles = setOf(MuscleGroup.CHEST_UPPER),
+                    movementPattern = MovementPattern.HORIZONTAL_PUSH
+                ),
+                Exercise(
+                    id = "dumbbell-row",
+                    name = "Dumbbell Row",
+                    requiredEquipment = setOf(EquipmentTag.DUMBBELL),
+                    primaryMuscles = setOf(MuscleGroup.LATS),
+                    movementPattern = MovementPattern.HORIZONTAL_PULL
+                )
             )
         )
 
-        override suspend fun all(): List<Exercise> = exercises
+        fun edit(id: String, transform: (Exercise) -> Exercise) {
+            state.value = state.value.map { if (it.id == id) transform(it) else it }
+        }
+
+        fun add(exercise: Exercise) {
+            state.value = state.value + exercise
+        }
+
+        override suspend fun all(): List<Exercise> = state.value
+
+        override fun observeAll(): Flow<List<Exercise>> = state.asStateFlow()
     }
 
     private class FakeEnginePreferenceRepository(
