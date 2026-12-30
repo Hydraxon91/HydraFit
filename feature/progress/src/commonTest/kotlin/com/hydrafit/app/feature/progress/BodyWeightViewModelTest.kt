@@ -273,6 +273,35 @@ class BodyWeightViewModelTest {
     }
 
     @Test
+    fun anOpenMeasurementEditorKeepsItsCapturedUnitWhenTheDisplayUnitChanges() =
+        runTest(dispatcher) {
+            val repository = FakeBodyWeightRepository()
+            val units = FakeWeightUnitRepository(WeightUnit.KG)
+            val viewModel = viewModel(repository, units)
+            advanceUntilIdle()
+
+            viewModel.onAddMeasurement()
+            viewModel.onEditorWeightChanged("80")
+            units.units.value = WeightUnit.LB
+            advanceUntilIdle()
+            assertEquals(WeightUnit.LB, viewModel.state.value.weightUnit)
+            assertEquals(WeightUnit.KG, viewModel.state.value.editor?.weightUnit)
+
+            viewModel.onEditorSubmit()
+            advanceUntilIdle()
+            assertEquals(80.0, repository.addCalls.single().weightKg)
+
+            viewModel.onEditMeasurement(today)
+            val reopened = assertNotNull(viewModel.state.value.editor)
+            assertEquals(WeightUnit.LB, reopened.weightUnit)
+            assertEquals(
+                WeightUnit.LB.kilogramsToDisplay(80.0),
+                assertNotNull(reopened.parsedDisplayWeight),
+                1e-9
+            )
+        }
+
+    @Test
     fun movingOntoAnOccupiedDaySurfacesAnErrorAndDoesNotOverwrite() = runTest(dispatcher) {
         val other = today - 1L
         val repository = FakeBodyWeightRepository(

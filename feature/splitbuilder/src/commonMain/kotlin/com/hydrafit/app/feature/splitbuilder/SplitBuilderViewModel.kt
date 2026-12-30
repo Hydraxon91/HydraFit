@@ -810,6 +810,7 @@ class SplitBuilderViewModel(
             ?.exercises
             ?.getOrNull(position) ?: return
         val format = numberFormatProvider()
+        val unit = current.distanceUnit
         val metric = when {
             slot.forceNewtons != null -> MeasureMetric.FORCE
             slot.durationSeconds != null -> MeasureMetric.SECONDS
@@ -820,7 +821,7 @@ class SplitBuilderViewModel(
         val value = when (metric) {
             MeasureMetric.REPS -> slot.reps
             MeasureMetric.SECONDS -> slot.durationSeconds
-            MeasureMetric.DISTANCE -> slot.distanceMeters?.let(current.distanceUnit::displayWhole)
+            MeasureMetric.DISTANCE -> slot.distanceMeters?.let(unit::displayWhole)
             MeasureMetric.FORCE ->
                 slot.forceNewtons
                     ?.let { exactLocalizedDecimalText(it, format) }
@@ -832,7 +833,8 @@ class SplitBuilderViewModel(
                     position = position,
                     metric = metric,
                     value = value?.toString().orEmpty(),
-                    numberFormat = format
+                    numberFormat = format,
+                    distanceUnit = unit
                 )
             )
         }
@@ -898,9 +900,9 @@ class SplitBuilderViewModel(
             PrescriptionBounds.MIN_DISTANCE_METERS..PrescriptionBounds.MAX_DISTANCE_METERS
         val forceBounds =
             PrescriptionBounds.MIN_FORCE_NEWTONS..PrescriptionBounds.MAX_FORCE_NEWTONS
-        // The field is in the display unit; the stored value is always whole metres.
+        // The field is in the dialog's captured display unit; storage is always whole metres.
         val distanceMetres = if (dialog.metric == MeasureMetric.DISTANCE) {
-            entered?.let { current.distanceUnit.displayToMetres(it.toDouble()) }
+            entered?.let { dialog.distanceUnit.displayToMetres(it.toDouble()) }
         } else {
             null
         }

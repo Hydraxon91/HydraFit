@@ -53,7 +53,9 @@ data class CardioEditorState(
     val error: CardioEditorError? = null,
     val pendingDelete: Boolean = false,
     /** The number format frozen when the editor opened. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The distance unit frozen when the editor opened, so a preference change cannot reinterpret it. */
+    val distanceUnit: DistanceUnit = DistanceUnit.METERS
 )
 
 /**

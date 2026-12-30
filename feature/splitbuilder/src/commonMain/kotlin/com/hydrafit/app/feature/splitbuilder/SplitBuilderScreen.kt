@@ -928,7 +928,7 @@ fun SplitBuilderScreen(
             MeasureDialog(
                 dialog = dialog,
                 targetName = targetName,
-                distanceUnit = state.distanceUnit,
+                distanceUnit = dialog.distanceUnit,
                 onMetricChanged = onMeasureMetricChanged,
                 onValueChanged = onMeasureValueChanged,
                 onConfirm = onMeasureConfirmed,

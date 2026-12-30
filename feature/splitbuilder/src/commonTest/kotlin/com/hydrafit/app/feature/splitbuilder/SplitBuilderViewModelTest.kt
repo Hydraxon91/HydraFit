@@ -1537,6 +1537,38 @@ class SplitBuilderViewModelTest {
     }
 
     @Test
+    fun anOpenDistanceMeasureDialogKeepsItsUnitWhenTheDisplayUnitChanges() = runTest(dispatcher) {
+        val units = FakeDistanceUnitRepository(DistanceUnit.FEET)
+        val viewModel = viewModel(
+            availableEquipment = setOf(EquipmentTag.DUMBBELL),
+            distanceUnitRepository = units
+        )
+        advanceUntilIdle()
+
+        viewModel.onMeasureRequested(dayIndex = 0, position = 0)
+        viewModel.onMeasureMetricChanged(MeasureMetric.DISTANCE)
+        assertEquals(DistanceUnit.FEET, viewModel.state.value.measureDialog?.distanceUnit)
+        viewModel.onMeasureValueChanged("16")
+        units.units.value = DistanceUnit.METERS
+        advanceUntilIdle()
+        assertEquals(DistanceUnit.METERS, viewModel.state.value.distanceUnit)
+        assertEquals(DistanceUnit.FEET, viewModel.state.value.measureDialog?.distanceUnit)
+
+        viewModel.onMeasureConfirmed()
+        advanceUntilIdle()
+        val slot = viewModel.state.value.plan!!.days.first().exercises.first()
+        assertEquals(5, slot.distanceMeters)
+
+        viewModel.onMeasureRequested(dayIndex = 0, position = 0)
+        assertEquals(MeasureMetric.DISTANCE, viewModel.state.value.measureDialog?.metric)
+        assertEquals(
+            DistanceUnit.METERS,
+            viewModel.state.value.measureDialog?.distanceUnit
+        )
+        assertEquals("5", viewModel.state.value.measureDialog?.value)
+    }
+
+    @Test
     fun acceptedForceMeasureOpensOnForceAndPersistsTheTypedValue() = runTest(dispatcher) {
         val history = FakePlanHistoryRepository()
         history.accept(forceAcceptedPlan().copy(id = 1L))
@@ -3004,13 +3036,16 @@ class SplitBuilderViewModelTest {
         }
     }
 
-    private class FakeDistanceUnitRepository(private val unit: DistanceUnit = DistanceUnit.METERS) :
+    private class FakeDistanceUnitRepository(initial: DistanceUnit = DistanceUnit.METERS) :
         DistanceUnitRepository {
-        override suspend fun selectedUnit(): DistanceUnit = unit
+        val units = MutableStateFlow(initial)
+        override suspend fun selectedUnit(): DistanceUnit = units.value
 
-        override fun unitFlow(): Flow<DistanceUnit> = flowOf(unit)
+        override fun unitFlow(): Flow<DistanceUnit> = units
 
-        override suspend fun setUnit(unit: DistanceUnit) = Unit
+        override suspend fun setUnit(unit: DistanceUnit) {
+            units.value = unit
+        }
     }
 
     private class FakeWorkoutLogRepository : WorkoutLogRepository {

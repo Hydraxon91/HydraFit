@@ -90,6 +90,7 @@ class CardioViewModel(
 
     fun onAddActivity() {
         val format = numberFormatProvider()
+        val unit = _state.value.distanceUnit
         _state.update {
             it.copy(
                 editor = CardioEditorState(
@@ -99,7 +100,8 @@ class CardioViewModel(
                     ),
                     startUtcOffsetMillis = _state.value.utcOffsetMillis,
                     type = CardioActivityType.WALKING,
-                    numberFormat = format
+                    numberFormat = format,
+                    distanceUnit = unit
                 )
             )
         }
@@ -109,8 +111,9 @@ class CardioViewModel(
         val current = _state.value
         val activity = current.activities.firstOrNull { it.id == id } ?: return
         val format = numberFormatProvider()
+        val unit = current.distanceUnit
         val distanceText = activity.distanceMeters
-            ?.let { current.distanceUnit.displayWhole(it).toString() }
+            ?.let { unit.displayWhole(it).toString() }
             ?: ""
         val minutes = activity.durationSeconds / 60
         val seconds = activity.durationSeconds % 60
@@ -129,7 +132,8 @@ class CardioViewModel(
                     secondsText = seconds.toString(),
                     initialDistanceText = distanceText,
                     noteText = activity.note.orEmpty(),
-                    numberFormat = format
+                    numberFormat = format,
+                    distanceUnit = unit
                 )
             )
         }
@@ -315,7 +319,7 @@ class CardioViewModel(
         } else {
             null
         }
-        val metres = stored ?: state.distanceUnit.displayToMetres(display)
+        val metres = stored ?: editor.distanceUnit.displayToMetres(display)
         return metres.takeIf { it in 1..CardioActivity.MAX_DISTANCE_METERS }
     }
 

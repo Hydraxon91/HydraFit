@@ -23,7 +23,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -336,6 +335,31 @@ class CardioViewModelTest {
         assertEquals(30, repository.addCalls.single().distanceMeters)
     }
 
+    @Test
+    fun anOpenDistanceEditorKeepsItsUnitWhenTheDisplayUnitChanges() = runTest(dispatcher) {
+        val repository = FakeCardioRepository()
+        val units = FakeDistanceUnitRepository(DistanceUnit.FEET)
+        val viewModel = viewModel(repository = repository, unitRepository = units)
+        advanceUntilIdle()
+
+        viewModel.onAddActivity()
+        viewModel.onEditorMinutesChanged("10")
+        viewModel.onEditorDistanceChanged("100")
+        units.units.value = DistanceUnit.METERS
+        advanceUntilIdle()
+        assertEquals(DistanceUnit.METERS, viewModel.state.value.distanceUnit)
+        assertEquals(DistanceUnit.FEET, viewModel.state.value.editor?.distanceUnit)
+
+        viewModel.onEditorSubmit()
+        advanceUntilIdle()
+        assertEquals(30, repository.addCalls.single().distanceMeters)
+
+        viewModel.onEditActivity(viewModel.state.value.activities.single().id)
+        val reopened = assertNotNull(viewModel.state.value.editor)
+        assertEquals(DistanceUnit.METERS, reopened.distanceUnit)
+        assertEquals("30", reopened.distanceText)
+    }
+
     // ── Edit and delete ───────────────────────────────────────────────────
 
     @Test
@@ -475,13 +499,16 @@ class CardioViewModelTest {
         note = note
     )
 
-    private class FakeDistanceUnitRepository(private val unit: DistanceUnit) :
+    private class FakeDistanceUnitRepository(initial: DistanceUnit = DistanceUnit.METERS) :
         DistanceUnitRepository {
-        override suspend fun selectedUnit(): DistanceUnit = unit
+        val units = MutableStateFlow(initial)
+        override suspend fun selectedUnit(): DistanceUnit = units.value
 
-        override fun unitFlow(): Flow<DistanceUnit> = flowOf(unit)
+        override fun unitFlow(): Flow<DistanceUnit> = units
 
-        override suspend fun setUnit(unit: DistanceUnit) = Unit
+        override suspend fun setUnit(unit: DistanceUnit) {
+            units.value = unit
+        }
     }
 
     private class FakeCardioRepository(initial: List<CardioActivity> = emptyList()) :

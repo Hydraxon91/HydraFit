@@ -36,6 +36,8 @@ data class BodyWeightEditorState(
      * simple fixtures stay readable.
      */
     val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The display unit frozen when the editor opened, so a unit change cannot reinterpret digits. */
+    val weightUnit: WeightUnit = WeightUnit.KG,
     val error: BodyWeightEditorError? = null
 ) {
     /** The date field as a local epoch day, or null when the text is not a real `YYYY-MM-DD` date. */

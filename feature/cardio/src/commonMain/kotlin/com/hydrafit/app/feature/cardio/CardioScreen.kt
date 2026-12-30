@@ -199,7 +199,7 @@ fun CardioScreen(
     state.editor?.let { editor ->
         EditorDialog(
             editor = editor,
-            distanceUnitLabel = state.distanceUnit.label,
+            distanceUnitLabel = editor.distanceUnit.label,
             submitting = state.submitting,
             onTypeChanged = onEditorTypeChanged,
             onStartChanged = onEditorStartChanged,

@@ -96,6 +96,7 @@ class BodyWeightViewModel(
     fun onAddMeasurement() {
         val day = today()
         val format = numberFormatProvider()
+        val unit = _state.value.weightUnit
         _state.update {
             it.copy(
                 todayLocalEpochDay = day,
@@ -103,7 +104,8 @@ class BodyWeightViewModel(
                     previousLocalEpochDay = null,
                     initialDateText = progressDayLabel(day),
                     initialWeightText = "",
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 ),
                 pendingDuplicate = null,
                 pendingDeleteDay = null
@@ -116,8 +118,9 @@ class BodyWeightViewModel(
         val measurement =
             current.measurements.firstOrNull { it.localEpochDay == localEpochDay } ?: return
         val format = numberFormatProvider()
+        val unit = current.weightUnit
         val weightText = exactLocalizedDecimalText(
-            current.weightUnit.kilogramsToDisplay(measurement.weightKg),
+            unit.kilogramsToDisplay(measurement.weightKg),
             format
         )
         _state.update {
@@ -126,7 +129,8 @@ class BodyWeightViewModel(
                     previousLocalEpochDay = localEpochDay,
                     initialDateText = progressDayLabel(localEpochDay),
                     initialWeightText = weightText,
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 ),
                 pendingDuplicate = null,
                 pendingDeleteDay = null
@@ -177,7 +181,7 @@ class BodyWeightViewModel(
             setEditorError(BodyWeightEditorError.FUTURE_DATE)
             return
         }
-        val weightKg = kilogramsToWrite(editor, current.weightUnit, displayWeight)
+        val weightKg = kilogramsToWrite(editor, editor.weightUnit, displayWeight)
         val previous = editor.previousLocalEpochDay
         val revision = beginWrite()
         viewModelScope.launch {

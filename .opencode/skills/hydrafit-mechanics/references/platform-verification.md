@@ -30,8 +30,11 @@ The Logger's manual form retains canonical kilograms beside its display text. A 
 reformats valid input from the retained value with `exactLocalizedDecimalText`; it does not round the value at
 each toggle. Whole-metre manual distance uses the same approach, with `DistanceUnit` converting the
 retained integer to display text. Blank remains absent, while invalid/incomplete nonblank input is
-preserved and cannot be submitted. This is separate from draft/correction editors, which freeze the
-unit captured when they opened. Recent-set and accepted-plan weight prefills also use exact editable
+preserved and cannot be submitted. This is separate from open editors and dialogs (draft/correction
+editors, body-weight measurements, cardio activities and the SplitBuilder distance measure), which
+freeze the display unit captured when they opened so a preference change cannot reinterpret their
+digits; closing and reopening seeds the current unit. Recent-set and accepted-plan weight prefills
+also use exact editable
 text after unit conversion, keeping the rendered value and submitted canonical kilograms consistent.
 Switching the manual measure away from distance clears its canonical metres as well as its text, so
 selecting distance again requires a fresh positive entry before logging.

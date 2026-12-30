@@ -186,7 +186,9 @@ and a slot whose measure is somehow absent renders the bare name rather than a `
 input writes nothing and reports a specific reason (rep range, non-positive seconds, seconds beyond
 the recordable range, or a distance outside the metre bounds, including an unparseable oversized
 value). A distance is entered in the selected unit and converted to whole metres before bounds
-checking, so the stored slot is never unit-dependent. A draft edit is state-only and carries into
+checking, so the stored slot is never unit-dependent; the open dialog freezes the distance unit
+captured when it opened, so changing the preference mid-edit does not reinterpret the digits. A
+draft edit is state-only and carries into
 acceptance; an accepted-plan edit persists through `SetAcceptedExerciseMeasureUseCase` in place, like
 a swap, and leaves the frozen volume assessment and the slot's recorded reasons untouched. Like a
 swap, it also reaches the active block's unstarted workouts scheduled from that plan.

@@ -218,7 +218,7 @@ fun BodyWeightScreen(
     state.editor?.let { editor ->
         BodyWeightEditorDialog(
             editor = editor,
-            weightUnit = state.weightUnit,
+            weightUnit = editor.weightUnit,
             submitting = state.submitting,
             onDateChanged = onEditorDateChanged,
             onWeightChanged = onEditorWeightChanged,
