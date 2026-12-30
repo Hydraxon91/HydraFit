@@ -375,6 +375,7 @@
     <string name="settings_storage_confirm_category_kept">Der Übungskatalog, gespeicherte Zugangsdaten und Backup-Dateien sind nicht betroffen.</string>
     <string name="settings_storage_backup_disabled">Schalte zuerst die automatischen Backups ein.</string>
     <string name="settings_storage_removed_category">%1$s entfernt.</string>
+    <string name="settings_storage_removed_all_data">Alle App-Daten entfernt. Die Einrichtung ist bereit; wenn du sie unvollständig verlässt, wird sie beim nächsten Start erneut geöffnet.</string>
     <plurals name="settings_storage_removed_snapshots">
         <item quantity="one">%1$d automatischer Snapshot entfernt.</item>
         <item quantity="other">%1$d automatische Snapshots entfernt.</item>

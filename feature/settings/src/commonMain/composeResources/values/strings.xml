@@ -374,6 +374,7 @@
     <string name="settings_storage_confirm_category_kept">The exercise catalog, saved credentials and backup files aren’t affected.</string>
     <string name="settings_storage_backup_disabled">Turn on automatic backups first.</string>
     <string name="settings_storage_removed_category">%1$s removed.</string>
+    <string name="settings_storage_removed_all_data">All app data removed. Setup is ready; if you leave it unfinished, it opens again on the next launch.</string>
     <plurals name="settings_storage_removed_snapshots">
         <item quantity="one">Removed %1$d automatic snapshot.</item>
         <item quantity="other">Removed %1$d automatic snapshots.</item>

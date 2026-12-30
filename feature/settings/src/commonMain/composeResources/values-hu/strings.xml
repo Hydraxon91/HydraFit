@@ -375,6 +375,7 @@
     <string name="settings_storage_confirm_category_kept">A gyakorlatkatalógust, a mentett hitelesítő adatokat és a biztonsági mentési fájlokat ez nem érinti.</string>
     <string name="settings_storage_backup_disabled">Először kapcsolja be az automatikus mentéseket.</string>
     <string name="settings_storage_removed_category">%1$s eltávolítva.</string>
+    <string name="settings_storage_removed_all_data">Az alkalmazás összes adata eltávolítva. A beállítás készen áll; ha befejezetlenül elhagyja, a következő indításkor újra megnyílik.</string>
     <plurals name="settings_storage_removed_snapshots">
         <item quantity="one">%1$d automatikus pillanatkép eltávolítva.</item>
         <item quantity="other">%1$d automatikus pillanatkép eltávolítva.</item>

@@ -84,7 +84,9 @@ class StorageDataViewModel(
         val category = _state.value.pending ?: return
         if (_state.value.inProgress) return
         if (category == DataCategory.ALL_DATA && !isAllDataConfirmed()) return
-        _state.update { it.copy(inProgress = true, status = null) }
+        _state.update {
+            it.copy(inProgress = true, status = null, allDataResetCompleted = false)
+        }
         viewModelScope.launch {
             try {
                 val status = withContext(dispatcher) { remove(category) }
@@ -94,7 +96,8 @@ class StorageDataViewModel(
                         typedConfirmation = "",
                         backupStatus = null,
                         inProgress = false,
-                        status = status
+                        status = status,
+                        allDataResetCompleted = category == DataCategory.ALL_DATA
                     )
                 }
                 loadUsage()
@@ -159,10 +162,20 @@ class StorageDataViewModel(
         DataCategory.BACKUP_FILES ->
             StorageDataStatus.BackupFilesRemoved(clearBackupFiles())
 
+        DataCategory.ALL_DATA -> {
+            clearCategory(category)
+            StorageDataStatus.AllDataRemoved
+        }
+
         else -> {
             clearCategory(category)
             StorageDataStatus.CategoryRemoved(category)
         }
+    }
+
+    /** Consumes the one-shot full-reset navigation request after the shell has acted on it. */
+    fun onAllDataResetHandled() {
+        _state.update { it.copy(allDataResetCompleted = false) }
     }
 
     private suspend fun loadUsage() {

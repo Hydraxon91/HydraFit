@@ -10,6 +10,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.hydrafit.app.core.domain.storage.DataCount
 import com.hydrafit.app.core.domain.storage.DataCountKind
 import com.hydrafit.app.core.domain.storage.ExerciseDataClearFailure
 import com.hydrafit.app.core.domain.storage.StorageUsage
+import com.hydrafit.app.core.navigation.LocalFullResetNavigator
 import hydrafit.feature.settings.generated.resources.Res
 import hydrafit.feature.settings.generated.resources.settings_automatic_backup_failed_encryption
 import hydrafit.feature.settings.generated.resources.settings_automatic_backup_failed_encryption_key
@@ -89,6 +91,7 @@ import hydrafit.feature.settings.generated.resources.settings_storage_no_data
 import hydrafit.feature.settings.generated.resources.settings_storage_remove
 import hydrafit.feature.settings.generated.resources.settings_storage_remove_all
 import hydrafit.feature.settings.generated.resources.settings_storage_remove_failed
+import hydrafit.feature.settings.generated.resources.settings_storage_removed_all_data
 import hydrafit.feature.settings.generated.resources.settings_storage_removed_category
 import hydrafit.feature.settings.generated.resources.settings_storage_removed_snapshots
 import hydrafit.feature.settings.generated.resources.settings_storage_section
@@ -118,6 +121,12 @@ fun StorageDataRoute(
     viewModel: StorageDataViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val completeFullReset = LocalFullResetNavigator.current
+    LaunchedEffect(state.allDataResetCompleted) {
+        if (!state.allDataResetCompleted) return@LaunchedEffect
+        viewModel.onAllDataResetHandled()
+        completeFullReset()
+    }
     Column(
         modifier = modifier.fillMaxWidth().storageTestTagsAsResourceId(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -456,6 +465,9 @@ private fun statusMessage(status: StorageDataStatus): String = when (status) {
         Res.string.settings_storage_removed_category,
         stringResource(status.category.labelResource())
     )
+
+    StorageDataStatus.AllDataRemoved ->
+        stringResource(Res.string.settings_storage_removed_all_data)
 
     is StorageDataStatus.BackupFilesRemoved ->
         pluralStringResource(

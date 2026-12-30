@@ -37,9 +37,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph
@@ -69,6 +72,7 @@ import com.hydrafit.app.core.exercisecontent.ProvideExerciseNames
 import com.hydrafit.app.core.navigation.AppTab
 import com.hydrafit.app.core.navigation.LocalAppTabNavigator
 import com.hydrafit.app.core.navigation.LocalCardioNavigator
+import com.hydrafit.app.core.navigation.LocalFullResetNavigator
 import com.hydrafit.app.core.navigation.LocalProgressNavigator
 import com.hydrafit.app.core.navigation.LocalSetupNavigator
 import com.hydrafit.app.core.navigation.NavTab
@@ -244,7 +248,31 @@ internal fun contentPaddingWithIme(
 
 @Composable
 private fun AppContent(requestedTabName: String?, onTabRequestConsumed: () -> Unit) {
+    var resetState by remember { mutableStateOf(ShellResetState()) }
+    key(resetState.generation) {
+        AppShell(
+            requestedTabName = requestedTabName,
+            onTabRequestConsumed = onTabRequestConsumed,
+            openSetupAfterReset = resetState.openSetupOnNextShell,
+            onSetupAfterResetOpened = { resetState = resetState.setupOpened() },
+            onFullReset = { resetState = resetState.afterAllDataReset() }
+        )
+    }
+}
+
+@Composable
+private fun AppShell(
+    requestedTabName: String?,
+    onTabRequestConsumed: () -> Unit,
+    openSetupAfterReset: Boolean,
+    onSetupAfterResetOpened: () -> Unit,
+    onFullReset: () -> Unit
+) {
     val navController = rememberNavController()
+    val shellViewModelStoreOwner = remember { ShellViewModelStoreOwner() }
+    DisposableEffect(shellViewModelStoreOwner) {
+        onDispose { shellViewModelStoreOwner.clear() }
+    }
     val destinations = listOf(
         equipmentDestination,
         fatigueHeatmapDestination,
@@ -283,6 +311,11 @@ private fun AppContent(requestedTabName: String?, onTabRequestConsumed: () -> Un
     // Leaving the setup entry returns to the tab beneath it, or Train if there is none.
     val closeSetup: () -> Unit = {
         if (!navController.popBackStack()) openTab(AppTab.LOG)
+    }
+    LaunchedEffect(openSetupAfterReset) {
+        if (!openSetupAfterReset) return@LaunchedEffect
+        onSetupAfterResetOpened()
+        openSetup()
     }
     // Progress is a standalone, pushed destination: the shell owns its route, so the Logger offers
     // the entry without importing the feature. Entering pushes over the Log graph (drafts survive);
@@ -428,24 +461,30 @@ private fun AppContent(requestedTabName: String?, onTabRequestConsumed: () -> Un
                         LocalAppTabNavigator provides openTab,
                         LocalSetupNavigator provides openSetup,
                         LocalProgressNavigator provides openProgress,
-                        LocalCardioNavigator provides openCardio
+                        LocalCardioNavigator provides openCardio,
+                        LocalFullResetNavigator provides onFullReset
                     ) {
-                        NavHost(
-                            navController = navController,
-                            startDestination = loggerRoute,
-                            modifier = Modifier.widthIn(max = 1200.dp).fillMaxSize()
+                        CompositionLocalProvider(
+                            LocalViewModelStoreOwner provides shellViewModelStoreOwner
                         ) {
-                            destinations.forEach { destination ->
-                                destination.graph(navController)(this)
+                            NavHost(
+                                navController = navController,
+                                startDestination = loggerRoute,
+                                modifier = Modifier.widthIn(max = 1200.dp).fillMaxSize()
+                            ) {
+                                destinations.forEach { destination ->
+                                    destination.graph(navController)(this)
+                                }
+                                // Setup registers its own routes; it is not a seventh tab entry.
+                                onboardingGraph(navController = navController, onClose = closeSetup)
+                                // Progress owns its pushed destinations outside the shell tabs.
+                                progressGraph(navController = navController)
+                                // Cardio is the same standalone pushed destination.
+                                cardioGraph(navController = navController)
                             }
-                            // Setup registers its own routes; it is not a seventh tab entry.
-                            onboardingGraph(navController = navController, onClose = closeSetup)
-                            // Progress owns its pushed destinations outside the shell tabs.
-                            progressGraph(navController = navController)
-                            // Cardio is the same standalone pushed destination.
-                            cardioGraph(navController = navController)
                         }
-                        // Outside the nav host: share the startup gate's ViewModel owner.
+                        // Outside the resettable nav-host owner: the startup-entry one-shot guard
+                        // survives a full reset, so backing out of setup cannot auto-enter again.
                         OnboardingStartupEntry(navController = navController)
                     }
                 }

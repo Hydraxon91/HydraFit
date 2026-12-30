@@ -1013,7 +1013,14 @@ Onboarding's foundation lives in `:feature:onboarding`: `OnboardingViewModel`, `
 `onboardingGraph(navController, onClose)`, `OnboardingStartupGate` and `OnboardingStartupEntry`;
 `OnboardingEntryViewModel` reads the disposition once after readiness, so the shell forces first-run
 only while it is PENDING and leaves a route already restored to first-run alone. The Train, Progress
-and Library bar is unchanged, and Settings opens the revisit route through `LocalSetupNavigator`
+and Library bar is unchanged, and Settings opens the revisit route through `LocalSetupNavigator`.
+After a successful `Remove all app data`, `StorageDataRoute` invokes `LocalFullResetNavigator`: the
+shell advances its generation, clears the old shell `ViewModelStore` (tearing down tab-backed
+`NavBackStackEntry` ViewModels and saved tab state), creates a fresh `NavController`, and opens
+setup immediately. `OnboardingEntryViewModel` stays root-owned outside that resettable owner, so
+`claimAutomaticEntry()` is not re-armed in the same process; an unfinished setup remains `PENDING`
+and opens again on the next launch. The settings status copy says so, and failed or scoped removals
+never signal setup navigation.
 (`:core:navigation`).
 `OnboardingEntryScreen.kt` owns the route effect and the Back/Next/Skip/Close action bar, and
 `OnboardingStepEditors.kt` renders one editor per step: welcome copy, unit radios, an equipment

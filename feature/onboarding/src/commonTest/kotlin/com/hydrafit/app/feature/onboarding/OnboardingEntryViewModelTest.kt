@@ -81,6 +81,21 @@ class OnboardingEntryViewModelTest {
     }
 
     @Test
+    fun aResetAfterCompletedStartupDoesNotAutoClaimInTheSameProcess() = runTest(dispatcher) {
+        val fixture = Fixture()
+        fixture.stored.value = SetupState(disposition = SetupDisposition.COMPLETED)
+        val viewModel = fixture.viewModel()
+        runCurrent()
+        assertEquals(OnboardingEntryState.Ready(false), viewModel.state.value)
+        assertFalse(viewModel.claimAutomaticEntry())
+
+        // The full reset returns storage to PENDING while the entry decision stays one-shot.
+        fixture.stored.value = SetupState(disposition = SetupDisposition.PENDING)
+        assertFalse(viewModel.claimAutomaticEntry())
+        assertEquals(1, fixture.reads)
+    }
+
+    @Test
     fun failureBlocksEntryAndRepeatedRetryReadsOnceWithoutChangingStoredState() = runTest(
         dispatcher
     ) {

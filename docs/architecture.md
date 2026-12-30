@@ -263,8 +263,14 @@ and take the state plus callbacks.
   reads the saved disposition
   once, after readiness and restore, and only the feature's own PENDING check makes the shell force the
   first-run route (Settings opens the revisit route through `LocalSetupNavigator` in
-  `:core:navigation`). Step control groups, the action bar and the three handoffs carry stable
-  `onboarding_*` test tags exposed as Android resource ids.
+  `:core:navigation`). A successful `ALL_DATA` reset signals `LocalFullResetNavigator`; the shell
+  advances its generation, clears the previous shell-owned `ViewModelStore` (tearing down every
+  tab-backed `NavBackStackEntry` ViewModel, including saved tab state), creates a fresh
+  `NavController`, and opens setup immediately on that shell. The startup-entry ViewModel stays
+  root-owned outside the resettable owner, so `claimAutomaticEntry()` remains one-shot per process;
+  leaving setup unfinished leaves the saved disposition `PENDING` for the next launch's automatic
+  entry. Step control groups, the action bar and the three handoffs carry stable `onboarding_*` test
+  tags exposed as Android resource ids.
 - **Violations / tensions:** VMs are thin in responsibility but not always in size —
   the current `WorkoutLoggerViewModel` has six constructor collaborators, including
   `WorkoutLogMutations`, `WorkoutLoggingActions`, runtime and settings collaborators. The historical

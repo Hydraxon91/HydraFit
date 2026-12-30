@@ -10,3 +10,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 val LocalSetupNavigator = staticCompositionLocalOf<() -> Unit> {
     error("LocalSetupNavigator was not provided by the app shell")
 }
+
+/**
+ * Completes a full local-data reset. The app shell tears down its navigation and scoped ViewModel
+ * state, then opens the setup journey on a fresh shell so no stale tab can restore old UI.
+ */
+val LocalFullResetNavigator = staticCompositionLocalOf<() -> Unit> {
+    error("LocalFullResetNavigator was not provided by the app shell")
+}

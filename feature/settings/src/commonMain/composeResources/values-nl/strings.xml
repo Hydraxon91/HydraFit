@@ -375,6 +375,7 @@
     <string name="settings_storage_confirm_category_kept">De oefeningencatalogus, opgeslagen inloggegevens en back-upbestanden worden niet beïnvloed.</string>
     <string name="settings_storage_backup_disabled">Schakel eerst automatische back-ups in.</string>
     <string name="settings_storage_removed_category">%1$s verwijderd.</string>
+    <string name="settings_storage_removed_all_data">Alle appgegevens verwijderd. De installatie staat klaar; als je die onvoltooid verlaat, wordt hij bij de volgende start opnieuw geopend.</string>
     <plurals name="settings_storage_removed_snapshots">
         <item quantity="one">%1$d automatische snapshot verwijderd.</item>
         <item quantity="other">%1$d automatische snapshots verwijderd.</item>

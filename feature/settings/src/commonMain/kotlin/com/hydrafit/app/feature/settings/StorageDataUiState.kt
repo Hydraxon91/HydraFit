@@ -11,6 +11,9 @@ sealed interface StorageDataStatus {
     /** A scoped database category was cleared. */
     data class CategoryRemoved(val category: DataCategory) : StorageDataStatus
 
+    /** Every included database category was cleared and setup returned to PENDING. */
+    data object AllDataRemoved : StorageDataStatus
+
     /** The recorded automatic snapshots were deleted; [count] were removed. */
     data class BackupFilesRemoved(val count: Int) : StorageDataStatus
 
@@ -45,6 +48,8 @@ data class StorageDataUiState(
     val typedConfirmation: String = "",
     val inProgress: Boolean = false,
     val status: StorageDataStatus? = null,
+    /** A successful ALL_DATA reset requested the shell's fresh setup entry; consumed once. */
+    val allDataResetCompleted: Boolean = false,
     /** The last "Back up now" outcome, shown inside the open removal dialog. */
     val backupStatus: StorageBackupStatus? = null
 )

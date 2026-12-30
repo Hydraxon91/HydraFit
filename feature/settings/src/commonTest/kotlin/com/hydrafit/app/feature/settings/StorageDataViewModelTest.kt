@@ -137,6 +137,31 @@ class StorageDataViewModelTest {
         viewModel.confirm()
         advanceUntilIdle()
         assertEquals(listOf(DataCategory.ALL_DATA), repository.cleared)
+        assertEquals(StorageDataStatus.AllDataRemoved, viewModel.state.value.status)
+        assertTrue(viewModel.state.value.allDataResetCompleted)
+
+        viewModel.onAllDataResetHandled()
+        assertFalse(viewModel.state.value.allDataResetCompleted)
+    }
+
+    @Test
+    fun scopedRemovalAndFailedAllDataResetDoNotRequestSetup() = runTest(dispatcher) {
+        val scoped = viewModel()
+        advanceUntilIdle()
+        scoped.request(DataCategory.WORKOUT_HISTORY)
+        scoped.confirm()
+        advanceUntilIdle()
+        assertFalse(scoped.state.value.allDataResetCompleted)
+
+        val repository = StorageTestDataRepository(failure = IllegalStateException("disk full"))
+        val failed = viewModel(repository = repository)
+        advanceUntilIdle()
+        failed.request(DataCategory.ALL_DATA)
+        failed.typedConfirmation("remove")
+        failed.confirm()
+        advanceUntilIdle()
+        assertEquals(StorageDataStatus.Failed(null), failed.state.value.status)
+        assertFalse(failed.state.value.allDataResetCompleted)
     }
 
     @Test

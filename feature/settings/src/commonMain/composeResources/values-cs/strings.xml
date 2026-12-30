@@ -391,6 +391,7 @@
     <string name="settings_storage_confirm_category_kept">Katalog cviků, uložené přihlašovací údaje a soubory záloh nejsou dotčeny.</string>
     <string name="settings_storage_backup_disabled">Nejprve zapněte automatické zálohy.</string>
     <string name="settings_storage_removed_category">%1$s odstraněno.</string>
+    <string name="settings_storage_removed_all_data">Všechna data aplikace byla odstraněna. Nastavení je připraveno; pokud ho opustíte před dokončením, při příštím spuštění se znovu otevře.</string>
     <plurals name="settings_storage_removed_snapshots">
         <item quantity="one">Odstraněn %1$d automatický snímek.</item>
         <item quantity="few">Odstraněny %1$d automatické snímky.</item>
