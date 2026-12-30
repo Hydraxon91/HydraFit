@@ -143,11 +143,15 @@
     <string name="settings_backup_preview_title">Restore this backup?</string>
     <string name="settings_backup_preview_body">This replaces your current data with the contents of this file. Records: %1$d · Logged sets: %2$d · Custom exercises: %3$d. This can’t be undone.</string>
     <string name="settings_backup_merge_title">Merge instead</string>
-    <string name="settings_backup_merge_body">Merge adds sessions and sets from this file. Sessions: %1$d · Sets: %2$d · Records in total: %3$d. It only adds records — nothing you already have is changed or deleted.</string>
+    <string name="settings_backup_merge_body">Merge adds sessions, sets and custom equipment definitions from this file. Sessions: %1$d · Sets: %2$d · Custom equipment: %3$d · Records in total: %4$d. It only adds records — nothing you already have is changed or deleted.</string>
     <string name="settings_backup_merge_nothing_new">Nothing new to merge — every supported record is already on this device.</string>
     <plurals name="settings_backup_merge_kept_local">
         <item quantity="one">Keeps %1$d existing session as it is.</item>
         <item quantity="other">Keeps %1$d existing sessions as they are.</item>
+    </plurals>
+    <plurals name="settings_backup_merge_kept_local_equipment">
+        <item quantity="one">Keeps %1$d existing custom equipment definition as it is.</item>
+        <item quantity="other">Keeps %1$d existing custom equipment definitions as they are.</item>
     </plurals>
     <plurals name="settings_backup_merge_skipped_open">
         <item quantity="one">Skips %1$d unfinished session from this file.</item>
@@ -170,7 +174,8 @@
     <string name="settings_backup_merge_excluded_equipment_profiles">Equipment profiles</string>
     <string name="settings_backup_merge_excluded_settings">Settings</string>
     <string name="settings_backup_merge_excluded_import_ledger">Import history</string>
-    <string name="settings_backup_merge_other_setup">Equipment, reminders and other setup preferences also stay as they are.</string>
+    <string name="settings_backup_merge_other_setup">Equipment profiles, selected equipment, reminders and other setup preferences also stay as they are.</string>
+    <string name="settings_backup_merge_equipment_availability">Merged exercises that use newly added custom equipment become available after you select that equipment in your profile.</string>
     <string name="settings_backup_merge_action">Merge</string>
     <string name="settings_backup_confirm">Replace</string>
     <string name="settings_backup_cancel">Cancel</string>

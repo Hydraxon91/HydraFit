@@ -164,6 +164,13 @@ open/create document port via `AndroidBackupFileStore`; iOS binds
 `UnsupportedBackupFileStore` and shows a note. A new persisted field is added to the
 payload (and its round-trip test) in the same change that introduces it.
 
+Add-only merge carries non-built-in custom equipment definitions whose ids are absent locally,
+inserting them before dependent custom exercises and overrides; an id collision keeps the local
+row. Equipment profiles, ceilings, stations and selected equipment stay local, so a merged
+exercise that uses newly added custom equipment remains unavailable until the user selects that
+equipment in their profile. The merge preview counts inserted custom equipment and kept-local
+custom equipment and states that availability rule.
+
 Equipment identity compatibility repair (0.7.6 C6): `PreviewBackupUseCase` decodes then calls
 `BackupValidator.prepareForRestore`, which repairs only declared custom equipment occupying reserved
 built-in ids before strict validation. It preserves custom names/ceilings/ownership and remaps

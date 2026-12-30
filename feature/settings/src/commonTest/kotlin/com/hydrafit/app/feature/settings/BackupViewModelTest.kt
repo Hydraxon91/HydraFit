@@ -10,6 +10,7 @@ import com.hydrafit.app.core.domain.backup.BackupCatalogManifest
 import com.hydrafit.app.core.domain.backup.BackupCrypto
 import com.hydrafit.app.core.domain.backup.BackupEncryption
 import com.hydrafit.app.core.domain.backup.BackupEncryptionKeyStore
+import com.hydrafit.app.core.domain.backup.BackupEquipmentRecord
 import com.hydrafit.app.core.domain.backup.BackupException
 import com.hydrafit.app.core.domain.backup.BackupExerciseRecord
 import com.hydrafit.app.core.domain.backup.BackupFailure
@@ -298,6 +299,41 @@ class BackupViewModelTest {
         assertEquals(3, merge.insertCount)
         assertFalse(merge.isEmpty)
         assertNotNull(viewModel.state.value.preview)
+    }
+
+    @Test
+    fun mergePreviewCountsCustomEquipmentAndKeptLocalEquipment() = runTest(dispatcher) {
+        val base = backupFileWithOneSession()
+        val file = base.copy(
+            equipment = listOf(
+                BackupEquipmentRecord("CUSTOM-NEW", "Custom Rack", false, null),
+                BackupEquipmentRecord("CUSTOM-LOCAL", "Local Rack", false, null)
+            ),
+            customExercises = base.customExercises + BackupExerciseRecord(
+                id = "custom-2",
+                name = "Rack curl",
+                requiredEquipment = "CUSTOM-NEW",
+                movementPattern = "BICEPS_ISOLATION",
+                isUnilateral = false,
+                loadCapability = "EXTERNAL",
+                involvements = null
+            )
+        )
+        val repository = FakeBackupRepository(
+            exported = file,
+            mergeKeys = emptyMergeKeys().copy(equipmentIds = setOf("CUSTOM-LOCAL"))
+        )
+        val store = FakeBackupFileStore(content = BackupJson.encode(file))
+        val viewModel = viewModel(store, repository)
+
+        viewModel.`import`("content://src")
+        advanceUntilIdle()
+
+        val merge = assertNotNull(viewModel.state.value.mergePreview)
+        assertEquals(1, merge.customEquipment)
+        assertEquals(1, merge.keptLocalEquipment)
+        assertEquals(5, merge.insertCount)
+        assertFalse(merge.isEmpty)
     }
 
     @Test
@@ -663,6 +699,7 @@ private fun emptyMergeKeys(): BackupMergeKeys = BackupMergeKeys(
     bodyWeightDays = emptySet(),
     personalRecordExerciseIds = emptySet(),
     customExerciseIds = emptySet(),
+    equipmentIds = emptySet(),
     exerciseOverrideIds = emptySet(),
     exerciseNoteIds = emptySet(),
     exercisePreferenceIds = emptySet(),

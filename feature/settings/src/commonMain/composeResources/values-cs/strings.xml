@@ -143,13 +143,19 @@
     <string name="settings_backup_preview_title">Obnovit tuto zálohu?</string>
     <string name="settings_backup_preview_body">Tím se vaše aktuální data nahradí obsahem tohoto souboru. Záznamy: %1$d · Zaznamenané série: %2$d · Vlastní cviky: %3$d. Tuto akci nelze vrátit zpět.</string>
     <string name="settings_backup_merge_title">Místo toho sloučit</string>
-    <string name="settings_backup_merge_body">Sloučení přidá tréninky a série z tohoto souboru. Tréninky: %1$d · Série: %2$d · Záznamů celkem: %3$d. Pouze přidává záznamy – nic, co už máte, se nezmění ani nesmaže.</string>
+    <string name="settings_backup_merge_body">Sloučení přidá tréninky, série a vlastní definice vybavení z tohoto souboru. Tréninky: %1$d · Série: %2$d · Vlastní vybavení: %3$d · Záznamů celkem: %4$d. Pouze přidává záznamy – nic, co už máte, se nezmění ani nesmaže.</string>
     <string name="settings_backup_merge_nothing_new">Není co sloučit – každý podporovaný záznam už v tomto zařízení je.</string>
     <plurals name="settings_backup_merge_kept_local">
         <item quantity="one">Ponechá %1$d existující trénink beze změny.</item>
         <item quantity="few">Ponechá %1$d existující tréninky beze změny.</item>
         <item quantity="many">Ponechá %1$d existujícího tréninku beze změny.</item>
         <item quantity="other">Ponechá %1$d existujících tréninků beze změny.</item>
+    </plurals>
+    <plurals name="settings_backup_merge_kept_local_equipment">
+        <item quantity="one">Ponechá %1$d existující vlastní definici vybavení beze změny.</item>
+        <item quantity="few">Ponechá %1$d existující vlastní definice vybavení beze změny.</item>
+        <item quantity="many">Ponechá %1$d existující vlastní definice vybavení beze změny.</item>
+        <item quantity="other">Ponechá %1$d existujících vlastních definic vybavení beze změny.</item>
     </plurals>
     <plurals name="settings_backup_merge_skipped_open">
         <item quantity="one">Přeskočí %1$d nedokončený trénink z tohoto souboru.</item>
@@ -178,7 +184,8 @@
     <string name="settings_backup_merge_excluded_equipment_profiles">Profily vybavení</string>
     <string name="settings_backup_merge_excluded_settings">Nastavení</string>
     <string name="settings_backup_merge_excluded_import_ledger">Historie importů</string>
-    <string name="settings_backup_merge_other_setup">Vybavení, připomínky a další předvolby nastavení také zůstanou beze změny.</string>
+    <string name="settings_backup_merge_other_setup">Profily vybavení, vybrané vybavení, připomínky a další předvolby nastavení také zůstanou beze změny.</string>
+    <string name="settings_backup_merge_equipment_availability">Sloučené cviky, které používají nově přidané vlastní vybavení, budou dostupné poté, co toto vybavení vyberete ve svém profilu.</string>
     <string name="settings_backup_merge_action">Sloučit</string>
     <string name="settings_backup_confirm">Nahradit</string>
     <string name="settings_backup_cancel">Zrušit</string>

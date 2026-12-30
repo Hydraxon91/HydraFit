@@ -20,8 +20,10 @@ data class BackupPreviewUi(
 data class BackupMergePreviewUi(
     val sessions: Int,
     val sets: Int,
+    val customEquipment: Int,
     val insertCount: Int,
     val keptLocalSessions: Int,
+    val keptLocalEquipment: Int,
     val skippedOpenSessions: Int,
     val skippedUnattachedSets: Int,
     val droppedOccurrenceLinks: Int,
@@ -32,8 +34,10 @@ data class BackupMergePreviewUi(
 internal fun BackupMergeSelection.toPreviewUi(): BackupMergePreviewUi = BackupMergePreviewUi(
     sessions = sessionsToInsert.size,
     sets = setsToInsert.size,
+    customEquipment = customEquipmentToInsert.size,
     insertCount = insertCount,
     keptLocalSessions = keptLocalSessions,
+    keptLocalEquipment = keptLocalCustomEquipment,
     skippedOpenSessions = skippedOpenSessions,
     skippedUnattachedSets = skippedUnattachedSets,
     droppedOccurrenceLinks = setsWithDroppedOccurrenceLinks,

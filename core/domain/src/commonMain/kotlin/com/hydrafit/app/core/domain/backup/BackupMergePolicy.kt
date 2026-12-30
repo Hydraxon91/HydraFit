@@ -5,7 +5,10 @@ package com.hydrafit.app.core.domain.backup
  * conservative: a session already present keeps its local sets and note whole, every other supported
  * collection is insert-if-absent by its stored identity (cardio activities by their stable
  * device-generated identity, which is all a local row and an imported file share), and nothing
- * existing is modified or deleted. Re-merging the same file therefore adds nothing.
+ * existing is modified or deleted. Custom equipment definitions travel with dependent custom
+ * exercises and overrides, while equipment profiles, ceilings, stations and selected equipment stay
+ * local; a merged exercise using newly added equipment therefore stays unavailable until the user
+ * selects it. Re-merging the same file therefore adds nothing.
  *
  * Full-graph id remapping (plans, routines, activations, occurrences, equipment profiles, singleton
  * settings) is out of v1 scope and disclosed through [BackupMergeSelection.excluded]. An in-progress
@@ -68,17 +71,24 @@ object BackupMergePolicy {
             .filterNot { it.exerciseId in local.exerciseOverrideIds }
         val customExercises = file.customExercises
             .filterNot { it.id in local.customExerciseIds }
+        val customEquipment = file.equipment
+            .filterNot { it.isBuiltIn }
+            .filterNot { it.id in local.equipmentIds }
         // Cardio is add-only by its stable identity: a local activity with the same identity wins and
         // is counted among the kept-local rows, so the same file merged twice adds nothing.
         val cardioActivities = file.cardioActivities
             .filterNot { it.identity in local.cardioIdentities }
 
+        val keptLocalCustomEquipment = file.equipment.count {
+            !it.isBuiltIn && it.id in local.equipmentIds
+        }
         val keptLocalRows = (file.personalRecords.size - personalRecords.size) +
             (file.preferences.size - preferences.size) +
             (file.exclusions.size - exclusions.size) +
             (file.exerciseNotes.size - exerciseNotes.size) +
             (file.exerciseOverrides.size - overrides.size) +
             (file.customExercises.size - customExercises.size) +
+            keptLocalCustomEquipment +
             (file.cardioActivities.size - cardioActivities.size)
 
         val droppedOccurrenceLinks = file.workoutSets.count { set ->
@@ -112,6 +122,8 @@ object BackupMergePolicy {
             skippedUnattachedSets = file.workoutSets.count { it.sessionId == null },
             setsWithDroppedOccurrenceLinks = droppedOccurrenceLinks,
             excluded = excludedCounts(file),
+            customEquipmentToInsert = customEquipment,
+            keptLocalCustomEquipment = keptLocalCustomEquipment,
             cardioActivitiesToInsert = cardioActivities
         )
     }

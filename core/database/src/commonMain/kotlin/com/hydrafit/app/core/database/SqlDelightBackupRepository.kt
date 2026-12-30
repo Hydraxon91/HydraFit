@@ -671,6 +671,8 @@ class SqlDelightBackupRepository(
                 .mapTo(mutableSetOf()) { it.exerciseId },
             customExerciseIds = database.exerciseQueries.selectAll().executeAsList()
                 .mapTo(mutableSetOf()) { it.id },
+            equipmentIds = database.equipmentQueries.selectAll().executeAsList()
+                .mapTo(mutableSetOf()) { it.id },
             exerciseOverrideIds = database.exerciseOverrideQueries.selectAll().executeAsList()
                 .mapTo(mutableSetOf()) { it.exerciseId },
             exerciseNoteIds = database.exerciseNoteQueries.selectAll().executeAsList()
@@ -687,6 +689,11 @@ class SqlDelightBackupRepository(
     /** Applies an add-only merge selection in one transaction; nothing existing is modified. */
     override suspend fun merge(selection: BackupMergeSelection) = gate.mutate {
         database.transaction {
+            // Equipment definitions precede dependent custom exercises and overrides. Existing local
+            // rows win on an id collision; profiles, ceilings, stations and selection stay local.
+            selection.customEquipmentToInsert.forEach {
+                database.equipmentQueries.insertIgnore(it.id, it.name, 0)
+            }
             selection.customExercisesToInsert.forEach {
                 database.exerciseQueries.insertCustom(
                     id = it.id,

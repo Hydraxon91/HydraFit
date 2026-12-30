@@ -1022,6 +1022,10 @@ versioned JSON** snapshot, and restore replaces that data wholesale.
   metres/feet preference; formats 1–25 reject a distance field and restore the metres default.
   Format 27 adds measured force on the same five stores plus the descriptive device name/rating on
   performed sets; formats 1–26 reject a force or device field rather than restoring a partial one.
+  Add-only merge inserts non-built-in custom equipment definitions with absent ids before dependent
+  custom exercises and overrides; an id collision keeps the local row, equipment profiles, ceilings,
+  stations and selected equipment stay local, and an exercise using newly added custom equipment
+  stays unavailable until the user selects that equipment.
 - **Consistency:** mirrors the §1.8 snapshot rule — frozen prescriptions,
   performed snapshots, load kinds and stored ids round-trip unchanged.
 - **Violations / tensions:** the existing repositories cannot implement restore

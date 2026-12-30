@@ -143,11 +143,15 @@
     <string name="settings_backup_preview_title">Dieses Backup wiederherstellen?</string>
     <string name="settings_backup_preview_body">Dadurch werden deine aktuellen Daten durch den Inhalt dieser Datei ersetzt. Datensätze: %1$d · Erfasste Sätze: %2$d · Eigene Übungen: %3$d. Das kann nicht rückgängig gemacht werden.</string>
     <string name="settings_backup_merge_title">Stattdessen zusammenführen</string>
-    <string name="settings_backup_merge_body">Beim Zusammenführen werden Einheiten und Sätze aus dieser Datei hinzugefügt. Einheiten: %1$d · Sätze: %2$d · Datensätze insgesamt: %3$d. Es werden nur Datensätze hinzugefügt – nichts, was du bereits hast, wird geändert oder gelöscht.</string>
+    <string name="settings_backup_merge_body">Beim Zusammenführen werden Einheiten, Sätze und eigene Ausrüstungsdefinitionen aus dieser Datei hinzugefügt. Einheiten: %1$d · Sätze: %2$d · Eigene Ausrüstung: %3$d · Datensätze insgesamt: %4$d. Es werden nur Datensätze hinzugefügt – nichts, was du bereits hast, wird geändert oder gelöscht.</string>
     <string name="settings_backup_merge_nothing_new">Nichts Neues zusammenzuführen – jeder unterstützte Datensatz ist bereits auf diesem Gerät.</string>
     <plurals name="settings_backup_merge_kept_local">
         <item quantity="one">Behält %1$d vorhandene Einheit unverändert.</item>
         <item quantity="other">Behält %1$d vorhandene Einheiten unverändert.</item>
+    </plurals>
+    <plurals name="settings_backup_merge_kept_local_equipment">
+        <item quantity="one">Behält %1$d vorhandene eigene Ausrüstungsdefinition unverändert.</item>
+        <item quantity="other">Behält %1$d vorhandene eigene Ausrüstungsdefinitionen unverändert.</item>
     </plurals>
     <plurals name="settings_backup_merge_skipped_open">
         <item quantity="one">Überspringt %1$d unbeendete Einheit aus dieser Datei.</item>
@@ -170,7 +174,8 @@
     <string name="settings_backup_merge_excluded_equipment_profiles">Ausrüstungsprofile</string>
     <string name="settings_backup_merge_excluded_settings">Einstellungen</string>
     <string name="settings_backup_merge_excluded_import_ledger">Importverlauf</string>
-    <string name="settings_backup_merge_other_setup">Ausrüstung, Erinnerungen und andere Einrichtungseinstellungen bleiben ebenfalls unverändert.</string>
+    <string name="settings_backup_merge_other_setup">Ausrüstungsprofile, ausgewählte Ausrüstung, Erinnerungen und andere Einrichtungseinstellungen bleiben ebenfalls unverändert.</string>
+    <string name="settings_backup_merge_equipment_availability">Zusammengeführte Übungen, die neu hinzugefügte eigene Ausrüstung verwenden, werden verfügbar, sobald du diese Ausrüstung in deinem Profil auswählst.</string>
     <string name="settings_backup_merge_action">Zusammenführen</string>
     <string name="settings_backup_confirm">Ersetzen</string>
     <string name="settings_backup_cancel">Abbrechen</string>

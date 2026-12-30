@@ -638,6 +638,7 @@ private fun emptyMergeKeys(): BackupMergeKeys = BackupMergeKeys(
     bodyWeightDays = emptySet(),
     personalRecordExerciseIds = emptySet(),
     customExerciseIds = emptySet(),
+    equipmentIds = emptySet(),
     exerciseOverrideIds = emptySet(),
     exerciseNoteIds = emptySet(),
     exercisePreferenceIds = emptySet(),

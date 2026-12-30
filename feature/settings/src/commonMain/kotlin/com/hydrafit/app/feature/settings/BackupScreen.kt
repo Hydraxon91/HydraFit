@@ -46,6 +46,7 @@ import hydrafit.feature.settings.generated.resources.settings_backup_history_csv
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_action
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_body
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_dropped_links
+import hydrafit.feature.settings.generated.resources.settings_backup_merge_equipment_availability
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_excluded_accepted_plans
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_excluded_activations
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_excluded_equipment_profiles
@@ -56,6 +57,7 @@ import hydrafit.feature.settings.generated.resources.settings_backup_merge_exclu
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_excluded_settings
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_excluded_title
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_kept_local
+import hydrafit.feature.settings.generated.resources.settings_backup_merge_kept_local_equipment
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_nothing_new
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_other_setup
 import hydrafit.feature.settings.generated.resources.settings_backup_merge_skipped_open
@@ -218,6 +220,7 @@ private fun MergePreviewSummary(merge: BackupMergePreviewUi) {
                 Res.string.settings_backup_merge_body,
                 merge.sessions,
                 merge.sets,
+                merge.customEquipment,
                 merge.insertCount
             ),
             style = MaterialTheme.typography.bodySmall
@@ -234,6 +237,16 @@ private fun MergePreviewSummary(merge: BackupMergePreviewUi) {
                     Res.plurals.settings_backup_merge_kept_local,
                     merge.keptLocalSessions,
                     merge.keptLocalSessions
+                ),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        if (merge.keptLocalEquipment > 0) {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.settings_backup_merge_kept_local_equipment,
+                    merge.keptLocalEquipment,
+                    merge.keptLocalEquipment
                 ),
                 style = MaterialTheme.typography.bodySmall
             )
@@ -288,6 +301,12 @@ private fun MergePreviewSummary(merge: BackupMergePreviewUi) {
             text = stringResource(Res.string.settings_backup_merge_other_setup),
             style = MaterialTheme.typography.bodySmall
         )
+        if (merge.customEquipment > 0) {
+            Text(
+                text = stringResource(Res.string.settings_backup_merge_equipment_availability),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 

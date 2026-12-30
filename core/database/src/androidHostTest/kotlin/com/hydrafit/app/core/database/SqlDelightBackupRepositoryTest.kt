@@ -5,6 +5,7 @@ import com.hydrafit.app.core.domain.backup.ApplyStagedBackupUseCase
 import com.hydrafit.app.core.domain.backup.BACKUP_FORMAT_VERSION
 import com.hydrafit.app.core.domain.backup.BackupBodyWeightRecord
 import com.hydrafit.app.core.domain.backup.BackupCardioActivityRecord
+import com.hydrafit.app.core.domain.backup.BackupEquipmentRecord
 import com.hydrafit.app.core.domain.backup.BackupException
 import com.hydrafit.app.core.domain.backup.BackupExclusionRecord
 import com.hydrafit.app.core.domain.backup.BackupExerciseNoteRecord
@@ -237,6 +238,8 @@ class SqlDelightBackupRepositoryTest {
         assertEquals(setOf("back-squat"), keys.personalRecordExerciseIds)
         assertTrue(keys.customExerciseIds.contains("user-bicycle-crunch"))
         assertTrue(keys.customExerciseIds.contains("back-squat"))
+        assertTrue(keys.equipmentIds.contains("CUSTOM-1"))
+        assertTrue(keys.equipmentIds.contains("BARBELL"))
         assertEquals(setOf("back-squat"), keys.exerciseOverrideIds)
         assertEquals(setOf("back-squat"), keys.exerciseNoteIds)
         assertEquals(setOf("back-squat"), keys.exercisePreferenceIds)
@@ -252,6 +255,7 @@ class SqlDelightBackupRepositoryTest {
         assertEquals(emptySet(), keys.personalRecordExerciseIds)
         // Seeded catalog rows are local exercise ids too; no custom row exists yet.
         assertTrue(keys.customExerciseIds.contains("back-squat"))
+        assertTrue(keys.equipmentIds.contains("BARBELL"))
         assertEquals(emptySet(), keys.exerciseOverrideIds)
         assertEquals(emptySet(), keys.exerciseNoteIds)
         assertEquals(emptySet(), keys.exercisePreferenceIds)
@@ -344,6 +348,101 @@ class SqlDelightBackupRepositoryTest {
         assertEquals(0, selection.customExercisesToInsert.size)
         assertEquals(exercisesBefore, HistoricalDatabaseFixtures.count(driver, "exercise"))
         assertEquals(0L, database.exerciseQueries.selectById("back-squat").executeAsOne().isCustom)
+    }
+
+    @Test
+    fun mergeCarriesCustomEquipmentBeforeDependentExercisesAndRevalidatesExport() = runTest {
+        database.equipmentProfileQueries.upsertEntry(1L, "BARBELL", 1L, null)
+        val exported = repository.export("dev", 1L)
+        val file = exported.copy(
+            equipment = exported.equipment + BackupEquipmentRecord(
+                id = "CUSTOM-RACK",
+                name = "Custom Rack",
+                isBuiltIn = false,
+                maxWeightKg = null
+            ),
+            customExercises = listOf(
+                BackupExerciseRecord(
+                    id = "user-rack-squat",
+                    name = "Rack Squat",
+                    requiredEquipment = "CUSTOM-RACK",
+                    movementPattern = "SQUAT",
+                    isUnilateral = false,
+                    loadCapability = "EXTERNAL",
+                    involvements = null
+                )
+            ),
+            exerciseOverrides = listOf(
+                BackupExerciseOverrideRecord(
+                    exerciseId = "back-squat",
+                    name = null,
+                    requiredEquipment = "CUSTOM-RACK",
+                    movementPattern = null,
+                    isUnilateral = null,
+                    loadCapability = null,
+                    involvements = null
+                )
+            )
+        )
+        BackupValidator(SqlDelightBackupCatalog()).validate(file)
+
+        val selection = BackupMergePolicy.select(file, repository.mergeKeys())
+        assertEquals(listOf("CUSTOM-RACK"), selection.customEquipmentToInsert.map { it.id })
+        assertEquals(0, selection.keptLocalCustomEquipment)
+        repository.merge(selection)
+
+        val equipment = assertNotNull(
+            database.equipmentQueries.selectById("CUSTOM-RACK").executeAsOneOrNull()
+        )
+        assertEquals("Custom Rack", equipment.name)
+        assertEquals(0L, equipment.isBuiltIn)
+        assertNull(equipment.maxWeightKg)
+        assertEquals(
+            "CUSTOM-RACK",
+            database.exerciseQueries.selectById("user-rack-squat").executeAsOne().requiredEquipment
+        )
+        assertEquals(
+            "CUSTOM-RACK",
+            database.exerciseOverrideQueries.selectById("back-squat")
+                .executeAsOne().requiredEquipment
+        )
+
+        val mergedExport = repository.export("dev", 2L)
+        BackupValidator(SqlDelightBackupCatalog()).validate(mergedExport)
+        assertEquals(exported.selectedEquipment, mergedExport.selectedEquipment)
+        assertEquals(listOf("BARBELL"), mergedExport.selectedEquipment)
+        assertEquals(exported.equipmentProfiles, mergedExport.equipmentProfiles)
+
+        val remerge = BackupMergePolicy.select(file, repository.mergeKeys())
+        assertTrue(remerge.isEmpty)
+        assertTrue(remerge.customEquipmentToInsert.isEmpty())
+        assertEquals(1, remerge.keptLocalCustomEquipment)
+        repository.merge(remerge)
+    }
+
+    @Test
+    fun mergeKeepsLocalCustomEquipmentOnAnIdCollision() = runTest {
+        database.equipmentQueries.insert("CUSTOM-LOCAL", "Local Rack", 0)
+        val exported = repository.export("dev", 1L)
+        val file = exported.copy(
+            equipment = exported.equipment.map {
+                if (it.id == "CUSTOM-LOCAL") {
+                    BackupEquipmentRecord("CUSTOM-LOCAL", "File Rack", false, null)
+                } else {
+                    it
+                }
+            }
+        )
+
+        val selection = BackupMergePolicy.select(file, repository.mergeKeys())
+        assertTrue(selection.customEquipmentToInsert.isEmpty())
+        assertEquals(1, selection.keptLocalCustomEquipment)
+        repository.merge(selection)
+
+        assertEquals(
+            "Local Rack",
+            database.equipmentQueries.selectById("CUSTOM-LOCAL").executeAsOne().name
+        )
     }
 
     @Test

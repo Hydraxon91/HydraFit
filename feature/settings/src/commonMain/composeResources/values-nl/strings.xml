@@ -143,11 +143,15 @@
     <string name="settings_backup_preview_title">Deze back-up herstellen?</string>
     <string name="settings_backup_preview_body">Hiermee worden je huidige gegevens vervangen door de inhoud van dit bestand. Records: %1$d · Vastgelegde sets: %2$d · Eigen oefeningen: %3$d. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="settings_backup_merge_title">In plaats daarvan samenvoegen</string>
-    <string name="settings_backup_merge_body">Samenvoegen voegt sessies en sets uit dit bestand toe. Sessies: %1$d · Sets: %2$d · Records in totaal: %3$d. Er worden alleen records toegevoegd – niets wat je al hebt wordt gewijzigd of verwijderd.</string>
+    <string name="settings_backup_merge_body">Samenvoegen voegt sessies, sets en eigen apparatuurdefinities uit dit bestand toe. Sessies: %1$d · Sets: %2$d · Eigen apparatuur: %3$d · Records in totaal: %4$d. Er worden alleen records toegevoegd – niets wat je al hebt wordt gewijzigd of verwijderd.</string>
     <string name="settings_backup_merge_nothing_new">Niets nieuws om samen te voegen – elk ondersteund record staat al op dit apparaat.</string>
     <plurals name="settings_backup_merge_kept_local">
         <item quantity="one">Laat %1$d bestaande sessie ongewijzigd.</item>
         <item quantity="other">Laat %1$d bestaande sessies ongewijzigd.</item>
+    </plurals>
+    <plurals name="settings_backup_merge_kept_local_equipment">
+        <item quantity="one">Behoudt %1$d bestaande eigen apparatuurdefinitie ongewijzigd.</item>
+        <item quantity="other">Behoudt %1$d bestaande eigen apparatuurdefinities ongewijzigd.</item>
     </plurals>
     <plurals name="settings_backup_merge_skipped_open">
         <item quantity="one">Slaat %1$d onafgeronde sessie uit dit bestand over.</item>
@@ -170,7 +174,8 @@
     <string name="settings_backup_merge_excluded_equipment_profiles">Apparatuurprofielen</string>
     <string name="settings_backup_merge_excluded_settings">Instellingen</string>
     <string name="settings_backup_merge_excluded_import_ledger">Importgeschiedenis</string>
-    <string name="settings_backup_merge_other_setup">Apparatuur, herinneringen en andere installatievoorkeuren blijven ook ongewijzigd.</string>
+    <string name="settings_backup_merge_other_setup">Apparatuurprofielen, geselecteerde apparatuur, herinneringen en andere installatievoorkeuren blijven ook ongewijzigd.</string>
+    <string name="settings_backup_merge_equipment_availability">Samengevoegde oefeningen die nieuw toegevoegde eigen apparatuur gebruiken, worden beschikbaar nadat je die apparatuur in je profiel selecteert.</string>
     <string name="settings_backup_merge_action">Samenvoegen</string>
     <string name="settings_backup_confirm">Vervangen</string>
     <string name="settings_backup_cancel">Annuleren</string>

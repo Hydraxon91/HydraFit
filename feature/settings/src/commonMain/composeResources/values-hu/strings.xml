@@ -143,11 +143,15 @@
     <string name="settings_backup_preview_title">Visszaállítja ezt a biztonsági mentést?</string>
     <string name="settings_backup_preview_body">Ez a jelenlegi adatait a fájl tartalmára cseréli. Rekordok: %1$d · Rögzített szettek: %2$d · Saját gyakorlatok: %3$d. Ez nem vonható vissza.</string>
     <string name="settings_backup_merge_title">Inkább egyesítés</string>
-    <string name="settings_backup_merge_body">Az egyesítés hozzáadja a fájl edzéseit és szettjeit. Edzések: %1$d · Szettek: %2$d · Összes rekord: %3$d. Csak rekordokat ad hozzá – a már meglévők nem módosulnak és nem törlődnek.</string>
+    <string name="settings_backup_merge_body">Az egyesítés hozzáadja a fájl edzéseit, szettjeit és saját felszerelés-definícióit. Edzések: %1$d · Szettek: %2$d · Saját felszerelés: %3$d · Összes rekord: %4$d. Csak rekordokat ad hozzá – a már meglévők nem módosulnak és nem törlődnek.</string>
     <string name="settings_backup_merge_nothing_new">Nincs mit egyesíteni – minden támogatott rekord már megvan ezen az eszközön.</string>
     <plurals name="settings_backup_merge_kept_local">
         <item quantity="one">%1$d meglévő edzést változatlanul hagy.</item>
         <item quantity="other">%1$d meglévő edzést változatlanul hagy.</item>
+    </plurals>
+    <plurals name="settings_backup_merge_kept_local_equipment">
+        <item quantity="one">%1$d meglévő saját felszerelés-definíciót változatlanul hagy.</item>
+        <item quantity="other">%1$d meglévő saját felszerelés-definíciót változatlanul hagy.</item>
     </plurals>
     <plurals name="settings_backup_merge_skipped_open">
         <item quantity="one">%1$d be nem fejezett edzést kihagy ebből a fájlból.</item>
@@ -170,7 +174,8 @@
     <string name="settings_backup_merge_excluded_equipment_profiles">Felszerelési profilok</string>
     <string name="settings_backup_merge_excluded_settings">Beállítások</string>
     <string name="settings_backup_merge_excluded_import_ledger">Importálási előzmények</string>
-    <string name="settings_backup_merge_other_setup">A felszerelés, az emlékeztetők és a többi beállítási preferencia szintén változatlan marad.</string>
+    <string name="settings_backup_merge_other_setup">A felszerelési profilok, a kiválasztott felszerelés, az emlékeztetők és a többi beállítási preferencia szintén változatlan marad.</string>
+    <string name="settings_backup_merge_equipment_availability">Az újonnan hozzáadott saját felszerelést használó egyesített gyakorlatok akkor válnak elérhetővé, ha kiválasztja ezt a felszerelést a profiljában.</string>
     <string name="settings_backup_merge_action">Egyesítés</string>
     <string name="settings_backup_confirm">Csere</string>
     <string name="settings_backup_cancel">Mégse</string>

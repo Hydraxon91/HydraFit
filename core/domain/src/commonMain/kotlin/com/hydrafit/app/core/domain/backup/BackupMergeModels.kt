@@ -26,6 +26,12 @@ data class BackupMergeKeys(
      * keeps the local row instead of aborting the merge on a primary-key conflict.
      */
     val customExerciseIds: Set<String>,
+    /**
+     * Every local equipment id, built-in and custom. A file custom equipment definition colliding
+     * with any local row keeps the local row instead of aborting the merge on a primary-key
+     * conflict.
+     */
+    val equipmentIds: Set<String>,
     val exerciseOverrideIds: Set<String>,
     val exerciseNoteIds: Set<String>,
     val exercisePreferenceIds: Set<String>,
@@ -131,6 +137,14 @@ data class BackupMergeSelection(
     val setsWithDroppedOccurrenceLinks: Int,
     val excluded: List<BackupMergeExcludedCount>,
     /**
+     * Custom equipment definitions whose ids are not present locally. The database inserts these
+     * before dependent custom exercises and overrides; the equipment name is carried, while
+     * profiles, ceilings, stations and selected equipment stay local.
+     */
+    val customEquipmentToInsert: List<BackupEquipmentRecord> = emptyList(),
+    /** File custom equipment definitions kept local because their id already exists. */
+    val keptLocalCustomEquipment: Int = 0,
+    /**
      * Cardio activities whose identity is not present locally, carried verbatim. A record kept by the
      * live install stays untouched and is counted in [keptLocalRows], never overwritten.
      */
@@ -142,7 +156,8 @@ data class BackupMergeSelection(
             sessionNotesToInsert.size +
             bodyWeightToInsert.size + personalRecordsToInsert.size + preferencesToInsert.size +
             exclusionsToInsert.size + exerciseNotesToInsert.size + overridesToInsert.size +
-            customExercisesToInsert.size + cardioActivitiesToInsert.size
+            customExercisesToInsert.size + customEquipmentToInsert.size +
+            cardioActivitiesToInsert.size
 
     /** Whether the merge would add nothing because every supported record already exists locally. */
     val isEmpty: Boolean get() = insertCount == 0

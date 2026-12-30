@@ -206,6 +206,58 @@ class BackupMergePolicyTest {
     }
 
     @Test
+    fun mergeCarriesNewCustomEquipmentWithItsDependentExercisesAndKeepsLocalCollisions() {
+        val selection = BackupMergePolicy.select(
+            file(
+                equipment = listOf(
+                    BackupEquipmentRecord("BARBELL", "Barbell", true, null),
+                    customEquipment("CUSTOM-NEW", "Custom Rack"),
+                    customEquipment("CUSTOM-LOCAL", "Local Rack")
+                ),
+                customExercises = listOf(
+                    customExercise("user-rack-squat", requiredEquipment = "CUSTOM-NEW")
+                ),
+                overrides = listOf(
+                    override("back-squat").copy(requiredEquipment = "CUSTOM-NEW")
+                )
+            ),
+            noLocalKeys().copy(equipmentIds = setOf("BARBELL", "CUSTOM-LOCAL"))
+        )
+
+        assertEquals(listOf("CUSTOM-NEW"), selection.customEquipmentToInsert.map { it.id })
+        assertEquals("Custom Rack", selection.customEquipmentToInsert.single().name)
+        assertEquals(1, selection.keptLocalCustomEquipment)
+        assertEquals(1, selection.keptLocalRows)
+        assertEquals("CUSTOM-NEW", selection.customExercisesToInsert.single().requiredEquipment)
+        assertEquals("CUSTOM-NEW", selection.overridesToInsert.single().requiredEquipment)
+        assertEquals(3, selection.insertCount)
+        assertNull(
+            selection.excluded.firstOrNull {
+                it.category == BackupMergeExcludedCategory.EQUIPMENT_PROFILES
+            }
+        )
+    }
+
+    @Test
+    fun remergeOfCustomEquipmentAddsNothing() {
+        val file = file(equipment = listOf(customEquipment("CUSTOM-1", "Custom Rack")))
+        val first = BackupMergePolicy.select(file, noLocalKeys())
+        assertEquals(listOf("CUSTOM-1"), first.customEquipmentToInsert.map { it.id })
+        assertEquals(1, first.insertCount)
+
+        val second = BackupMergePolicy.select(
+            file,
+            noLocalKeys().copy(equipmentIds = first.customEquipmentToInsert.map { it.id }.toSet())
+        )
+
+        assertTrue(second.isEmpty)
+        assertTrue(second.customEquipmentToInsert.isEmpty())
+        assertEquals(1, second.keptLocalCustomEquipment)
+        assertEquals(1, second.keptLocalRows)
+        assertEquals(0, second.insertCount)
+    }
+
+    @Test
     fun fileCustomCollidingWithALocalSeededIdKeepsTheLocalRow() {
         val selection = BackupMergePolicy.select(
             file(customExercises = listOf(customExercise("back-squat"))),
@@ -360,6 +412,7 @@ private fun noLocalKeys() = BackupMergeKeys(
     bodyWeightDays = emptySet(),
     personalRecordExerciseIds = emptySet(),
     customExerciseIds = emptySet(),
+    equipmentIds = emptySet(),
     exerciseOverrideIds = emptySet(),
     exerciseNoteIds = emptySet(),
     exercisePreferenceIds = emptySet(),
@@ -378,6 +431,7 @@ private fun file(
     exerciseNotes: List<BackupExerciseNoteRecord> = emptyList(),
     overrides: List<BackupExerciseOverrideRecord> = emptyList(),
     customExercises: List<BackupExerciseRecord> = emptyList(),
+    equipment: List<BackupEquipmentRecord> = emptyList(),
     plans: List<BackupPlanRecord> = emptyList(),
     routines: List<BackupRoutineRecord> = emptyList(),
     activations: List<BackupActivationRecord> = emptyList(),
@@ -399,6 +453,7 @@ private fun file(
     exerciseNotes = exerciseNotes,
     exerciseOverrides = overrides,
     customExercises = customExercises,
+    equipment = equipment,
     plans = plans,
     routines = routines,
     activations = activations,
@@ -457,14 +512,22 @@ private fun override(exerciseId: String) = BackupExerciseOverrideRecord(
     involvements = null
 )
 
-private fun customExercise(id: String) = BackupExerciseRecord(
+private fun customExercise(id: String, requiredEquipment: String = "BARBELL") =
+    BackupExerciseRecord(
+        id = id,
+        name = "Custom",
+        requiredEquipment = requiredEquipment,
+        movementPattern = "SQUAT",
+        isUnilateral = false,
+        loadCapability = "EXTERNAL",
+        involvements = null
+    )
+
+private fun customEquipment(id: String, name: String) = BackupEquipmentRecord(
     id = id,
-    name = "Custom",
-    requiredEquipment = "BARBELL",
-    movementPattern = "SQUAT",
-    isUnilateral = false,
-    loadCapability = "EXTERNAL",
-    involvements = null
+    name = name,
+    isBuiltIn = false,
+    maxWeightKg = null
 )
 
 private fun activation() = BackupActivationRecord(
