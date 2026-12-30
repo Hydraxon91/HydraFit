@@ -51,13 +51,13 @@
     <string name="routines_progression_title">Pravidlo progrese</string>
     <string name="routines_progression_min_reps_label">Nejnižší počet opakování</string>
     <string name="routines_progression_max_reps_label">Nejvyšší počet opakování</string>
-    <string name="routines_progression_increment_label">Krok zátěže (kg)</string>
+    <string name="routines_progression_increment_label">Krok zátěže (%1$s)</string>
     <string name="routines_progression_equipment_label">Osa nebo jednoruční činka (nepovinné)</string>
-    <string name="routines_progression_summary">%1$d–%2$d opak., krok %3$s kg</string>
-    <string name="routines_progression_summary_equipment">%1$d–%2$d opak., krok %3$s kg (%4$s)</string>
+    <string name="routines_progression_summary">%1$d–%2$d opak., krok %3$s %4$s</string>
+    <string name="routines_progression_summary_equipment">%1$d–%2$d opak., krok %3$s %4$s (%5$s)</string>
     <string name="routines_progression_clear">Vymazat</string>
     <string name="routines_progression_error_reps_range">Nejnižší počet opakování musí být %1$d až %2$d a nejvyšší alespoň tak velký jako nejnižší, nejvýše %2$d.</string>
-    <string name="routines_progression_error_increment">Krok zátěže musí být kladný počet kilogramů.</string>
+    <string name="routines_progression_error_increment">Krok zátěže musí být kladné číslo v jednotkách %1$s.</string>
     <string name="routines_progression_error_equipment">Název osy nebo jednoruční činky musí mít 1 až %1$d znaků, bez okolních mezer.</string>
 
     <string name="routines_set_targets_action">Cíle pro každou sérii</string>
@@ -70,9 +70,9 @@
     <string name="routines_set_targets_sets_label">Série</string>
     <string name="routines_set_targets_start_reps_label">Počáteční opakování</string>
     <string name="routines_set_targets_end_reps_label">Koncová opakování</string>
-    <string name="routines_set_targets_start_load_label">Počáteční zátěž (kg)</string>
-    <string name="routines_set_targets_end_load_label">Koncová zátěž (kg)</string>
-    <string name="routines_set_targets_round_label">Zaokrouhlit na (kg)</string>
+    <string name="routines_set_targets_start_load_label">Počáteční zátěž (%1$s)</string>
+    <string name="routines_set_targets_end_load_label">Koncová zátěž (%1$s)</string>
+    <string name="routines_set_targets_round_label">Zaokrouhlit na (%1$s)</string>
     <string name="routines_set_targets_rir_label">Předepsané RIR (nepovinné)</string>
     <string name="routines_set_targets_preview_title">Náhled</string>
     <string name="routines_set_targets_preview_set">Série %1$d: %2$d opak. · %3$s</string>
@@ -81,13 +81,13 @@
     <string name="routines_set_targets_summary">Cíle pro každou sérii · Série: %1$d · %2$s</string>
     <string name="routines_set_targets_reps_single">%1$d opak.</string>
     <string name="routines_set_targets_reps_span">%1$d–%2$d opak.</string>
-    <string name="routines_set_targets_load_single">%1$s kg</string>
-    <string name="routines_set_targets_load_span">%1$s–%2$s kg</string>
+    <string name="routines_set_targets_load_single">%1$s %2$s</string>
+    <string name="routines_set_targets_load_span">%1$s–%2$s %3$s</string>
     <string name="routines_set_targets_rir">RIR %1$d</string>
     <string name="routines_set_targets_error_sets">Počet sérií musí být %1$d až %2$d.</string>
     <string name="routines_set_targets_error_reps">Počet opakování musí být %1$d až %2$d.</string>
-    <string name="routines_set_targets_error_load">Zadejte zátěž nula nebo více kilogramů.</string>
-    <string name="routines_set_targets_error_rounding">Krok zaokrouhlení musí být kladný počet kilogramů.</string>
+    <string name="routines_set_targets_error_load">Zadejte zátěž nula nebo více %1$s.</string>
+    <string name="routines_set_targets_error_rounding">Krok zaokrouhlení musí být kladné číslo v jednotkách %1$s.</string>
     <string name="routines_set_targets_error_rir">Předepsané RIR musí být %1$d až %2$d.</string>
 
     <string name="routines_superset_action">Superset s dalším</string>
@@ -108,13 +108,13 @@
     <string name="routines_cluster_kind_rest_pause">Rest-pause</string>
     <string name="routines_cluster_segment_label">Úsek %1$d</string>
     <string name="routines_cluster_segment_reps_label">Opakování</string>
-    <string name="routines_cluster_segment_load_label">Zátěž (kg)</string>
+    <string name="routines_cluster_segment_load_label">Zátěž (%1$s)</string>
     <string name="routines_cluster_segment_rir_label">RIR (nepovinné)</string>
     <string name="routines_cluster_rest_label">Odpočinek mezi úseky (sekundy)</string>
     <string name="routines_cluster_add_segment">Přidat úsek</string>
     <string name="routines_cluster_remove_segment">Odebrat úsek</string>
     <string name="routines_cluster_summary">Cluster %1$s · Úseky: %2$d · %3$s</string>
-    <string name="routines_cluster_summary_kg">%1$s kg</string>
+    <string name="routines_cluster_summary_load">%1$s %2$s</string>
     <string name="routines_cluster_summary_kind_drop_set">drop set</string>
     <string name="routines_cluster_summary_kind_rest_pause">rest-pause</string>
     <string name="routines_cluster_error_too_few_segments">Úseků na cluster: alespoň %1$d.</string>
@@ -123,7 +123,7 @@
     <string name="routines_cluster_error_rest_pause_load">Cluster rest-pause opakuje jednu zátěž ve všech úsecích.</string>
     <string name="routines_cluster_error_rest_pause_rest">Cluster rest-pause potřebuje kladný odpočinek mezi úseky.</string>
     <string name="routines_cluster_error_reps">Počet opakování musí být %1$d až %2$d.</string>
-    <string name="routines_cluster_error_load">Zadejte zátěž větší než nula kilogramů.</string>
+    <string name="routines_cluster_error_load">Zadejte zátěž větší než nula %1$s.</string>
     <string name="routines_cluster_error_rir">Předepsané RIR musí být %1$d až %2$d.</string>
     <string name="routines_cluster_error_rest">Odpočinek musí být 0 až %1$d sekund.</string>
 

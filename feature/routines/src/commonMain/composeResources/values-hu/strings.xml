@@ -51,13 +51,13 @@
     <string name="routines_progression_title">Progressziós szabály</string>
     <string name="routines_progression_min_reps_label">Legkevesebb ismétlés</string>
     <string name="routines_progression_max_reps_label">Legtöbb ismétlés</string>
-    <string name="routines_progression_increment_label">Terhelési lépés (kg)</string>
+    <string name="routines_progression_increment_label">Terhelési lépés (%1$s)</string>
     <string name="routines_progression_equipment_label">Rúd vagy súlyzó (nem kötelező)</string>
-    <string name="routines_progression_summary">%1$d–%2$d ism., lépés %3$s kg</string>
-    <string name="routines_progression_summary_equipment">%1$d–%2$d ism., lépés %3$s kg (%4$s)</string>
+    <string name="routines_progression_summary">%1$d–%2$d ism., lépés %3$s %4$s</string>
+    <string name="routines_progression_summary_equipment">%1$d–%2$d ism., lépés %3$s %4$s (%5$s)</string>
     <string name="routines_progression_clear">Törlés</string>
     <string name="routines_progression_error_reps_range">A legkevesebb ismétlésnek %1$d és %2$d között kell lennie, a legtöbbnek legalább annyinak, mint a legkevesebb, legfeljebb %2$d.</string>
-    <string name="routines_progression_error_increment">A terhelési lépésnek pozitív kilogrammszámnak kell lennie.</string>
+    <string name="routines_progression_error_increment">A terhelési lépésnek pozitív számnak kell lennie ebben az egységben: %1$s.</string>
     <string name="routines_progression_error_equipment">A rúd vagy súlyzó nevének 1–%1$d karakter hosszúnak kell lennie, szóközök nélkül a szélein.</string>
 
     <string name="routines_set_targets_action">Szettenkénti célok</string>
@@ -70,9 +70,9 @@
     <string name="routines_set_targets_sets_label">Szett</string>
     <string name="routines_set_targets_start_reps_label">Kezdő ismétlés</string>
     <string name="routines_set_targets_end_reps_label">Záró ismétlés</string>
-    <string name="routines_set_targets_start_load_label">Kezdő teher (kg)</string>
-    <string name="routines_set_targets_end_load_label">Záró teher (kg)</string>
-    <string name="routines_set_targets_round_label">Kerekítés (kg)</string>
+    <string name="routines_set_targets_start_load_label">Kezdő teher (%1$s)</string>
+    <string name="routines_set_targets_end_load_label">Záró teher (%1$s)</string>
+    <string name="routines_set_targets_round_label">Kerekítés (%1$s)</string>
     <string name="routines_set_targets_rir_label">Előírt RIR (nem kötelező)</string>
     <string name="routines_set_targets_preview_title">Előnézet</string>
     <string name="routines_set_targets_preview_set">%1$d. szett: %2$d ism. · %3$s</string>
@@ -81,13 +81,13 @@
     <string name="routines_set_targets_summary">Szettenkénti célok · Szett: %1$d · %2$s</string>
     <string name="routines_set_targets_reps_single">%1$d ism.</string>
     <string name="routines_set_targets_reps_span">%1$d–%2$d ism.</string>
-    <string name="routines_set_targets_load_single">%1$s kg</string>
-    <string name="routines_set_targets_load_span">%1$s–%2$s kg</string>
+    <string name="routines_set_targets_load_single">%1$s %2$s</string>
+    <string name="routines_set_targets_load_span">%1$s–%2$s %3$s</string>
     <string name="routines_set_targets_rir">RIR %1$d</string>
     <string name="routines_set_targets_error_sets">A szettszámnak %1$d és %2$d között kell lennie.</string>
     <string name="routines_set_targets_error_reps">Az ismétlésszámnak %1$d és %2$d között kell lennie.</string>
-    <string name="routines_set_targets_error_load">Adjon meg nulla vagy nagyobb kilogrammos terhet.</string>
-    <string name="routines_set_targets_error_rounding">A kerekítési lépésnek pozitív kilogrammszámnak kell lennie.</string>
+    <string name="routines_set_targets_error_load">Adjon meg nulla vagy nagyobb terhet (%1$s).</string>
+    <string name="routines_set_targets_error_rounding">A kerekítési lépésnek pozitív számnak kell lennie (%1$s).</string>
     <string name="routines_set_targets_error_rir">Az előírt RIR-nek %1$d és %2$d között kell lennie.</string>
 
     <string name="routines_superset_action">Szuperszett a következővel</string>
@@ -108,13 +108,13 @@
     <string name="routines_cluster_kind_rest_pause">Rest-pause</string>
     <string name="routines_cluster_segment_label">%1$d. szakasz</string>
     <string name="routines_cluster_segment_reps_label">Ismétlés</string>
-    <string name="routines_cluster_segment_load_label">Teher (kg)</string>
+    <string name="routines_cluster_segment_load_label">Teher (%1$s)</string>
     <string name="routines_cluster_segment_rir_label">RIR (nem kötelező)</string>
     <string name="routines_cluster_rest_label">Pihenő a szakaszok között (másodperc)</string>
     <string name="routines_cluster_add_segment">Szakasz hozzáadása</string>
     <string name="routines_cluster_remove_segment">Szakasz eltávolítása</string>
     <string name="routines_cluster_summary">Klaszter: %1$s · Szakaszok: %2$d · %3$s</string>
-    <string name="routines_cluster_summary_kg">%1$s kg</string>
+    <string name="routines_cluster_summary_load">%1$s %2$s</string>
     <string name="routines_cluster_summary_kind_drop_set">drop set</string>
     <string name="routines_cluster_summary_kind_rest_pause">rest-pause</string>
     <string name="routines_cluster_error_too_few_segments">Szakaszok klaszterenként: legalább %1$d.</string>
@@ -123,7 +123,7 @@
     <string name="routines_cluster_error_rest_pause_load">A rest-pause klaszter ugyanazt a terhet ismétli az összes szakaszban.</string>
     <string name="routines_cluster_error_rest_pause_rest">A rest-pause klaszterhez pozitív pihenő kell a szakaszok között.</string>
     <string name="routines_cluster_error_reps">Az ismétlésszámnak %1$d és %2$d között kell lennie.</string>
-    <string name="routines_cluster_error_load">Adjon meg nullánál nagyobb kilogrammos terhet.</string>
+    <string name="routines_cluster_error_load">Adjon meg nullánál nagyobb terhet (%1$s).</string>
     <string name="routines_cluster_error_rir">Az előírt RIR-nek %1$d és %2$d között kell lennie.</string>
     <string name="routines_cluster_error_rest">A pihenőnek 0 és %1$d másodperc között kell lennie.</string>
 

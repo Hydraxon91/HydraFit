@@ -690,6 +690,7 @@ class EquipmentProfilesViewModelTest {
     private fun viewModel(
         profiles: EquipmentProfileTestRepository,
         calculationDispatcher: CoroutineDispatcher = dispatcher,
+        weightUnits: FakeWeightUnitRepository = FakeWeightUnitRepository(),
         numberFormatProvider: () -> PresentationNumberFormat = {
             PresentationNumberFormat('.')
         }
@@ -700,6 +701,7 @@ class EquipmentProfilesViewModelTest {
         exerciseOverrideRepository = NoopExerciseOverrideRepository,
         customExerciseRepository = NoopCustomExerciseRepository,
         personalRecordRepository = NoopPersonalRecordRepository,
+        weightUnitRepository = weightUnits,
         calculationDispatcher = calculationDispatcher,
         numberFormatProvider = numberFormatProvider
     )

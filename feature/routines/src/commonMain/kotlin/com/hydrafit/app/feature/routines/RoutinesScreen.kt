@@ -112,7 +112,7 @@ import hydrafit.feature.routines.generated.resources.routines_cancel_block_messa
 import hydrafit.feature.routines.generated.resources.routines_cancel_block_title
 import hydrafit.feature.routines.generated.resources.routines_cluster_action
 import hydrafit.feature.routines.generated.resources.routines_cluster_summary
-import hydrafit.feature.routines.generated.resources.routines_cluster_summary_kg
+import hydrafit.feature.routines.generated.resources.routines_cluster_summary_load
 import hydrafit.feature.routines.generated.resources.routines_confirm
 import hydrafit.feature.routines.generated.resources.routines_delete
 import hydrafit.feature.routines.generated.resources.routines_delete_message
@@ -1335,19 +1335,19 @@ private fun EntryRow(
         }
         entry.progressionPolicy?.let { policy ->
             Text(
-                text = progressionSummary(policy),
+                text = progressionSummary(policy, weightUnit),
                 style = MaterialTheme.typography.bodySmall
             )
         }
         entry.setTargets?.let { targets ->
             Text(
-                text = setTargetsSummary(targets),
+                text = setTargetsSummary(targets, weightUnit),
                 style = MaterialTheme.typography.bodySmall
             )
         }
         entry.cluster?.let { cluster ->
             Text(
-                text = clusterSummary(cluster),
+                text = clusterSummary(cluster, weightUnit),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -1355,21 +1355,26 @@ private fun EntryRow(
 }
 
 @Composable
-private fun progressionSummary(policy: SlotProgressionPolicy): String {
+private fun progressionSummary(policy: SlotProgressionPolicy, weightUnit: WeightUnit): String {
     val equipmentId = policy.equipmentId
+    val step = formatRoutineWeightForDisplay(
+        weightUnit.kilogramsToDisplay(policy.incrementKg)
+    )
     return if (equipmentId == null) {
         stringResource(
             Res.string.routines_progression_summary,
             policy.minReps,
             policy.maxReps,
-            formatRoutineWeightForDisplay(policy.incrementKg)
+            step,
+            weightUnit.label
         )
     } else {
         stringResource(
             Res.string.routines_progression_summary_equipment,
             policy.minReps,
             policy.maxReps,
-            formatRoutineWeightForDisplay(policy.incrementKg),
+            step,
+            weightUnit.label,
             equipmentId
         )
     }
@@ -1499,7 +1504,12 @@ private fun ProgressionPolicyDialog(
                     value = state.incrementKg,
                     onValueChange = onIncrementChanged,
                     label = {
-                        Text(stringResource(Res.string.routines_progression_increment_label))
+                        Text(
+                            stringResource(
+                                Res.string.routines_progression_increment_label,
+                                state.weightUnit.label
+                            )
+                        )
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1515,7 +1525,7 @@ private fun ProgressionPolicyDialog(
                 )
                 state.error?.let { error ->
                     Text(
-                        text = progressionPolicyErrorText(error),
+                        text = progressionPolicyErrorText(error, state.weightUnit.label),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -1542,19 +1552,20 @@ private fun ProgressionPolicyDialog(
 }
 
 @Composable
-private fun progressionPolicyErrorText(error: ProgressionPolicyError): String = when (error) {
-    ProgressionPolicyError.REPS_RANGE -> stringResource(
-        Res.string.routines_progression_error_reps_range,
-        SlotProgressionPolicy.MIN_REPS,
-        SlotProgressionPolicy.MAX_REPS
-    )
-    ProgressionPolicyError.INCREMENT ->
-        stringResource(Res.string.routines_progression_error_increment)
-    ProgressionPolicyError.EQUIPMENT_ID -> stringResource(
-        Res.string.routines_progression_error_equipment,
-        SlotProgressionPolicy.MAX_ID_LENGTH
-    )
-}
+private fun progressionPolicyErrorText(error: ProgressionPolicyError, unitLabel: String): String =
+    when (error) {
+        ProgressionPolicyError.REPS_RANGE -> stringResource(
+            Res.string.routines_progression_error_reps_range,
+            SlotProgressionPolicy.MIN_REPS,
+            SlotProgressionPolicy.MAX_REPS
+        )
+        ProgressionPolicyError.INCREMENT ->
+            stringResource(Res.string.routines_progression_error_increment, unitLabel)
+        ProgressionPolicyError.EQUIPMENT_ID -> stringResource(
+            Res.string.routines_progression_error_equipment,
+            SlotProgressionPolicy.MAX_ID_LENGTH
+        )
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1623,7 +1634,12 @@ private fun SetTargetsDialog(
                     value = state.startLoadKg,
                     onValueChange = onStartLoadChanged,
                     label = {
-                        Text(stringResource(Res.string.routines_set_targets_start_load_label))
+                        Text(
+                            stringResource(
+                                Res.string.routines_set_targets_start_load_label,
+                                state.weightUnit.label
+                            )
+                        )
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1632,7 +1648,12 @@ private fun SetTargetsDialog(
                     value = state.endLoadKg,
                     onValueChange = onEndLoadChanged,
                     label = {
-                        Text(stringResource(Res.string.routines_set_targets_end_load_label))
+                        Text(
+                            stringResource(
+                                Res.string.routines_set_targets_end_load_label,
+                                state.weightUnit.label
+                            )
+                        )
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1640,7 +1661,14 @@ private fun SetTargetsDialog(
                 OutlinedTextField(
                     value = state.roundToKg,
                     onValueChange = onRoundToChanged,
-                    label = { Text(stringResource(Res.string.routines_set_targets_round_label)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                Res.string.routines_set_targets_round_label,
+                                state.weightUnit.label
+                            )
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1653,7 +1681,7 @@ private fun SetTargetsDialog(
                 )
                 state.error?.let { error ->
                     Text(
-                        text = setTargetsErrorText(error),
+                        text = setTargetsErrorText(error, state.weightUnit.label),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -1666,7 +1694,7 @@ private fun SetTargetsDialog(
                 (state.preview ?: state.storedTargets)?.let { preview ->
                     preview.targets.forEachIndexed { index, target ->
                         Text(
-                            text = setTargetsPreviewLine(index, target),
+                            text = setTargetsPreviewLine(index, target, state.weightUnit),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -1704,11 +1732,14 @@ private fun setTargetsShapeLabel(shape: SetPrescriptionShape): String = when (sh
 }
 
 @Composable
-private fun setTargetsPreviewLine(index: Int, target: SetTarget): String {
+private fun setTargetsPreviewLine(index: Int, target: SetTarget, weightUnit: WeightUnit): String {
     val load = target.weightKg?.let {
         stringResource(
             Res.string.routines_set_targets_load_single,
-            formatRoutineWeightForDisplay(it)
+            formatRoutineWeightForDisplay(
+                weightUnit.kilogramsToDisplay(it)
+            ),
+            weightUnit.label
         )
     } ?: stringResource(Res.string.routines_set_targets_preview_no_load)
     return stringResource(
@@ -1720,7 +1751,7 @@ private fun setTargetsPreviewLine(index: Int, target: SetTarget): String {
 }
 
 @Composable
-private fun setTargetsErrorText(error: SetTargetsError): String = when (error) {
+private fun setTargetsErrorText(error: SetTargetsError, unitLabel: String): String = when (error) {
     SetTargetsError.SETS_RANGE -> stringResource(
         Res.string.routines_set_targets_error_sets,
         PrescriptionBounds.MIN_SETS,
@@ -1731,8 +1762,10 @@ private fun setTargetsErrorText(error: SetTargetsError): String = when (error) {
         PrescriptionBounds.MIN_REPS,
         PrescriptionBounds.MAX_REPS
     )
-    SetTargetsError.LOAD -> stringResource(Res.string.routines_set_targets_error_load)
-    SetTargetsError.ROUNDING -> stringResource(Res.string.routines_set_targets_error_rounding)
+    SetTargetsError.LOAD ->
+        stringResource(Res.string.routines_set_targets_error_load, unitLabel)
+    SetTargetsError.ROUNDING ->
+        stringResource(Res.string.routines_set_targets_error_rounding, unitLabel)
     SetTargetsError.RIR_RANGE -> stringResource(
         Res.string.routines_set_targets_error_rir,
         SetTarget.MIN_RIR,
@@ -1742,7 +1775,7 @@ private fun setTargetsErrorText(error: SetTargetsError): String = when (error) {
 
 /** A compact one-line description of an ordered prescription, built from localized fragments. */
 @Composable
-private fun setTargetsSummary(targets: SlotSetTargets): String {
+private fun setTargetsSummary(targets: SlotSetTargets, weightUnit: WeightUnit): String {
     val list = targets.targets
     val first = list.first()
     val last = list.last()
@@ -1761,17 +1794,22 @@ private fun setTargetsSummary(targets: SlotSetTargets): String {
     val firstLoad = first.weightKg
     if (firstLoad != null) {
         val lastLoad = last.weightKg
+        val firstDisplay = formatRoutineWeightForDisplay(
+            weightUnit.kilogramsToDisplay(firstLoad)
+        )
         parts.add(
             if (lastLoad != null && lastLoad != firstLoad) {
                 stringResource(
                     Res.string.routines_set_targets_load_span,
-                    formatRoutineWeightForDisplay(firstLoad),
-                    formatRoutineWeightForDisplay(lastLoad)
+                    firstDisplay,
+                    formatRoutineWeightForDisplay(weightUnit.kilogramsToDisplay(lastLoad)),
+                    weightUnit.label
                 )
             } else {
                 stringResource(
                     Res.string.routines_set_targets_load_single,
-                    formatRoutineWeightForDisplay(firstLoad)
+                    firstDisplay,
+                    weightUnit.label
                 )
             }
         )
@@ -1797,12 +1835,17 @@ private fun supersetSummary(pair: Superset): String = stringResource(
 
 /** A compact one-line description of a cluster: kind, segment count and the load sequence. */
 @Composable
-private fun clusterSummary(cluster: ClusterPrescription): String = stringResource(
-    Res.string.routines_cluster_summary,
-    clusterSummaryKindLabel(cluster.kind),
-    clusterSummarySegmentCount(cluster),
-    stringResource(Res.string.routines_cluster_summary_kg, clusterSummaryLoads(cluster))
-)
+private fun clusterSummary(cluster: ClusterPrescription, weightUnit: WeightUnit): String =
+    stringResource(
+        Res.string.routines_cluster_summary,
+        clusterSummaryKindLabel(cluster.kind),
+        clusterSummarySegmentCount(cluster),
+        stringResource(
+            Res.string.routines_cluster_summary_load,
+            clusterSummaryLoads(cluster, weightUnit),
+            weightUnit.label
+        )
+    )
 
 @Composable
 private fun SupersetDialog(

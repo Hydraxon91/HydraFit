@@ -32,7 +32,7 @@
     <string name="equipment_remove_record_message">De planning gebruikt het basisrecord voor %1$s niet meer. Vastgelegde workouts blijven ongewijzigd.</string>
     <string name="equipment_remove_record_confirm">Record verwijderen</string>
     <string name="equipment_name_label">Naam</string>
-    <string name="equipment_max_weight">Maximaal gewicht (kg, leeg = onbeperkt)</string>
+    <string name="equipment_max_weight">Maximaal gewicht (%1$s, leeg = onbeperkt)</string>
     <string name="equipment_search_label">Oefeningen zoeken</string>
     <string name="equipment_exercise_section">Oefeningencatalogus</string>
     <string name="equipment_custom_section">Eigen oefeningen</string>
@@ -102,7 +102,8 @@
     <string name="equipment_exercise_error_name_blank">Geef de oefening een naam.</string>
     <string name="equipment_exercise_error_muscle_required">Kies minstens één spier.</string>
     <string name="equipment_pr_exercise">Oefening</string>
-    <string name="equipment_pr_weight">Beste gewicht (kg)</string>
+    <string name="equipment_pr_weight">Beste gewicht (%1$s)</string>
+    <string name="equipment_pr_row">%1$s %2$s × %3$d</string>
     <string name="equipment_pr_reps">Herhalingen</string>
     <string name="equipment_movement_pattern">Bewegingspatroon</string>
     <string name="equipment_movement_pattern_hint">Samengestelde patronen gebruiken het aantal hoofdsets; aanvullende patronen gebruiken het aantal aanvullende sets.</string>
@@ -243,14 +244,14 @@
     <string name="equipment_station_basis_per_hand">Per hand</string>
     <string name="equipment_station_basis_per_side">Per kant</string>
     <string name="equipment_station_grid">Opgeslagen stapbereik</string>
-    <string name="equipment_station_min">Minimum kg</string>
-    <string name="equipment_station_max">Maximum kg</string>
-    <string name="equipment_station_increment">Stapgrootte kg</string>
+    <string name="equipment_station_min">Minimum %1$s</string>
+    <string name="equipment_station_max">Maximum %1$s</string>
+    <string name="equipment_station_increment">Stapgrootte %1$s</string>
     <string name="equipment_station_retire">Station buiten gebruik stellen</string>
     <string name="equipment_station_retire_title">Dit station buiten gebruik stellen?</string>
     <string name="equipment_station_retire_message">Vastgelegde sets behouden de naam van dit station, maar het station wordt niet meer aangeboden in de Logger.</string>
     <string name="equipment_station_retire_confirm">Buiten gebruik stellen</string>
-    <string name="equipment_station_grid_summary">%1$s–%2$s kg, stap %3$s kg</string>
+    <string name="equipment_station_grid_summary">%1$s–%2$s %3$s, stap %4$s %3$s</string>
     <string name="equipment_station_no_grid">Geen opgeslagen stapbereik</string>
     <string name="equipment_station_none">Nog geen stations. Voeg er een toe om de belastingsgeschiedenis van elk gewichtenpakket gescheiden te houden.</string>
     <string name="equipment_station_edit_title">Station</string>

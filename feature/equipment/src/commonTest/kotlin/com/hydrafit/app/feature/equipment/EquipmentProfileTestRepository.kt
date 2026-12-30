@@ -3,15 +3,27 @@ package com.hydrafit.app.feature.equipment
 import com.hydrafit.app.core.domain.equipment.EquipmentStation
 import com.hydrafit.app.core.domain.equipment.EquipmentTag
 import com.hydrafit.app.core.domain.equipment.LoadingInventory
+import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.userdata.equipment.EquipmentProfile
 import com.hydrafit.app.core.userdata.equipment.EquipmentProfileContext
 import com.hydrafit.app.core.userdata.equipment.EquipmentProfileRepository
 import com.hydrafit.app.core.userdata.equipment.EquipmentProfileState
 import com.hydrafit.app.core.userdata.equipment.StaleEquipmentProfileException
+import com.hydrafit.app.core.userdata.settings.WeightUnitRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+internal class FakeWeightUnitRepository(initial: WeightUnit = WeightUnit.KG) :
+    WeightUnitRepository {
+    val units = MutableStateFlow(initial)
+    override suspend fun selectedUnit(): WeightUnit = units.value
+    override fun unitFlow(): Flow<WeightUnit> = units
+    override suspend fun setUnit(unit: WeightUnit) {
+        units.value = unit
+    }
+}
 
 /** A profile with explicit configuration; every unspecified value stays empty. */
 internal fun testProfile(

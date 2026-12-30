@@ -28,6 +28,7 @@ import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import com.hydrafit.app.core.userdata.presentation.currentPresentationNumberFormat
 import com.hydrafit.app.core.userdata.presentation.exactLocalizedDecimalText
 import com.hydrafit.app.core.userdata.presentation.parseLocalizedDecimal
+import com.hydrafit.app.core.userdata.settings.WeightUnitRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,7 @@ class EquipmentProfilerViewModel(
     private val exerciseOverrideRepository: ExerciseOverrideRepository,
     private val customExerciseRepository: CustomExerciseRepository,
     private val personalRecordRepository: PersonalRecordRepository,
+    private val weightUnitRepository: WeightUnitRepository,
     /** The plate solver is bounded but not cheap; it never runs on the UI thread. */
     private val calculationDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /**
@@ -82,6 +84,11 @@ class EquipmentProfilerViewModel(
             }
         }
         viewModelScope.launch { refreshExercises() }
+        viewModelScope.launch {
+            weightUnitRepository.unitFlow().collectLatest { unit ->
+                _state.update { it.copy(weightUnit = unit) }
+            }
+        }
         viewModelScope.launch {
             personalRecordRepository.observe().collectLatest { records ->
                 personalRecords = records
@@ -120,11 +127,13 @@ class EquipmentProfilerViewModel(
 
     fun onNewPersonalRecord() {
         val format = numberFormatProvider()
+        val unit = _state.value.weightUnit
         _state.update {
             it.copy(
                 personalRecordEditor = PersonalRecordEditorState(
                     open = true,
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 )
             )
         }
@@ -147,16 +156,20 @@ class EquipmentProfilerViewModel(
     fun onPersonalRecordExerciseSelected(exerciseId: String) {
         val existing = personalRecords.firstOrNull { it.exerciseId == exerciseId }
         val format = numberFormatProvider()
+        val unit = _state.value.weightUnit
         _state.update {
             it.copy(
                 personalRecordEditor = PersonalRecordEditorState(
                     open = true,
                     exerciseId = exerciseId,
                     weightInput = existing?.weightKg
-                        ?.let { kg -> exactLocalizedDecimalText(kg, format) }
+                        ?.let { kg ->
+                            exactLocalizedDecimalText(unit.kilogramsToDisplay(kg), format)
+                        }
                         .orEmpty(),
                     repsInput = existing?.reps?.toString().orEmpty(),
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 )
             )
         }
@@ -188,9 +201,10 @@ class EquipmentProfilerViewModel(
     fun onSavePersonalRecord() {
         val editor = _state.value.personalRecordEditor
         val exerciseId = editor.exerciseId ?: return
-        val weightKg = parseLocalizedDecimal(editor.weightInput, editor.numberFormat) ?: return
+        val displayWeight = parseLocalizedDecimal(editor.weightInput, editor.numberFormat) ?: return
+        val weightKg = editor.weightUnit.displayToKilograms(displayWeight)
         val reps = editor.repsInput.toIntOrNull() ?: return
-        if (weightKg <= 0.0 || reps <= 0) return
+        if (displayWeight <= 0.0 || !weightKg.isFinite() || weightKg <= 0.0 || reps <= 0) return
         // Personal records feed the external-load baseline only; a bodyweight exercise cannot hold one.
         val capability = _state.value.exercises.firstOrNull { it.id == exerciseId }?.loadCapability
         if (capability != ExerciseLoadCapability.EXTERNAL) {
@@ -281,6 +295,7 @@ class EquipmentProfilerViewModel(
     fun onManageEquipment(tag: EquipmentTag) {
         val equipment = _state.value.equipment.firstOrNull { it.id == tag } ?: return
         val format = numberFormatProvider()
+        val unit = _state.value.weightUnit
         _state.update {
             it.copy(
                 equipmentEditor = EquipmentEditorState(
@@ -288,9 +303,12 @@ class EquipmentProfilerViewModel(
                     name = equipment.name,
                     isBuiltIn = equipment.isBuiltIn,
                     maxWeightInput = equipment.maxWeightKg
-                        ?.let { kg -> exactLocalizedDecimalText(kg, format) }
+                        ?.let { kg ->
+                            exactLocalizedDecimalText(unit.kilogramsToDisplay(kg), format)
+                        }
                         .orEmpty(),
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 )
             )
         }
@@ -322,6 +340,7 @@ class EquipmentProfilerViewModel(
         if (rawMax.isNotEmpty() && parseLocalizedDecimal(rawMax, format) == null) return
         val maxWeight = rawMax.takeIf { it.isNotEmpty() }
             ?.let { parseLocalizedDecimal(it, format) }
+            ?.let(editor.weightUnit::displayToKilograms)
         val name = editor.name.trim()
         if (!editor.isBuiltIn && name.isEmpty()) return
         val context = profileContext ?: return
@@ -377,11 +396,13 @@ class EquipmentProfilerViewModel(
             ?: _state.value.equipment.firstOrNull()?.id
             ?: return
         val format = numberFormatProvider()
+        val unit = _state.value.weightUnit
         _state.update {
             it.copy(
                 stationEditor = StationEditorState(
                     equipmentId = equipment,
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 )
             )
         }
@@ -389,6 +410,7 @@ class EquipmentProfilerViewModel(
 
     fun onEditStation(station: EquipmentStation) {
         val format = numberFormatProvider()
+        val unit = _state.value.weightUnit
         _state.update {
             it.copy(
                 stationEditor = StationEditorState(
@@ -397,15 +419,16 @@ class EquipmentProfilerViewModel(
                     name = station.name,
                     loadBasis = station.loadBasis,
                     minInput = station.minWeightKg
-                        ?.let { exactLocalizedDecimalText(it, format) }
+                        ?.let { exactLocalizedDecimalText(unit.kilogramsToDisplay(it), format) }
                         .orEmpty(),
                     maxInput = station.maxWeightKg
-                        ?.let { exactLocalizedDecimalText(it, format) }
+                        ?.let { exactLocalizedDecimalText(unit.kilogramsToDisplay(it), format) }
                         .orEmpty(),
                     incrementInput = station.incrementKg
-                        ?.let { exactLocalizedDecimalText(it, format) }
+                        ?.let { exactLocalizedDecimalText(unit.kilogramsToDisplay(it), format) }
                         .orEmpty(),
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 )
             )
         }
@@ -456,10 +479,13 @@ class EquipmentProfilerViewModel(
         val format = editor.numberFormat
         val minimum = editor.minInput.takeIf(String::isNotBlank)
             ?.let { parseLocalizedDecimal(it, format) }
+            ?.let(editor.weightUnit::displayToKilograms)
         val maximum = editor.maxInput.takeIf(String::isNotBlank)
             ?.let { parseLocalizedDecimal(it, format) }
+            ?.let(editor.weightUnit::displayToKilograms)
         val increment = editor.incrementInput.takeIf(String::isNotBlank)
             ?.let { parseLocalizedDecimal(it, format) }
+            ?.let(editor.weightUnit::displayToKilograms)
         _state.update {
             it.copy(stationEditor = it.stationEditor.copy(saving = true, error = null))
         }

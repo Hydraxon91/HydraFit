@@ -5,7 +5,16 @@ Paths are relative to the repository root; package shorthand is defined in
 
 `WeightUnit` converts display/entry values; storage and planner calculations
 remain kilograms. Unilateral rows use the logged per-hand value rather than
-doubling the 1RM input.
+doubling the 1RM input. Weight-unit conversion covers Equipment max weights,
+personal records and station min/max/increment grids, and Routines progression steps,
+ordered set-target start/end/round-to loads and cluster segment loads. Each editor captures the
+unit when it opens while rows and new editors use the live preference; stored values stay
+canonical kilograms and exact editable text preserves untouched values across unit changes.
+Station grids validate converted values against the canonical 2,000 kg bound. New ordered-target
+dialogs default the round-to step to the unit's natural step (2.5 kg or 5 lb) and step in that
+converted interval, preserving the canonical kilogram round-trip. Loading-inventory native tick
+amounts stay independent of `WeightUnit`; the Logger device rating remains deliberately shown in
+kilograms as descriptive manufacturer data.
 
 Human-facing decimals use `:core:userdata`'s presentation contract
 (`core/userdata/.../presentation/LocalizedNumbers.kt`): `PresentationNumberFormat` carries the

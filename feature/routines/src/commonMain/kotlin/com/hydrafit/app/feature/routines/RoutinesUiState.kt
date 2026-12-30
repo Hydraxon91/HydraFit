@@ -112,7 +112,9 @@ data class ProgressionPolicyEditorState(
     val equipmentId: String,
     val error: ProgressionPolicyError? = null,
     /** The number format frozen when the dialog opened. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The display weight unit frozen when the dialog opened. */
+    val weightUnit: WeightUnit = WeightUnit.KG
 )
 
 /** Which per-set-prescription input is invalid; the dialog shows the matching localized message. */
@@ -139,7 +141,9 @@ data class SetTargetsEditorState(
     /** The slot's current prescription, shown when the inputs do not yet build a valid one. */
     val storedTargets: SlotSetTargets? = null,
     /** The number format frozen when the dialog opened. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The display weight unit frozen when the dialog opened. */
+    val weightUnit: WeightUnit = WeightUnit.KG
 )
 
 /** Which pair input is invalid; the dialog shows the matching localized message. */
@@ -191,7 +195,9 @@ data class ClusterEditorState(
     val restSeconds: String = "",
     val error: ClusterError? = null,
     /** The number format frozen when the dialog opened. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The display weight unit frozen when the dialog opened. */
+    val weightUnit: WeightUnit = WeightUnit.KG
 )
 
 /** Which workout/entry the exercise picker is filling; [replaceEntryIndex] null means "add". */

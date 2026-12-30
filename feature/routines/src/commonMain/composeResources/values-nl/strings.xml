@@ -51,13 +51,13 @@
     <string name="routines_progression_title">Progressieregel</string>
     <string name="routines_progression_min_reps_label">Minste herhalingen</string>
     <string name="routines_progression_max_reps_label">Meeste herhalingen</string>
-    <string name="routines_progression_increment_label">Belastingsstap (kg)</string>
+    <string name="routines_progression_increment_label">Belastingsstap (%1$s)</string>
     <string name="routines_progression_equipment_label">Stang of dumbbell (optioneel)</string>
-    <string name="routines_progression_summary">%1$d–%2$d herh., stap %3$s kg</string>
-    <string name="routines_progression_summary_equipment">%1$d–%2$d herh., stap %3$s kg (%4$s)</string>
+    <string name="routines_progression_summary">%1$d–%2$d herh., stap %3$s %4$s</string>
+    <string name="routines_progression_summary_equipment">%1$d–%2$d herh., stap %3$s %4$s (%5$s)</string>
     <string name="routines_progression_clear">Wissen</string>
     <string name="routines_progression_error_reps_range">De minste herhalingen moeten %1$d tot %2$d zijn en de meeste minstens de minste, tot maximaal %2$d.</string>
-    <string name="routines_progression_error_increment">De belastingsstap moet een positief aantal kilogram zijn.</string>
+    <string name="routines_progression_error_increment">De belastingsstap moet een positief aantal %1$s zijn.</string>
     <string name="routines_progression_error_equipment">De naam van de stang of dumbbell moet 1 tot %1$d tekens lang zijn, zonder spaties aan het begin of einde.</string>
 
     <string name="routines_set_targets_action">Doelen per set</string>
@@ -70,9 +70,9 @@
     <string name="routines_set_targets_sets_label">Sets</string>
     <string name="routines_set_targets_start_reps_label">Start-herhalingen</string>
     <string name="routines_set_targets_end_reps_label">Eind-herhalingen</string>
-    <string name="routines_set_targets_start_load_label">Startbelasting (kg)</string>
-    <string name="routines_set_targets_end_load_label">Eindbelasting (kg)</string>
-    <string name="routines_set_targets_round_label">Afronden op (kg)</string>
+    <string name="routines_set_targets_start_load_label">Startbelasting (%1$s)</string>
+    <string name="routines_set_targets_end_load_label">Eindbelasting (%1$s)</string>
+    <string name="routines_set_targets_round_label">Afronden op (%1$s)</string>
     <string name="routines_set_targets_rir_label">Voorgeschreven RIR (optioneel)</string>
     <string name="routines_set_targets_preview_title">Voorbeeld</string>
     <string name="routines_set_targets_preview_set">Set %1$d: %2$d herh. · %3$s</string>
@@ -81,13 +81,13 @@
     <string name="routines_set_targets_summary">Doelen per set · Sets: %1$d · %2$s</string>
     <string name="routines_set_targets_reps_single">%1$d herh.</string>
     <string name="routines_set_targets_reps_span">%1$d–%2$d herh.</string>
-    <string name="routines_set_targets_load_single">%1$s kg</string>
-    <string name="routines_set_targets_load_span">%1$s–%2$s kg</string>
+    <string name="routines_set_targets_load_single">%1$s %2$s</string>
+    <string name="routines_set_targets_load_span">%1$s–%2$s %3$s</string>
     <string name="routines_set_targets_rir">RIR %1$d</string>
     <string name="routines_set_targets_error_sets">Het aantal sets moet %1$d tot %2$d zijn.</string>
     <string name="routines_set_targets_error_reps">Herhalingen moeten %1$d tot %2$d zijn.</string>
-    <string name="routines_set_targets_error_load">Voer een belasting van nul of meer kilogram in.</string>
-    <string name="routines_set_targets_error_rounding">De afrondingsstap moet een positief aantal kilogram zijn.</string>
+    <string name="routines_set_targets_error_load">Voer een belasting van nul of meer %1$s in.</string>
+    <string name="routines_set_targets_error_rounding">De afrondingsstap moet een positief aantal %1$s zijn.</string>
     <string name="routines_set_targets_error_rir">Een voorgeschreven RIR moet %1$d tot %2$d zijn.</string>
 
     <string name="routines_superset_action">Superset met volgende</string>
@@ -108,13 +108,13 @@
     <string name="routines_cluster_kind_rest_pause">Rest-pause</string>
     <string name="routines_cluster_segment_label">Segment %1$d</string>
     <string name="routines_cluster_segment_reps_label">Herhalingen</string>
-    <string name="routines_cluster_segment_load_label">Belasting (kg)</string>
+    <string name="routines_cluster_segment_load_label">Belasting (%1$s)</string>
     <string name="routines_cluster_segment_rir_label">RIR (optioneel)</string>
     <string name="routines_cluster_rest_label">Rust tussen segmenten (seconden)</string>
     <string name="routines_cluster_add_segment">Segment toevoegen</string>
     <string name="routines_cluster_remove_segment">Segment verwijderen</string>
     <string name="routines_cluster_summary">Cluster %1$s · Segmenten: %2$d · %3$s</string>
-    <string name="routines_cluster_summary_kg">%1$s kg</string>
+    <string name="routines_cluster_summary_load">%1$s %2$s</string>
     <string name="routines_cluster_summary_kind_drop_set">dropset</string>
     <string name="routines_cluster_summary_kind_rest_pause">rest-pause</string>
     <string name="routines_cluster_error_too_few_segments">Segmenten per cluster: minstens %1$d.</string>
@@ -123,7 +123,7 @@
     <string name="routines_cluster_error_rest_pause_load">Een rest-pause-cluster herhaalt één belasting in alle segmenten.</string>
     <string name="routines_cluster_error_rest_pause_rest">Een rest-pause-cluster heeft een positieve rust tussen segmenten nodig.</string>
     <string name="routines_cluster_error_reps">Herhalingen moeten %1$d tot %2$d zijn.</string>
-    <string name="routines_cluster_error_load">Voer een belasting van meer dan nul kilogram in.</string>
+    <string name="routines_cluster_error_load">Voer een belasting van meer dan nul %1$s in.</string>
     <string name="routines_cluster_error_rir">Een voorgeschreven RIR moet %1$d tot %2$d zijn.</string>
     <string name="routines_cluster_error_rest">Rust moet 0 tot %1$d seconden zijn.</string>
 

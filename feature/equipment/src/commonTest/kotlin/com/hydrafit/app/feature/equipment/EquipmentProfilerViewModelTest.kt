@@ -10,6 +10,7 @@ import com.hydrafit.app.core.domain.equipment.ExerciseLoadCapability
 import com.hydrafit.app.core.domain.equipment.ExerciseProfile
 import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.fatigue.MuscleGroup
+import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.exercisecontent.ExerciseNameTable
 import com.hydrafit.app.core.exercisecontent.ExerciseNames
 import com.hydrafit.app.core.userdata.equipment.CustomExerciseException
@@ -611,6 +612,65 @@ class EquipmentProfilerViewModelTest {
     }
 
     @Test
+    fun weightsUseTheSelectedDisplayUnitAndRoundTripCanonicalKilograms() = runTest(dispatcher) {
+        val equipment = FakeEquipmentRepository()
+        val records = FakePersonalRecordRepository()
+        val profiles = EquipmentProfileTestRepository()
+        val viewModel = viewModel(
+            equipment = equipment,
+            profiles = profiles,
+            records = records,
+            weightUnits = FakeWeightUnitRepository(WeightUnit.LB)
+        )
+        advanceUntilIdle()
+        assertEquals(WeightUnit.LB, viewModel.state.value.weightUnit)
+
+        viewModel.onNewPersonalRecord()
+        viewModel.onPersonalRecordExerciseSelected("back-squat")
+        assertEquals(WeightUnit.LB, viewModel.state.value.personalRecordEditor.weightUnit)
+        viewModel.onPersonalRecordWeightChanged("225")
+        viewModel.onPersonalRecordRepsChanged("5")
+        viewModel.onSavePersonalRecord()
+        advanceUntilIdle()
+        val expectedPrKg = WeightUnit.LB.displayToKilograms(225.0)
+        assertEquals(
+            expectedPrKg,
+            viewModel.state.value.personalRecords.single().weightKg,
+            1e-9
+        )
+        viewModel.onPersonalRecordExerciseSelected("back-squat")
+        assertEquals("225", viewModel.state.value.personalRecordEditor.weightInput)
+
+        viewModel.onManageEquipment(EquipmentTag.DUMBBELL)
+        assertEquals(WeightUnit.LB, viewModel.state.value.equipmentEditor.weightUnit)
+        viewModel.onMaxWeightChanged("100")
+        viewModel.onSaveEquipmentRenamed()
+        advanceUntilIdle()
+        val expectedMaxKg = WeightUnit.LB.displayToKilograms(100.0)
+        assertEquals(
+            expectedMaxKg,
+            equipment.all().first { it.id == EquipmentTag.DUMBBELL }.maxWeightKg!!,
+            1e-9
+        )
+        viewModel.onManageEquipment(EquipmentTag.DUMBBELL)
+        assertEquals("100", viewModel.state.value.equipmentEditor.maxWeightInput)
+
+        viewModel.onAddStation(EquipmentTag.BARBELL)
+        assertEquals(WeightUnit.LB, viewModel.state.value.stationEditor.weightUnit)
+        viewModel.onStationNameChanged("Rack")
+        viewModel.onStationMinChanged("44")
+        viewModel.onStationMaxChanged("264.5")
+        viewModel.onStationIncrementChanged("5.5")
+        assertTrue(viewModel.state.value.stationEditor.canSave)
+        viewModel.onSaveStation()
+        advanceUntilIdle()
+        val station = viewModel.state.value.activeStations.single()
+        assertEquals(WeightUnit.LB.displayToKilograms(44.0), station.minWeightKg!!, 1e-9)
+        assertEquals(WeightUnit.LB.displayToKilograms(264.5), station.maxWeightKg!!, 1e-9)
+        assertEquals(WeightUnit.LB.displayToKilograms(5.5), station.incrementKg!!, 1e-9)
+    }
+
+    @Test
     fun surfacesPersonalRecordSaveFailure() = runTest(dispatcher) {
         val records = FakePersonalRecordRepository(setFailure = "Disk full")
         val viewModel = viewModel(records = records)
@@ -1187,6 +1247,7 @@ class EquipmentProfilerViewModelTest {
         custom: FakeCustomExerciseRepository = FakeCustomExerciseRepository(),
         records: FakePersonalRecordRepository = FakePersonalRecordRepository(),
         catalog: ExerciseCatalog? = null,
+        weightUnits: FakeWeightUnitRepository = FakeWeightUnitRepository(),
         numberFormatProvider: () -> PresentationNumberFormat = {
             PresentationNumberFormat('.')
         }
@@ -1197,6 +1258,7 @@ class EquipmentProfilerViewModelTest {
         exerciseOverrideRepository = overrides,
         customExerciseRepository = custom,
         personalRecordRepository = records,
+        weightUnitRepository = weightUnits,
         numberFormatProvider = numberFormatProvider
     )
 

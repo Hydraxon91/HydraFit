@@ -51,13 +51,13 @@
     <string name="routines_progression_title">Progressionsregel</string>
     <string name="routines_progression_min_reps_label">Niedrigste Wdh.</string>
     <string name="routines_progression_max_reps_label">Höchste Wdh.</string>
-    <string name="routines_progression_increment_label">Laststufe (kg)</string>
+    <string name="routines_progression_increment_label">Laststufe (%1$s)</string>
     <string name="routines_progression_equipment_label">Stange oder Kurzhantel (optional)</string>
-    <string name="routines_progression_summary">%1$d–%2$d Wdh., Stufe %3$s kg</string>
-    <string name="routines_progression_summary_equipment">%1$d–%2$d Wdh., Stufe %3$s kg (%4$s)</string>
+    <string name="routines_progression_summary">%1$d–%2$d Wdh., Stufe %3$s %4$s</string>
+    <string name="routines_progression_summary_equipment">%1$d–%2$d Wdh., Stufe %3$s %4$s (%5$s)</string>
     <string name="routines_progression_clear">Löschen</string>
     <string name="routines_progression_error_reps_range">Die niedrigste Wdh.-Zahl muss %1$d bis %2$d betragen, die höchste mindestens die niedrigste, bis höchstens %2$d.</string>
-    <string name="routines_progression_error_increment">Die Laststufe muss eine positive Anzahl Kilogramm sein.</string>
+    <string name="routines_progression_error_increment">Die Laststufe muss eine positive Zahl in %1$s sein.</string>
     <string name="routines_progression_error_equipment">Der Name der Stange oder Kurzhantel muss 1 bis %1$d Zeichen lang sein, ohne Leerzeichen am Anfang oder Ende.</string>
 
     <string name="routines_set_targets_action">Ziele pro Satz</string>
@@ -70,9 +70,9 @@
     <string name="routines_set_targets_sets_label">Sätze</string>
     <string name="routines_set_targets_start_reps_label">Start-Wdh.</string>
     <string name="routines_set_targets_end_reps_label">End-Wdh.</string>
-    <string name="routines_set_targets_start_load_label">Startlast (kg)</string>
-    <string name="routines_set_targets_end_load_label">Endlast (kg)</string>
-    <string name="routines_set_targets_round_label">Runden auf (kg)</string>
+    <string name="routines_set_targets_start_load_label">Startlast (%1$s)</string>
+    <string name="routines_set_targets_end_load_label">Endlast (%1$s)</string>
+    <string name="routines_set_targets_round_label">Runden auf (%1$s)</string>
     <string name="routines_set_targets_rir_label">Vorgegebene RIR (optional)</string>
     <string name="routines_set_targets_preview_title">Vorschau</string>
     <string name="routines_set_targets_preview_set">Satz %1$d: %2$d Wdh. · %3$s</string>
@@ -81,13 +81,13 @@
     <string name="routines_set_targets_summary">Ziele pro Satz · Sätze: %1$d · %2$s</string>
     <string name="routines_set_targets_reps_single">%1$d Wdh.</string>
     <string name="routines_set_targets_reps_span">%1$d–%2$d Wdh.</string>
-    <string name="routines_set_targets_load_single">%1$s kg</string>
-    <string name="routines_set_targets_load_span">%1$s–%2$s kg</string>
+    <string name="routines_set_targets_load_single">%1$s %2$s</string>
+    <string name="routines_set_targets_load_span">%1$s–%2$s %3$s</string>
     <string name="routines_set_targets_rir">RIR %1$d</string>
     <string name="routines_set_targets_error_sets">Die Satzzahl muss %1$d bis %2$d betragen.</string>
     <string name="routines_set_targets_error_reps">Die Wiederholungen müssen %1$d bis %2$d betragen.</string>
-    <string name="routines_set_targets_error_load">Gib eine Last von null oder mehr Kilogramm ein.</string>
-    <string name="routines_set_targets_error_rounding">Die Rundungsstufe muss eine positive Anzahl Kilogramm sein.</string>
+    <string name="routines_set_targets_error_load">Gib eine Last von null oder mehr %1$s ein.</string>
+    <string name="routines_set_targets_error_rounding">Die Rundungsstufe muss eine positive Zahl in %1$s sein.</string>
     <string name="routines_set_targets_error_rir">Die vorgegebene RIR muss %1$d bis %2$d betragen.</string>
 
     <string name="routines_superset_action">Supersatz mit nächster</string>
@@ -108,13 +108,13 @@
     <string name="routines_cluster_kind_rest_pause">Rest-Pause</string>
     <string name="routines_cluster_segment_label">Abschnitt %1$d</string>
     <string name="routines_cluster_segment_reps_label">Wdh.</string>
-    <string name="routines_cluster_segment_load_label">Last (kg)</string>
+    <string name="routines_cluster_segment_load_label">Last (%1$s)</string>
     <string name="routines_cluster_segment_rir_label">RIR (optional)</string>
     <string name="routines_cluster_rest_label">Pause zwischen Abschnitten (Sekunden)</string>
     <string name="routines_cluster_add_segment">Abschnitt hinzufügen</string>
     <string name="routines_cluster_remove_segment">Abschnitt entfernen</string>
     <string name="routines_cluster_summary">Cluster %1$s · Abschnitte: %2$d · %3$s</string>
-    <string name="routines_cluster_summary_kg">%1$s kg</string>
+    <string name="routines_cluster_summary_load">%1$s %2$s</string>
     <string name="routines_cluster_summary_kind_drop_set">Dropset</string>
     <string name="routines_cluster_summary_kind_rest_pause">Rest-Pause</string>
     <string name="routines_cluster_error_too_few_segments">Abschnitte pro Cluster: mindestens %1$d.</string>
@@ -123,7 +123,7 @@
     <string name="routines_cluster_error_rest_pause_load">Ein Rest-Pause-Cluster wiederholt eine Last in allen Abschnitten.</string>
     <string name="routines_cluster_error_rest_pause_rest">Ein Rest-Pause-Cluster braucht eine positive Pause zwischen den Abschnitten.</string>
     <string name="routines_cluster_error_reps">Die Wiederholungen müssen %1$d bis %2$d betragen.</string>
-    <string name="routines_cluster_error_load">Gib eine Last von mehr als null Kilogramm ein.</string>
+    <string name="routines_cluster_error_load">Gib eine Last von mehr als null %1$s ein.</string>
     <string name="routines_cluster_error_rir">Die vorgegebene RIR muss %1$d bis %2$d betragen.</string>
     <string name="routines_cluster_error_rest">Die Pause muss 0 bis %1$d Sekunden betragen.</string>
 

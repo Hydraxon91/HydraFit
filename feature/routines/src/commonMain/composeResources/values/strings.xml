@@ -51,13 +51,13 @@
     <string name="routines_progression_title">Progression policy</string>
     <string name="routines_progression_min_reps_label">Lowest reps</string>
     <string name="routines_progression_max_reps_label">Highest reps</string>
-    <string name="routines_progression_increment_label">Load step (kg)</string>
+    <string name="routines_progression_increment_label">Load step (%1$s)</string>
     <string name="routines_progression_equipment_label">Bar or dumbbell (optional)</string>
-    <string name="routines_progression_summary">%1$d–%2$d reps, step %3$s kg</string>
-    <string name="routines_progression_summary_equipment">%1$d–%2$d reps, step %3$s kg (%4$s)</string>
+    <string name="routines_progression_summary">%1$d–%2$d reps, step %3$s %4$s</string>
+    <string name="routines_progression_summary_equipment">%1$d–%2$d reps, step %3$s %4$s (%5$s)</string>
     <string name="routines_progression_clear">Clear</string>
     <string name="routines_progression_error_reps_range">Lowest reps must be %1$d to %2$d, and highest reps at least the lowest, up to %2$d.</string>
-    <string name="routines_progression_error_increment">The load step must be a positive number of kilograms.</string>
+    <string name="routines_progression_error_increment">The load step must be a positive number of %1$s.</string>
     <string name="routines_progression_error_equipment">The bar or dumbbell name must be 1 to %1$d characters, with no surrounding spaces.</string>
 
     <string name="routines_set_targets_action">Per-set targets</string>
@@ -70,9 +70,9 @@
     <string name="routines_set_targets_sets_label">Sets</string>
     <string name="routines_set_targets_start_reps_label">Start reps</string>
     <string name="routines_set_targets_end_reps_label">End reps</string>
-    <string name="routines_set_targets_start_load_label">Start load (kg)</string>
-    <string name="routines_set_targets_end_load_label">End load (kg)</string>
-    <string name="routines_set_targets_round_label">Round to (kg)</string>
+    <string name="routines_set_targets_start_load_label">Start load (%1$s)</string>
+    <string name="routines_set_targets_end_load_label">End load (%1$s)</string>
+    <string name="routines_set_targets_round_label">Round to (%1$s)</string>
     <string name="routines_set_targets_rir_label">Prescribed RIR (optional)</string>
     <string name="routines_set_targets_preview_title">Preview</string>
     <string name="routines_set_targets_preview_set">Set %1$d: %2$d reps · %3$s</string>
@@ -81,13 +81,13 @@
     <string name="routines_set_targets_summary">Per-set targets · Sets: %1$d · %2$s</string>
     <string name="routines_set_targets_reps_single">%1$d reps</string>
     <string name="routines_set_targets_reps_span">%1$d–%2$d reps</string>
-    <string name="routines_set_targets_load_single">%1$s kg</string>
-    <string name="routines_set_targets_load_span">%1$s–%2$s kg</string>
+    <string name="routines_set_targets_load_single">%1$s %2$s</string>
+    <string name="routines_set_targets_load_span">%1$s–%2$s %3$s</string>
     <string name="routines_set_targets_rir">RIR %1$d</string>
     <string name="routines_set_targets_error_sets">Sets must be %1$d to %2$d.</string>
     <string name="routines_set_targets_error_reps">Reps must be %1$d to %2$d.</string>
-    <string name="routines_set_targets_error_load">Enter a load of zero or more kilograms.</string>
-    <string name="routines_set_targets_error_rounding">The rounding step must be a positive number of kilograms.</string>
+    <string name="routines_set_targets_error_load">Enter a load of zero or more %1$s.</string>
+    <string name="routines_set_targets_error_rounding">The rounding step must be a positive number of %1$s.</string>
     <string name="routines_set_targets_error_rir">A prescribed RIR must be %1$d to %2$d.</string>
 
     <string name="routines_superset_action">Superset with next</string>
@@ -108,13 +108,13 @@
     <string name="routines_cluster_kind_rest_pause">Rest-pause</string>
     <string name="routines_cluster_segment_label">Segment %1$d</string>
     <string name="routines_cluster_segment_reps_label">Reps</string>
-    <string name="routines_cluster_segment_load_label">Load (kg)</string>
+    <string name="routines_cluster_segment_load_label">Load (%1$s)</string>
     <string name="routines_cluster_segment_rir_label">RIR (optional)</string>
     <string name="routines_cluster_rest_label">Rest between segments (seconds)</string>
     <string name="routines_cluster_add_segment">Add segment</string>
     <string name="routines_cluster_remove_segment">Remove segment</string>
     <string name="routines_cluster_summary">Cluster %1$s · Segments: %2$d · %3$s</string>
-    <string name="routines_cluster_summary_kg">%1$s kg</string>
+    <string name="routines_cluster_summary_load">%1$s %2$s</string>
     <string name="routines_cluster_summary_kind_drop_set">drop set</string>
     <string name="routines_cluster_summary_kind_rest_pause">rest-pause</string>
     <string name="routines_cluster_error_too_few_segments">Segments per cluster: at least %1$d.</string>
@@ -123,7 +123,7 @@
     <string name="routines_cluster_error_rest_pause_load">A rest-pause cluster repeats one load across all segments.</string>
     <string name="routines_cluster_error_rest_pause_rest">A rest-pause cluster needs a positive rest between segments.</string>
     <string name="routines_cluster_error_reps">Reps must be %1$d to %2$d.</string>
-    <string name="routines_cluster_error_load">Enter a load greater than zero kilograms.</string>
+    <string name="routines_cluster_error_load">Enter a load greater than zero %1$s.</string>
     <string name="routines_cluster_error_rir">A prescribed RIR must be %1$d to %2$d.</string>
     <string name="routines_cluster_error_rest">Rest must be 0 to %1$d seconds.</string>
 

@@ -422,12 +422,14 @@ class RoutinesViewModel(
      * opens empty: the app never invents a rep range or a load step for the user.
      */
     fun onEditProgressionPolicy(workoutIndex: Int, entryIndex: Int) {
-        val entry = _state.value.editor
-            ?.workouts?.getOrNull(workoutIndex)
+        val routineEditor = _state.value.editor ?: return
+        val entry = routineEditor.workouts
+            .getOrNull(workoutIndex)
             ?.entries?.getOrNull(entryIndex)
             ?: return
         val policy = entry.progressionPolicy
         val format = numberFormatProvider()
+        val unit = routineEditor.unit
         _state.update {
             it.copy(
                 progressionPolicyEditor = ProgressionPolicyEditorState(
@@ -436,10 +438,11 @@ class RoutinesViewModel(
                     minReps = policy?.minReps?.toString() ?: "",
                     maxReps = policy?.maxReps?.toString() ?: "",
                     incrementKg = policy?.let { stored ->
-                        kilogramStepText(stored.incrementKg, format)
+                        storedWeightText(stored.incrementKg, unit, format)
                     } ?: "",
                     equipmentId = policy?.equipmentId ?: "",
-                    numberFormat = format
+                    numberFormat = format,
+                    weightUnit = unit
                 )
             )
         }
@@ -462,6 +465,7 @@ class RoutinesViewModel(
         val minReps = editor.minReps.trim().toIntOrNull()
         val maxReps = editor.maxReps.trim().toIntOrNull()
         val incrementKg = parseLocalizedDecimal(editor.incrementKg, editor.numberFormat)
+            ?.let(editor.weightUnit::displayToKilograms)
         if (minReps == null || maxReps == null) {
             rejectProgressionPolicy(editor, ProgressionPolicyError.REPS_RANGE)
             return
@@ -503,12 +507,25 @@ class RoutinesViewModel(
     fun onProgressionPolicyDismissed() = _state.update { it.copy(progressionPolicyEditor = null) }
 
     /**
-     * Renders a stored kilogram step for its editor field without rounding it away. The field edits
-     * the stored value itself, so a lossy display would rewrite the user's policy on a plain reopen
-     * and save; [formatLocalizedDecimal] stays for display-only surfaces.
+     * Renders a stored kilogram value in the editor's display unit without rounding it away. The
+     * field edits the canonical value itself, so a lossy display would rewrite the user's policy,
+     * target or cluster on a plain reopen and save; [formatLocalizedDecimal] stays for display-only
+     * surfaces.
      */
-    private fun kilogramStepText(value: Double, format: PresentationNumberFormat): String =
-        exactLocalizedDecimalText(value, format)
+    private fun storedWeightText(
+        kilograms: Double,
+        unit: WeightUnit,
+        format: PresentationNumberFormat
+    ): String = exactLocalizedDecimalText(unit.kilogramsToDisplay(kilograms), format)
+
+    /** The default round-to step is the unit's natural plate step, kept as editable display text. */
+    private fun defaultRoundToText(unit: WeightUnit, format: PresentationNumberFormat): String {
+        val step = when (unit) {
+            WeightUnit.KG -> DEFAULT_SET_PRESCRIPTION_ROUND_TO_KG
+            WeightUnit.LB -> WeightUnit.POUND_STEP
+        }
+        return exactLocalizedDecimalText(step, format)
+    }
 
     // --- Per-set targets ---
 
@@ -518,8 +535,9 @@ class RoutinesViewModel(
      * slot with no targets opens with empty recipe fields and the product's default rounding step.
      */
     fun onEditSetTargets(workoutIndex: Int, entryIndex: Int) {
-        val entry = _state.value.editor
-            ?.workouts?.getOrNull(workoutIndex)
+        val routineEditor = _state.value.editor ?: return
+        val entry = routineEditor.workouts
+            .getOrNull(workoutIndex)
             ?.entries?.getOrNull(entryIndex)
             ?: return
         val format = numberFormatProvider()
@@ -527,7 +545,8 @@ class RoutinesViewModel(
             workoutIndex,
             entryIndex,
             entry.setTargets,
-            format
+            format,
+            routineEditor.unit
         )
         _state.update {
             it.copy(setTargetsEditor = editor.copy(preview = buildSetTargetsPreview(editor)))
@@ -600,7 +619,8 @@ class RoutinesViewModel(
         workoutIndex: Int,
         entryIndex: Int,
         targets: SlotSetTargets?,
-        format: PresentationNumberFormat
+        format: PresentationNumberFormat,
+        unit: WeightUnit
     ): SetTargetsEditorState {
         val recipe = targets?.recipe
         if (recipe == null) {
@@ -613,13 +633,14 @@ class RoutinesViewModel(
                 startLoadKg = "",
                 endLoadKg = "",
                 roundToKg = if (targets == null) {
-                    kilogramStepText(DEFAULT_SET_PRESCRIPTION_ROUND_TO_KG, format)
+                    defaultRoundToText(unit, format)
                 } else {
                     ""
                 },
                 targetRir = "",
                 storedTargets = targets,
-                numberFormat = format
+                numberFormat = format,
+                weightUnit = unit
             )
         }
         return SetTargetsEditorState(
@@ -629,12 +650,17 @@ class RoutinesViewModel(
             sets = recipe.sets.toString(),
             startReps = recipe.startReps.toString(),
             endReps = recipe.endReps.toString(),
-            startLoadKg = recipe.startLoadKg?.let { kilogramStepText(it, format) } ?: "",
-            endLoadKg = recipe.endLoadKg?.let { kilogramStepText(it, format) } ?: "",
-            roundToKg = kilogramStepText(recipe.roundToKg, format),
+            startLoadKg = recipe.startLoadKg
+                ?.let { storedWeightText(it, unit, format) }
+                ?: "",
+            endLoadKg = recipe.endLoadKg
+                ?.let { storedWeightText(it, unit, format) }
+                ?: "",
+            roundToKg = storedWeightText(recipe.roundToKg, unit, format),
             targetRir = recipe.targetRir?.toString() ?: "",
             storedTargets = targets,
-            numberFormat = format
+            numberFormat = format,
+            weightUnit = unit
         )
     }
 
@@ -840,18 +866,21 @@ class RoutinesViewModel(
      * numbers, so the user authors every value.
      */
     fun onEditCluster(workoutIndex: Int, entryIndex: Int) {
-        val entry = _state.value.editor
-            ?.workouts?.getOrNull(workoutIndex)
+        val routineEditor = _state.value.editor ?: return
+        val entry = routineEditor.workouts
+            .getOrNull(workoutIndex)
             ?.entries?.getOrNull(entryIndex)
             ?: return
         if (!entry.canCarryCluster) return
         val stored = entry.cluster
         val format = numberFormatProvider()
+        val unit = routineEditor.unit
         val editor = if (stored == null) {
             ClusterEditorState(
                 workoutIndex = workoutIndex,
                 entryIndex = entryIndex,
-                numberFormat = format
+                numberFormat = format,
+                weightUnit = unit
             )
         } else {
             ClusterEditorState(
@@ -861,12 +890,13 @@ class RoutinesViewModel(
                 segments = stored.segments.map { segment ->
                     ClusterSegmentEditorState(
                         reps = segment.reps.toString(),
-                        loadKg = kilogramStepText(segment.weightKg, format),
+                        loadKg = storedWeightText(segment.weightKg, unit, format),
                         rir = segment.rir?.toString() ?: ""
                     )
                 },
                 restSeconds = stored.restSeconds?.toString() ?: "",
-                numberFormat = format
+                numberFormat = format,
+                weightUnit = unit
             )
         }
         _state.update { it.copy(clusterEditor = editor) }
@@ -1584,13 +1614,14 @@ private data class SetTargetLoadInput(val valid: Boolean, val kilograms: Double?
 
 private fun parseSetTargetLoad(
     input: String,
+    unit: WeightUnit,
     format: PresentationNumberFormat
 ): SetTargetLoadInput {
     val trimmed = input.trim()
     if (trimmed.isEmpty()) return SetTargetLoadInput(valid = true, kilograms = null)
     val value = parseLocalizedDecimal(trimmed, format)
         ?: return SetTargetLoadInput(valid = false, kilograms = null)
-    return SetTargetLoadInput(valid = true, kilograms = value)
+    return SetTargetLoadInput(valid = true, kilograms = unit.displayToKilograms(value))
 }
 
 private sealed interface SetTargetsParseResult {
@@ -1609,11 +1640,12 @@ private fun parseSetTargetsRequest(
         ?: return SetTargetsParseResult.Invalid(SetTargetsError.REPS_RANGE)
     val endReps = editor.endReps.trim().toIntOrNull()
         ?: return SetTargetsParseResult.Invalid(SetTargetsError.REPS_RANGE)
-    val startLoad = parseSetTargetLoad(editor.startLoadKg, format)
+    val startLoad = parseSetTargetLoad(editor.startLoadKg, editor.weightUnit, format)
     if (!startLoad.valid) return SetTargetsParseResult.Invalid(SetTargetsError.LOAD)
-    val endLoad = parseSetTargetLoad(editor.endLoadKg, format)
+    val endLoad = parseSetTargetLoad(editor.endLoadKg, editor.weightUnit, format)
     if (!endLoad.valid) return SetTargetsParseResult.Invalid(SetTargetsError.LOAD)
     val roundTo = parseLocalizedDecimal(editor.roundToKg, format)
+        ?.let(editor.weightUnit::displayToKilograms)
         ?: return SetTargetsParseResult.Invalid(SetTargetsError.ROUNDING)
     val rirText = editor.targetRir.trim()
     val rir = if (rirText.isEmpty()) {

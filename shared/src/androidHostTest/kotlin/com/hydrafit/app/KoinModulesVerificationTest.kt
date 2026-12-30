@@ -653,6 +653,7 @@ class KoinModulesVerificationTest {
                     single<ExerciseOverrideRepository> { FakeExerciseOverrideRepository }
                     single<CustomExerciseRepository> { FakeCustomExerciseRepository }
                     single<PersonalRecordRepository> { FakePersonalRecordRepository }
+                    single<WeightUnitRepository> { FakeWeightUnitRepository }
                 },
                 equipmentModule
             )

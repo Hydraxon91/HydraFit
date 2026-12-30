@@ -851,6 +851,83 @@ class RoutinesViewModelTest {
     }
 
     @Test
+    fun progressionTargetsAndClusterLoadsUseTheEditorDisplayUnit() = runTest(dispatcher) {
+        val units = FakeWeightUnitRepository()
+        units.setUnit(WeightUnit.LB)
+        val viewModel = viewModel(units)
+        advanceUntilIdle()
+        openNewRoutineWithBenchSlot(viewModel)
+        assertEquals(WeightUnit.LB, viewModel.state.value.editor?.unit)
+
+        viewModel.onEditProgressionPolicy(0, 0)
+        assertEquals(
+            WeightUnit.LB,
+            assertNotNull(viewModel.state.value.progressionPolicyEditor).weightUnit
+        )
+        viewModel.onProgressionPolicyMinRepsChanged("5")
+        viewModel.onProgressionPolicyMaxRepsChanged("8")
+        viewModel.onProgressionPolicyIncrementChanged("5")
+        viewModel.onProgressionPolicySave()
+        val incrementKg = assertNotNull(editorEntry(viewModel).progressionPolicy).incrementKg
+        assertEquals(WeightUnit.LB.displayToKilograms(5.0), incrementKg, 1e-9)
+        viewModel.onEditProgressionPolicy(0, 0)
+        assertEquals(
+            "5",
+            assertNotNull(viewModel.state.value.progressionPolicyEditor).incrementKg
+        )
+        viewModel.onProgressionPolicyDismissed()
+
+        viewModel.onEditSetTargets(0, 0)
+        val setTargets = assertNotNull(viewModel.state.value.setTargetsEditor)
+        assertEquals(WeightUnit.LB, setTargets.weightUnit)
+        assertEquals("5", setTargets.roundToKg)
+        viewModel.onSetTargetsShapeChanged(SetPrescriptionShape.ASCENDING_LOAD)
+        viewModel.onSetTargetsSetsChanged("2")
+        viewModel.onSetTargetsStartRepsChanged("8")
+        viewModel.onSetTargetsEndRepsChanged("8")
+        viewModel.onSetTargetsStartLoadChanged("100")
+        viewModel.onSetTargetsEndLoadChanged("105")
+        viewModel.onSetTargetsApply()
+        val targets = assertNotNull(editorEntry(viewModel).setTargets)
+        assertEquals(
+            WeightUnit.LB.displayToKilograms(100.0),
+            assertNotNull(targets.targets.first().weightKg),
+            0.001
+        )
+        assertEquals(
+            WeightUnit.LB.displayToKilograms(105.0),
+            assertNotNull(targets.targets.last().weightKg),
+            0.001
+        )
+
+        viewModel.onEditCluster(0, 0)
+        assertEquals(
+            WeightUnit.LB,
+            assertNotNull(viewModel.state.value.clusterEditor).weightUnit
+        )
+        setClusterSegment(viewModel, 0, "5", "100")
+        setClusterSegment(viewModel, 1, "5", "90")
+        viewModel.onClusterRestChanged("60")
+        viewModel.onClusterApply()
+        val cluster = assertNotNull(editorEntry(viewModel).cluster)
+        assertEquals(
+            WeightUnit.LB.displayToKilograms(100.0),
+            cluster.segments[0].weightKg,
+            1e-9
+        )
+        assertEquals(
+            WeightUnit.LB.displayToKilograms(90.0),
+            cluster.segments[1].weightKg,
+            1e-9
+        )
+        viewModel.onEditCluster(0, 0)
+        assertEquals(
+            "100",
+            assertNotNull(viewModel.state.value.clusterEditor).segments[0].loadKg
+        )
+    }
+
+    @Test
     fun aFailedRefreshKeepsLoadedRoutinesAndARetryRecovers() = runTest(dispatcher) {
         val snapshot = SnapshotRoutineTemplateRepository()
         snapshot.add(template("Existing"))

@@ -32,7 +32,7 @@
     <string name="equipment_remove_record_message">Die Planung verwendet den Basiswert für %1$s nicht mehr. Erfasste Workouts sind nicht betroffen.</string>
     <string name="equipment_remove_record_confirm">Basiswert entfernen</string>
     <string name="equipment_name_label">Name</string>
-    <string name="equipment_max_weight">Maximalgewicht (kg, leer = unbegrenzt)</string>
+    <string name="equipment_max_weight">Maximalgewicht (%1$s, leer = unbegrenzt)</string>
     <string name="equipment_search_label">Übungen suchen</string>
     <string name="equipment_exercise_section">Übungskatalog</string>
     <string name="equipment_custom_section">Eigene Übungen</string>
@@ -102,7 +102,8 @@
     <string name="equipment_exercise_error_name_blank">Gib der Übung einen Namen.</string>
     <string name="equipment_exercise_error_muscle_required">Wähle mindestens einen Muskel.</string>
     <string name="equipment_pr_exercise">Übung</string>
-    <string name="equipment_pr_weight">Bestes Gewicht (kg)</string>
+    <string name="equipment_pr_weight">Bestes Gewicht (%1$s)</string>
+    <string name="equipment_pr_row">%1$s %2$s × %3$d</string>
     <string name="equipment_pr_reps">Wiederholungen</string>
     <string name="equipment_movement_pattern">Bewegungsmuster</string>
     <string name="equipment_movement_pattern_hint">Verbundmuster verwenden die Hauptsatzzahl; Zusatzmuster verwenden die Zusatzsatzzahl.</string>
@@ -243,14 +244,14 @@
     <string name="equipment_station_basis_per_hand">Pro Hand</string>
     <string name="equipment_station_basis_per_side">Pro Seite</string>
     <string name="equipment_station_grid">Gespeicherter Schrittbereich</string>
-    <string name="equipment_station_min">Minimum kg</string>
-    <string name="equipment_station_max">Maximum kg</string>
-    <string name="equipment_station_increment">Schrittweite kg</string>
+    <string name="equipment_station_min">Minimum %1$s</string>
+    <string name="equipment_station_max">Maximum %1$s</string>
+    <string name="equipment_station_increment">Schrittweite %1$s</string>
     <string name="equipment_station_retire">Station ausmustern</string>
     <string name="equipment_station_retire_title">Diese Station ausmustern?</string>
     <string name="equipment_station_retire_message">Erfasste Sätze behalten den Namen dieser Station, doch die Station wird im Protokoll nicht mehr angeboten.</string>
     <string name="equipment_station_retire_confirm">Ausmustern</string>
-    <string name="equipment_station_grid_summary">%1$s–%2$s kg, Schritt %3$s kg</string>
+    <string name="equipment_station_grid_summary">%1$s–%2$s %3$s, Schritt %4$s %3$s</string>
     <string name="equipment_station_no_grid">Kein gespeicherter Schrittbereich</string>
     <string name="equipment_station_none">Noch keine Stationen. Füge eine hinzu, um den Lastverlauf jedes Gewichtsblocks getrennt zu halten.</string>
     <string name="equipment_station_edit_title">Station</string>

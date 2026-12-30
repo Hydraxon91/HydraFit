@@ -32,7 +32,7 @@
     <string name="equipment_remove_record_message">Plánování už nebude používat základní záznam pro %1$s. Zaznamenané tréninky to neovlivní.</string>
     <string name="equipment_remove_record_confirm">Odebrat záznam</string>
     <string name="equipment_name_label">Název</string>
-    <string name="equipment_max_weight">Maximální hmotnost (kg, prázdné = neomezeno)</string>
+    <string name="equipment_max_weight">Maximální hmotnost (%1$s, prázdné = neomezeno)</string>
     <string name="equipment_search_label">Hledat cviky</string>
     <string name="equipment_exercise_section">Katalog cviků</string>
     <string name="equipment_custom_section">Vlastní cviky</string>
@@ -102,7 +102,8 @@
     <string name="equipment_exercise_error_name_blank">Zadejte cviku název.</string>
     <string name="equipment_exercise_error_muscle_required">Vyberte alespoň jeden sval.</string>
     <string name="equipment_pr_exercise">Cvik</string>
-    <string name="equipment_pr_weight">Nejlepší hmotnost (kg)</string>
+    <string name="equipment_pr_weight">Nejlepší hmotnost (%1$s)</string>
+    <string name="equipment_pr_row">%1$s %2$s × %3$d</string>
     <string name="equipment_pr_reps">Opakování</string>
     <string name="equipment_movement_pattern">Pohybový vzor</string>
     <string name="equipment_movement_pattern_hint">Vícekloubové vzory používají počet sérií hlavních cviků; doplňkové vzory používají počet sérií doplňkových cviků.</string>
@@ -243,14 +244,14 @@
     <string name="equipment_station_basis_per_hand">Na ruku</string>
     <string name="equipment_station_basis_per_side">Na stranu</string>
     <string name="equipment_station_grid">Uložený rozsah kroků</string>
-    <string name="equipment_station_min">Minimum kg</string>
-    <string name="equipment_station_max">Maximum kg</string>
-    <string name="equipment_station_increment">Krok kg</string>
+    <string name="equipment_station_min">Minimum %1$s</string>
+    <string name="equipment_station_max">Maximum %1$s</string>
+    <string name="equipment_station_increment">Krok %1$s</string>
     <string name="equipment_station_retire">Vyřadit stanici</string>
     <string name="equipment_station_retire_title">Vyřadit tuto stanici?</string>
     <string name="equipment_station_retire_message">Zaznamenané série si ponechají název této stanice, ale stanice se už nebude nabízet v záznamu tréninku.</string>
     <string name="equipment_station_retire_confirm">Vyřadit</string>
-    <string name="equipment_station_grid_summary">%1$s–%2$s kg, krok %3$s kg</string>
+    <string name="equipment_station_grid_summary">%1$s–%2$s %3$s, krok %4$s %3$s</string>
     <string name="equipment_station_no_grid">Žádný uložený rozsah kroků</string>
     <string name="equipment_station_none">Zatím žádné stanice. Přidejte jednu, aby historie zátěže každého závaží zůstala oddělená.</string>
     <string name="equipment_station_edit_title">Stanice</string>

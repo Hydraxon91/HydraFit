@@ -32,7 +32,7 @@
     <string name="equipment_remove_record_message">A tervezés már nem használja a(z) %1$s alaprekordját. A rögzített edzéseket ez nem érinti.</string>
     <string name="equipment_remove_record_confirm">Rekord eltávolítása</string>
     <string name="equipment_name_label">Név</string>
-    <string name="equipment_max_weight">Maximális súly (kg, üres = korlátlan)</string>
+    <string name="equipment_max_weight">Maximális súly (%1$s, üres = korlátlan)</string>
     <string name="equipment_search_label">Gyakorlatok keresése</string>
     <string name="equipment_exercise_section">Gyakorlatkatalógus</string>
     <string name="equipment_custom_section">Saját gyakorlatok</string>
@@ -102,7 +102,8 @@
     <string name="equipment_exercise_error_name_blank">Adjon nevet a gyakorlatnak.</string>
     <string name="equipment_exercise_error_muscle_required">Válasszon legalább egy izmot.</string>
     <string name="equipment_pr_exercise">Gyakorlat</string>
-    <string name="equipment_pr_weight">Legjobb súly (kg)</string>
+    <string name="equipment_pr_weight">Legjobb súly (%1$s)</string>
+    <string name="equipment_pr_row">%1$s %2$s × %3$d</string>
     <string name="equipment_pr_reps">Ismétlés</string>
     <string name="equipment_movement_pattern">Mozgásminta</string>
     <string name="equipment_movement_pattern_hint">Az összetett minták a fő szettszámot használják; a kiegészítő minták a kiegészítő szettszámot.</string>
@@ -243,14 +244,14 @@
     <string name="equipment_station_basis_per_hand">Kezenként</string>
     <string name="equipment_station_basis_per_side">Oldalanként</string>
     <string name="equipment_station_grid">Mentett lépéstartomány</string>
-    <string name="equipment_station_min">Minimum (kg)</string>
-    <string name="equipment_station_max">Maximum (kg)</string>
-    <string name="equipment_station_increment">Lépésköz (kg)</string>
+    <string name="equipment_station_min">Minimum (%1$s)</string>
+    <string name="equipment_station_max">Maximum (%1$s)</string>
+    <string name="equipment_station_increment">Lépésköz (%1$s)</string>
     <string name="equipment_station_retire">Állomás kivonása</string>
     <string name="equipment_station_retire_title">Kivonja ezt az állomást?</string>
     <string name="equipment_station_retire_message">A rögzített szettek megtartják az állomás nevét, de az állomás többé nem lesz felajánlva a Naplóban.</string>
     <string name="equipment_station_retire_confirm">Kivonás</string>
-    <string name="equipment_station_grid_summary">%1$s–%2$s kg, lépésköz %3$s kg</string>
+    <string name="equipment_station_grid_summary">%1$s–%2$s %3$s, lépésköz %4$s %3$s</string>
     <string name="equipment_station_no_grid">Nincs mentett lépéstartomány</string>
     <string name="equipment_station_none">Még nincsenek állomások. Adjon hozzá egyet, hogy az egyes súlyoszlopok terhelési előzményei külön maradjanak.</string>
     <string name="equipment_station_edit_title">Állomás</string>

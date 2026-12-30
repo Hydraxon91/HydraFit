@@ -2,7 +2,10 @@
 
 ## Equipment stations and Logger attribution (0.11.0)
 
-Equipment settings owns profile-scoped station records under existing equipment tags. A station has
+Equipment settings owns profile-scoped station records under existing equipment tags. A station's
+minimum, maximum and increment grid is entered and summarized in the selected weight unit while
+stored canonically in kilograms; an open station editor freezes its unit and number format. A
+station has
 a trimmed unique name, a load basis (`TOTAL`/`PER_HAND`/`PER_SIDE`) and either no grid or a complete
 min/max/increment grid. Copying a profile copies stations with new identities; retiring a station
 keeps its row and recorded attribution. The Logger offers only active stations compatible with the
@@ -300,7 +303,10 @@ condition, write guard, timer, schedule, save/cancel, unit or ordering behavior 
 The routine editor's counted **external** slots carry a **Per-set targets** action opening a
 dialog that chooses a shape (Straight / Ascending load / Descending load / Pyramid), a set
 count, start/end reps, start/end loads, a rounding step and an optional prescribed RIR, with
-a live preview of the resulting targets. Applying the prescription also writes the slot's own
+a live preview of the resulting targets. Load and round-to fields are entered in the open routine
+editor's captured weight unit and stored canonically in kilograms; a new dialog defaults the
+round-to step to 2.5 kg or 5 lb for the selected unit, and stored steps convert exactly so reopening
+does not drift. Applying the prescription also writes the slot's own
 set count, because the list and the count are one value. A slot with a stored prescription
 reopens from its recorded recipe; a slot whose targets have no recipe opens with empty inputs
 and still shows what is stored, rather than a shape the app inferred.
@@ -320,7 +326,9 @@ when a policy is set. `RoutinesUiState.ProgressionPolicyEditorState` holds the i
 edit with its numbers as text, plus a `ProgressionPolicyError` the screen resolves through
 `stringResource` — no user-facing message is built in Kotlin. A slot with no policy opens the
 dialog **empty**; the app never pre-fills a rep range or an increment, because both are user
-inputs. Save validates through `SlotProgressionPolicy.requireValid()` and maps the failure to
+inputs. The increment is entered and summarized in the open routine editor's captured weight unit
+and converted to canonical kilograms on save. Save validates through
+`SlotProgressionPolicy.requireValid()` and maps the failure to
 the matching error; Clear removes the policy; Cancel writes nothing. Timed slots offer no
 action. `EditorEntry.progressionPolicy` is carried in both directions through `toEditor` and
 the save mapping, so a saved `RoutineEntry` keeps the approved rule.

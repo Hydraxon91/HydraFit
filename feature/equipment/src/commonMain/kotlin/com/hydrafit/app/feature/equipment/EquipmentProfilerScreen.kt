@@ -56,6 +56,7 @@ import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.equipment.StationLoadBasis
 import com.hydrafit.app.core.domain.fatigue.MuscleGroup
 import com.hydrafit.app.core.domain.time.isoLocalDateTime
+import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.exercisecontent.ExerciseInstructionDialog
 import com.hydrafit.app.core.exercisecontent.LocalExerciseNames
 import com.hydrafit.app.core.exercisecontent.equipmentDisplayName
@@ -127,6 +128,7 @@ import hydrafit.feature.equipment.generated.resources.equipment_pattern_mismatch
 import hydrafit.feature.equipment.generated.resources.equipment_personal_records
 import hydrafit.feature.equipment.generated.resources.equipment_pr_exercise
 import hydrafit.feature.equipment.generated.resources.equipment_pr_reps
+import hydrafit.feature.equipment.generated.resources.equipment_pr_row
 import hydrafit.feature.equipment.generated.resources.equipment_pr_weight
 import hydrafit.feature.equipment.generated.resources.equipment_preference_less
 import hydrafit.feature.equipment.generated.resources.equipment_preference_neutral
@@ -468,6 +470,7 @@ fun EquipmentProfilerScreen(
                 )
                 StationsSection(
                     stations = state.activeStations,
+                    weightUnit = state.weightUnit,
                     onAdd = onAddStation,
                     onEdit = onEditStation
                 )
@@ -609,9 +612,14 @@ fun EquipmentProfilerScreen(
                                 style = MaterialTheme.typography.bodyLarge
                             )
                             Text(
-                                text = "${formatEquipmentWeightForDisplay(
-                                    record.weightKg
-                                )} kg × ${record.reps}",
+                                text = stringResource(
+                                    Res.string.equipment_pr_row,
+                                    formatEquipmentWeightForDisplay(
+                                        state.weightUnit.kilogramsToDisplay(record.weightKg)
+                                    ),
+                                    state.weightUnit.label,
+                                    record.reps
+                                ),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -801,7 +809,14 @@ private fun PersonalRecordDialog(
                 OutlinedTextField(
                     value = state.weightInput,
                     onValueChange = onWeightChanged,
-                    label = { Text(stringResource(Res.string.equipment_pr_weight)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                Res.string.equipment_pr_weight,
+                                state.weightUnit.label
+                            )
+                        )
+                    },
                     singleLine = true
                 )
                 OutlinedTextField(
@@ -916,6 +931,7 @@ private fun InventoryGroup(
 @Composable
 private fun StationsSection(
     stations: List<EquipmentStation>,
+    weightUnit: WeightUnit,
     onAdd: () -> Unit,
     onEdit: (EquipmentStation) -> Unit
 ) {
@@ -955,12 +971,21 @@ private fun StationsSection(
                             stringResource(
                                 Res.string.equipment_station_grid_summary,
                                 formatEquipmentWeightForDisplay(
-                                    requireNotNull(station.minWeightKg)
+                                    weightUnit.kilogramsToDisplay(
+                                        requireNotNull(station.minWeightKg)
+                                    )
                                 ),
                                 formatEquipmentWeightForDisplay(
-                                    requireNotNull(station.maxWeightKg)
+                                    weightUnit.kilogramsToDisplay(
+                                        requireNotNull(station.maxWeightKg)
+                                    )
                                 ),
-                                formatEquipmentWeightForDisplay(requireNotNull(station.incrementKg))
+                                weightUnit.label,
+                                formatEquipmentWeightForDisplay(
+                                    weightUnit.kilogramsToDisplay(
+                                        requireNotNull(station.incrementKg)
+                                    )
+                                )
                             )
                         } else {
                             stringResource(Res.string.equipment_station_no_grid)
@@ -1085,21 +1110,42 @@ private fun StationEditorDialog(
                 OutlinedTextField(
                     value = state.minInput,
                     onValueChange = onMinChanged,
-                    label = { Text(stringResource(Res.string.equipment_station_min)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                Res.string.equipment_station_min,
+                                state.weightUnit.label
+                            )
+                        )
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
                 OutlinedTextField(
                     value = state.maxInput,
                     onValueChange = onMaxChanged,
-                    label = { Text(stringResource(Res.string.equipment_station_max)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                Res.string.equipment_station_max,
+                                state.weightUnit.label
+                            )
+                        )
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
                 OutlinedTextField(
                     value = state.incrementInput,
                     onValueChange = onIncrementChanged,
-                    label = { Text(stringResource(Res.string.equipment_station_increment)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                Res.string.equipment_station_increment,
+                                state.weightUnit.label
+                            )
+                        )
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
@@ -1237,7 +1283,14 @@ private fun EquipmentEditorDialog(
                 OutlinedTextField(
                     value = state.maxWeightInput,
                     onValueChange = onMaxWeightChanged,
-                    label = { Text(stringResource(Res.string.equipment_max_weight)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                Res.string.equipment_max_weight,
+                                state.weightUnit.label
+                            )
+                        )
+                    },
                     singleLine = true
                 )
                 if (state.error != null) {

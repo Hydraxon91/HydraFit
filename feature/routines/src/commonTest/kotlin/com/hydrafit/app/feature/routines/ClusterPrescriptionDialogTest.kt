@@ -4,6 +4,7 @@ import com.hydrafit.app.core.domain.routine.ClusterKind
 import com.hydrafit.app.core.domain.routine.ClusterPrescription
 import com.hydrafit.app.core.domain.routine.ClusterSegmentTarget
 import com.hydrafit.app.core.domain.routine.Superset
+import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.domain.workout.LoadKind
 import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import kotlin.test.Test
@@ -94,6 +95,37 @@ class ClusterPrescriptionDialogTest {
         assertEquals(ClusterKind.REST_PAUSE, prescription.kind)
         assertEquals(20, prescription.restSeconds)
         assertEquals(listOf(60.0, 60.0), prescription.segments.map { it.weightKg })
+    }
+
+    @Test
+    fun poundClusterLoadsConvertToKilogramsAndDisplayBackInPounds() {
+        val editor = clusterState(
+            segment(load = "100"),
+            segment(load = "90")
+        ).copy(weightUnit = WeightUnit.LB)
+
+        val prescription = assertIs<ClusterParseResult.Valid>(
+            parseClusterEditor(editor)
+        ).prescription
+
+        assertEquals(
+            WeightUnit.LB.displayToKilograms(100.0),
+            prescription.segments[0].weightKg,
+            1e-9
+        )
+        assertEquals(
+            WeightUnit.LB.displayToKilograms(90.0),
+            prescription.segments[1].weightKg,
+            1e-9
+        )
+        assertEquals(
+            "100/90",
+            clusterSummaryLoads(
+                prescription,
+                WeightUnit.LB,
+                PresentationNumberFormat('.')
+            )
+        )
     }
 
     @Test

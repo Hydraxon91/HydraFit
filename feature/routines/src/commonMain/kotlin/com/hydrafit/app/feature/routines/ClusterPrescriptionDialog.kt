@@ -21,6 +21,7 @@ import com.hydrafit.app.core.domain.routine.ClusterKind
 import com.hydrafit.app.core.domain.routine.ClusterPrescription
 import com.hydrafit.app.core.domain.routine.ClusterSegmentTarget
 import com.hydrafit.app.core.domain.routine.Superset
+import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.userdata.presentation.PresentationNumberFormat
 import com.hydrafit.app.core.userdata.presentation.currentPresentationNumberFormat
 import com.hydrafit.app.core.userdata.presentation.formatLocalizedDecimal
@@ -78,8 +79,9 @@ internal fun parseClusterEditor(
     val segments = editor.segments.map { segment ->
         val reps = segment.reps.trim().toIntOrNull()
             ?: return ClusterParseResult.Invalid(ClusterError.REPS_RANGE)
-        val load = parseLocalizedDecimal(segment.loadKg, format)
+        val loadDisplay = parseLocalizedDecimal(segment.loadKg, format)
             ?: return ClusterParseResult.Invalid(ClusterError.LOAD)
+        val load = editor.weightUnit.displayToKilograms(loadDisplay)
         val rir = segment.rir.trim().let { text ->
             if (text.isEmpty()) {
                 null
@@ -137,12 +139,13 @@ private fun ClusterPrescription.fieldError(): ClusterError {
     }
 }
 
-/** The load sequence shown in the slot summary, e.g. "100/80/60", in stored kilograms. */
+/** The load sequence shown in the slot summary, e.g. "100/80/60", in the display unit. */
 internal fun clusterSummaryLoads(
     prescription: ClusterPrescription,
+    weightUnit: WeightUnit = WeightUnit.KG,
     format: PresentationNumberFormat = currentPresentationNumberFormat()
 ): String = prescription.segments.joinToString("/") {
-    formatLocalizedDecimal(it.weightKg, format)
+    formatLocalizedDecimal(weightUnit.kilogramsToDisplay(it.weightKg), format)
 }
 
 /** The segment count shown in the summary; a cluster's parts are segments, never sets. */
@@ -204,7 +207,12 @@ internal fun ClusterPrescriptionDialog(
                             value = segment.loadKg,
                             onValueChange = { onSegmentLoadChanged(index, it) },
                             label = {
-                                Text(stringResource(Res.string.routines_cluster_segment_load_label))
+                                Text(
+                                    stringResource(
+                                        Res.string.routines_cluster_segment_load_label,
+                                        state.weightUnit.label
+                                    )
+                                )
                             },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -229,7 +237,7 @@ internal fun ClusterPrescriptionDialog(
                 )
                 state.error?.let { error ->
                     Text(
-                        text = clusterErrorText(error),
+                        text = clusterErrorText(error, state.weightUnit.label),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -283,7 +291,7 @@ internal fun clusterSummaryKindLabel(kind: ClusterKind): String = when (kind) {
 }
 
 @Composable
-private fun clusterErrorText(error: ClusterError): String = when (error) {
+private fun clusterErrorText(error: ClusterError, unitLabel: String): String = when (error) {
     ClusterError.TOO_FEW_SEGMENTS -> stringResource(
         Res.string.routines_cluster_error_too_few_segments,
         ClusterPrescription.MIN_SEGMENTS
@@ -303,7 +311,7 @@ private fun clusterErrorText(error: ClusterError): String = when (error) {
         ClusterSegmentTarget.MIN_REPS,
         ClusterSegmentTarget.MAX_REPS
     )
-    ClusterError.LOAD -> stringResource(Res.string.routines_cluster_error_load)
+    ClusterError.LOAD -> stringResource(Res.string.routines_cluster_error_load, unitLabel)
     ClusterError.RIR_RANGE -> stringResource(
         Res.string.routines_cluster_error_rir,
         SetTarget.MIN_RIR,

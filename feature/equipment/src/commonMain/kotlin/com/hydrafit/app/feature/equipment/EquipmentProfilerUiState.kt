@@ -10,6 +10,7 @@ import com.hydrafit.app.core.domain.equipment.MovementPattern
 import com.hydrafit.app.core.domain.equipment.MovementPatternGuardrail
 import com.hydrafit.app.core.domain.equipment.StationLoadBasis
 import com.hydrafit.app.core.domain.fatigue.MuscleGroup
+import com.hydrafit.app.core.domain.unit.WeightUnit
 import com.hydrafit.app.core.exercisecontent.ExerciseCautions
 import com.hydrafit.app.core.exercisecontent.ExerciseNameTable
 import com.hydrafit.app.core.userdata.equipment.CustomExerciseFailureReason
@@ -151,7 +152,9 @@ data class PersonalRecordEditorState(
     val repsInput: String = "",
     val error: String? = null,
     /** The number format frozen when the editor opened. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The display weight unit frozen when the editor opened. */
+    val weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val isOpen: Boolean
         get() = open
@@ -165,7 +168,9 @@ data class EquipmentEditorState(
     val maxWeightInput: String = "",
     val error: String? = null,
     /** The number format frozen when the editor opened. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The display weight unit frozen when the editor opened. */
+    val weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val isOpen: Boolean
         get() = tag != null
@@ -183,7 +188,9 @@ data class StationEditorState(
     val saving: Boolean = false,
     val error: String? = null,
     /** The number format frozen when the editor opened. */
-    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.')
+    val numberFormat: PresentationNumberFormat = PresentationNumberFormat('.'),
+    /** The display weight unit frozen when the editor opened. */
+    val weightUnit: WeightUnit = WeightUnit.KG
 ) {
     val isOpen: Boolean get() = equipmentId != null
 
@@ -200,8 +207,10 @@ data class StationEditorState(
                 !hasGridInput ||
                     (
                         gridInputs.all { it.isNotBlank() } &&
-                            parseLocalizedDecimal(maxInput, numberFormat)?.let { max ->
+                            parseLocalizedDecimal(maxInput, numberFormat)?.let { maxDisplay ->
+                                val max = weightUnit.displayToKilograms(maxDisplay)
                                 val min = parseLocalizedDecimal(minInput, numberFormat)
+                                    ?.let(weightUnit::displayToKilograms)
                                     ?: return@let false
                                 max.isFinite() &&
                                     min.isFinite() &&
@@ -210,6 +219,7 @@ data class StationEditorState(
                                     max <= EquipmentStation.MAX_STATION_WEIGHT_KG
                             } == true &&
                             parseLocalizedDecimal(incrementInput, numberFormat)
+                                ?.let(weightUnit::displayToKilograms)
                                 ?.let { it.isFinite() && it > 0.0 } == true
                         )
                 )
@@ -218,6 +228,8 @@ data class StationEditorState(
 data class EquipmentProfilerUiState(
     val equipment: List<Equipment> = emptyList(),
     val selectedTags: Set<EquipmentTag> = emptySet(),
+    /** The live display weight unit used by rows and newly opened editors. */
+    val weightUnit: WeightUnit = WeightUnit.KG,
     val newEquipmentName: String = "",
     val newEquipmentError: String? = null,
     val exercises: List<Exercise> = emptyList(),

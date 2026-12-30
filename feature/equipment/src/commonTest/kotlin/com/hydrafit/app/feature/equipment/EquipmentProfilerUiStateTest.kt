@@ -23,6 +23,21 @@ class EquipmentProfilerUiStateTest {
         assertFalse(valid.copy(incrementInput = "0").canSave)
     }
 
+    @Test
+    fun aStationGridInPoundsValidatesAgainstTheCanonicalKilogramBound() {
+        val valid = StationEditorState(
+            equipmentId = com.hydrafit.app.core.domain.equipment.EquipmentTag.BARBELL,
+            name = "Rack",
+            minInput = "44",
+            maxInput = "264.5",
+            incrementInput = "5.5",
+            weightUnit = com.hydrafit.app.core.domain.unit.WeightUnit.LB
+        )
+        assertTrue(valid.canSave)
+        assertFalse(valid.copy(maxInput = "4410").canSave)
+        assertFalse(valid.copy(incrementInput = "0").canSave)
+    }
+
     private val base = ExerciseEditorState(
         isNew = true,
         isCustom = true,

@@ -1702,7 +1702,13 @@ open editor/dialog state; display text and newly opened editors or prefills use 
 while an already-open editor retains its format, so a locale change mid-edit cannot reinterpret
 typed text. Grouping is never emitted or interpreted. Parsers do not convert units:
 callers keep their existing range validation and convert through `WeightUnit`, `DistanceUnit` or
-plain newtons, so stored kilograms, whole metres and newtons are unchanged.
+plain newtons, so stored kilograms, whole metres and newtons are unchanged. Weight-unit entry and
+display cover equipment max weights, personal records and station grids, plus routine progression
+steps, ordered set-target loads and round-to steps, and cluster segment loads. These editors capture
+the unit when opened; stored values remain canonical kilograms, exact editable text preserves an
+untouched value across unit changes, and new ordered-target dialogs default the round-to step to the
+selected unit's natural step (2.5 kg or 5 lb) while stepping in that converted interval. Loading
+inventory native tick amounts remain independent of `WeightUnit`.
 
 Exceptions are deliberate: the import preview renders stored weights with the plain dot formatter
 because it mirrors an interchange file, loading-inventory native ticks keep their fixed technical
