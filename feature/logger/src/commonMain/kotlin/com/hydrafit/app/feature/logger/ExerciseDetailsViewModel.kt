@@ -31,17 +31,17 @@ class ExerciseDetailsViewModel(
     private val _details = MutableStateFlow<ExerciseDetails?>(null)
     val details: StateFlow<ExerciseDetails?> = _details.asStateFlow()
 
-    private var loadedFor: String? = null
+    /** Identifies the latest open/load request so an older read cannot publish after it. */
+    private var loadGeneration = 0L
 
     fun load(exerciseId: String) {
-        if (loadedFor == exerciseId) return
-        loadedFor = exerciseId
+        val generation = ++loadGeneration
         _details.value = null
         viewModelScope.launch {
             try {
                 val exercise = exerciseCatalog.all().firstOrNull { it.id == exerciseId }
                 val performance = getPerformance(exerciseId)
-                if (loadedFor == exerciseId) {
+                if (generation == loadGeneration) {
                     _details.value = ExerciseDetails(
                         primaryMuscles = exercise?.primaryMuscles?.toList().orEmpty(),
                         secondaryMuscles = exercise?.secondaryMuscles?.toList().orEmpty(),
@@ -54,5 +54,11 @@ class ExerciseDetailsViewModel(
                 // No details: the card falls back to instructions and the demo.
             }
         }
+    }
+
+    /** Closes the card and invalidates any read still in flight. */
+    fun dismiss() {
+        loadGeneration++
+        _details.value = null
     }
 }

@@ -15,6 +15,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
@@ -45,6 +47,7 @@ class ExerciseDetailsViewModelTest {
     private var catalogExercises = listOf(squat)
     private var sets = listOf<WorkoutSet>()
     private var failLogReads = false
+    private var logGate: CompletableDeferred<Unit>? = null
 
     private val catalog = object : ExerciseCatalog {
         override suspend fun all(): List<Exercise> = catalogExercises
@@ -53,7 +56,9 @@ class ExerciseDetailsViewModelTest {
     private val log = object : WorkoutLogRepository {
         override suspend fun all(): List<WorkoutSet> {
             check(!failLogReads) { "read failed" }
-            return sets
+            val snapshot = sets
+            logGate?.await()
+            return snapshot
         }
 
         override suspend fun add(set: WorkoutSet) = error("unused")
@@ -146,5 +151,72 @@ class ExerciseDetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(emptyList(), viewModel.details.value?.performance?.lastSessionSets)
+    }
+
+    @Test
+    fun reopeningTheSameExerciseReloadsPerformanceAndMuscles() = runTest {
+        sets = listOf(set(1, 100, "s1"))
+        val viewModel = viewModel()
+        viewModel.load("back-squat")
+        advanceUntilIdle()
+        assertEquals(
+            listOf(MuscleGroup.QUADS, MuscleGroup.GLUTES),
+            viewModel.details.value?.primaryMuscles
+        )
+
+        sets = listOf(set(1, 100, "s1"), set(3, 300, "s1"))
+        catalogExercises = listOf(
+            squat.copy(primaryMuscles = setOf(MuscleGroup.CHEST_UPPER))
+        )
+        viewModel.load("back-squat")
+        assertNull(viewModel.details.value)
+        advanceUntilIdle()
+
+        val refreshed = requireNotNull(viewModel.details.value)
+        assertEquals(listOf(MuscleGroup.CHEST_UPPER), refreshed.primaryMuscles)
+        assertEquals(listOf(1L, 3L), refreshed.performance.lastSessionSets.map { it.id })
+    }
+
+    @Test
+    fun aLateResultFromAnEarlierOpenCannotOverwriteANewerOpen() = runTest {
+        sets = listOf(set(1, 100, "s1"))
+        val gate = CompletableDeferred<Unit>()
+        logGate = gate
+        val viewModel = viewModel()
+        viewModel.load("back-squat")
+        runCurrent()
+
+        sets = listOf(set(2, 200, "s2"))
+        catalogExercises = listOf(
+            squat.copy(primaryMuscles = setOf(MuscleGroup.CHEST_UPPER))
+        )
+        logGate = null
+        viewModel.load("back-squat")
+        advanceUntilIdle()
+        assertEquals(
+            listOf(2L),
+            viewModel.details.value?.performance?.lastSessionSets?.map { it.id }
+        )
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        val details = requireNotNull(viewModel.details.value)
+        assertEquals(listOf(2L), details.performance.lastSessionSets.map { it.id })
+        assertEquals(listOf(MuscleGroup.CHEST_UPPER), details.primaryMuscles)
+    }
+
+    @Test
+    fun dismissingInvalidatesAnInFlightLoad() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        logGate = gate
+        val viewModel = viewModel()
+        viewModel.load("back-squat")
+        runCurrent()
+
+        viewModel.dismiss()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertNull(viewModel.details.value)
     }
 }

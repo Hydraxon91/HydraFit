@@ -1401,7 +1401,9 @@ Instructions, Replace for this workout, Calculate loading, Edit draft, Change me
 Details). Timer controls and the superset turn controls stay inline. On Train the exercise name (overview, guided card, draft line) and the Instructions action open `LoggerExerciseDetailsDialog`, which loads
 `ExerciseDetailsViewModel` (read-only: catalog muscles plus `GetExercisePerformanceUseCase`) and passes
 `ExerciseDetailsContent` to `ExerciseInstructionDialog`: primary and secondary muscles, the last session's
-working sets and the heaviest recent set. The read is `WorkoutLogRepository.recentWorkingSetsForExercise`
+working sets and the heaviest recent set. Each open reloads the same exercise too, so newly logged sets
+or catalog edits appear on reopen; a generation guard and dismissal invalidation keep an older read from
+publishing after a newer open, dismissal or exercise switch. The read is `WorkoutLogRepository.recentWorkingSetsForExercise`
 (limit 60, indexed, no migration); sets with no session are never merged. The Library still opens the
 dialog without details. Muscle labels live in `core/exercisecontent` (`MuscleGroup.labelResource`);
 Equipment and the heatmap keep their own copies for now. `:core:exercisecontent` now depends on

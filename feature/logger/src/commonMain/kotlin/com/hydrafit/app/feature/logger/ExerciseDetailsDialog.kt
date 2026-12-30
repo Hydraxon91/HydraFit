@@ -40,7 +40,10 @@ internal fun LoggerExerciseDetailsDialog(
     ExerciseInstructionDialog(
         exerciseName = instructions.exerciseName,
         exerciseId = instructions.exerciseId,
-        onDismiss = onDismiss,
+        onDismiss = {
+            viewModel.dismiss()
+            onDismiss()
+        },
         details = details
     )
 }
